@@ -119,8 +119,8 @@ def plan(
 
 
 def rooms_of(inventory: dict[str, Any]) -> list[dict[str, Any]]:
-    """The rooms shown, from the top of the house to its cellar."""
-    return [r for level in inventory["levels"] for r in level["rooms"] if not r["hidden"]]
+    """Every room, from the top of the house to its cellar: one hidden from the drawing is protected like the others."""
+    return [r for level in inventory["levels"] for r in level["rooms"]]
 
 
 def coldest(hass: HomeAssistant, inventory: dict[str, Any]) -> tuple[float, str] | None:

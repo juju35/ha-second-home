@@ -157,7 +157,7 @@ export class SecondHome extends HTMLElement {
     for (const r of levels.flatMap((l) => l.rooms))
       for (const row of this._stats[r.temperature] || []) {
         const t = hass.states[r.temperature]?.attributes?.unit_of_measurement === "°F" ? ((row.min - 32) * 5) / 9 : row.min;
-        if (typeof t === "number" && !r.hidden && Date.parse(this._inv.since) <= new Date(row.start).getTime() + 864e5 && (!lowest || t < lowest.t)) lowest = { t, name: r.name };
+        if (typeof t === "number" && Date.parse(this._inv.since) <= new Date(row.start).getTime() + 864e5 && (!lowest || t < lowest.t)) lowest = { t, name: r.name };
       }
     return {
       hass,

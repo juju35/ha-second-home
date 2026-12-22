@@ -19,7 +19,10 @@ export const hmRoom = (c, room) => {
     window: on(room.windows, (s) => s.state === "on").length > 0,
   };
 };
-export const hmRooms = (c) => c.inv.levels.map((l) => ({ ...l, rooms: l.rooms.filter((r) => !r.hidden).map((r) => hmRoom(c, r)) })).filter((l) => l.rooms.length);
+/** Every level and room: the checks, the figures and the heating leave none out. */
+export const hmRooms = (c) => c.inv.levels.map((l) => ({ ...l, rooms: l.rooms.map((r) => hmRoom(c, r)) })).filter((l) => l.rooms.length);
+/** Those that are drawn: a hidden room is only left out of the pictures and the lists of rooms. */
+export const hmShown = (levels) => levels.map((l) => ({ ...l, rooms: l.rooms.filter((r) => !r.hidden) })).filter((l) => l.rooms.length);
 /** How a temperature reads: frozen soon, cold but kept, warm. */
 export const hmTone = (c, t) => (t === null ? "idle" : t < c.settings.frost ? "bad" : t < c.settings.frost + 2 ? "warn" : t < 16 ? "cold" : "good");
 export const hmColdest = (levels) =>

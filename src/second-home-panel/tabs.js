@@ -2,7 +2,7 @@
 import { hmCelsius, hmDay, hmDegrees, hmEsc, hmFahrenheit, hmFmt, hmIsOn, hmLang, hmMinutes, hmNum, hmT, hmTe, hmTime, hmUnit, hmVal, hmValid, hmWhen } from "./core.js";
 import { hmHouseSvg } from "./house.js";
 import { hmHomeSvg } from "./scene.js";
-import { HM_EVENT, hmBeforeLeaving, hmCameras, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmReady, hmRooms, hmTone, hmUsed } from "./model.js";
+import { HM_EVENT, hmBeforeLeaving, hmCameras, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmReady, hmRooms, hmShown, hmTone, hmUsed } from "./model.js";
 import { hmBtn, hmCall, hmCard, hmCurve, hmDot, hmEmpty, hmFig, hmFigs, hmIcon, hmRow, hmRows, hmStepper, hmSwitch } from "./widgets.js";
 
 const HM_TYPE_ICONS = { bedroom: "bed", kids: "bunk", bathroom: "bath", living: "sofa", kitchen: "fridge", office: "desk", hall: "door", garage: "garage", cellar: "cellar" };
@@ -216,7 +216,7 @@ export const hmOverview = (c, b) => {
     hmValid(c.hass.states[r.power]) ? hmFig(hmT("power_now"), hmVal(c.hass, c.hass.states[r.power], 1)) : "",
     c.inv.mode === "occupied" ? "" : hmUsedFig(c, r.water, "water_used"),
   ]);
-  return `${b("tasks", hmTasks(c))}<div class="split"><div class="col">${b("house", hmCutaway(c, levels))}${b("figs", figs)}${b("security", hmSecurity(c))}</div><div class="col">${b("gone", c.inv.mode === "occupied" ? hmLeave(c) : "")}${b("next", hmNext(c, levels, "next"))}${b("ready", c.inv.mode === "occupied" ? hmSupplies(c) : hmChecks(c, "ready_title", hmReady(c, levels)))}</div></div>`;
+  return `${b("tasks", hmTasks(c))}<div class="split"><div class="col">${b("house", hmCutaway(c, hmShown(levels)))}${b("figs", figs)}${b("security", hmSecurity(c))}</div><div class="col">${b("gone", c.inv.mode === "occupied" ? hmLeave(c) : "")}${b("next", hmNext(c, levels, "next"))}${b("ready", c.inv.mode === "occupied" ? hmSupplies(c) : hmChecks(c, "ready_title", hmReady(c, levels)))}</div></div>`;
 };
 
 // ── Arrival ──
@@ -304,7 +304,7 @@ export const hmRoomsTab = (c, b) => {
   const pct = (t) => Math.max(2, Math.min(100, (t / top) * 100)).toFixed(0);
   const bars = cold.map((r) => `<div class="cold"><span>${hmEsc(r.name)}</span><span class="track"><i class="t-${hmTone(c, r.t)}" style="width:${pct(r.t)}%"></i><u style="left:${pct(c.settings.frost)}%"></u></span><b>${hmEsc(hmDegrees(c.hass, r.t))}</b></div>`).join("");
   const damp = all.filter((r) => r.h !== null).sort((x, y) => y.h - x.h);
-  return `${b("acts", acts)}<div class="split"><div class="col">${levels.map((l, n) => b(`lvl${n}`, hmCard(l.name || hmT("tab_rooms"), "", `<div class="roomg">${l.rooms.map(tile).join("")}</div>`))).join("")}</div><div class="col">${b("cold", cold.length ? hmCard(hmT("coldest_rooms"), hmTe("alert_under", { t: hmDegrees(c.hass, c.settings.frost) }), `<div class="colds">${bars}</div>`) : "")}${b("damp", damp.length ? hmCard(hmT("humidity"), "", hmRows(damp.slice(0, 6).map((r) => hmRow("humidity", r.h > c.settings.humidity ? "warn" : "info", r.name, "", `<b>${hmFmt(c.hass, r.h, 0)} %</b>`)))) : "")}</div></div>`;
+  return `${b("acts", acts)}<div class="split"><div class="col">${hmShown(levels).map((l, n) => b(`lvl${n}`, hmCard(l.name || hmT("tab_rooms"), "", `<div class="roomg">${l.rooms.map(tile).join("")}</div>`))).join("")}</div><div class="col">${b("cold", cold.length ? hmCard(hmT("coldest_rooms"), hmTe("alert_under", { t: hmDegrees(c.hass, c.settings.frost) }), `<div class="colds">${bars}</div>`) : "")}${b("damp", damp.length ? hmCard(hmT("humidity"), "", hmRows(damp.slice(0, 6).map((r) => hmRow("humidity", r.h > c.settings.humidity ? "warn" : "info", r.name, "", `<b>${hmFmt(c.hass, r.h, 0)} %</b>`)))) : "")}</div></div>`;
 };
 
 // ── Events ──
@@ -380,6 +380,7 @@ export const hmSettings = (c, b) => {
   if (!c.admin) return b("admin", hmCard("", "", hmEmpty("set_admin_only")));
   const r = inv.roles;
   const row = (label, end, sub = "") => `<div class="row set"><div class="g"><div class="n">${label}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>${end}</div>`;
+  const named = (id) => hmEsc(hmNameOf(c, id)); // which entity it acts on
   const flag = (key) => hmSwitch(s[key], hmT(`set_${key}`), { action: "flag", key });
   const step = (key, value, unit) => hmStepper(value, { action: "step", key, unit }, hmT("less"), hmT("more"));
   const deg = (key, unit) => step(key, hmDegrees(hass, s[key]), unit);
@@ -401,13 +402,13 @@ export const hmSettings = (c, b) => {
     row(hmTe("set_keep"), deg("keep", 0.5)),
     row(hmTe("set_frost"), deg("frost", 0.5)),
     row(hmTe("set_humidity"), step("humidity", `${hmFmt(hass, s.humidity, 0)} %`, 5)),
-    r.water_main ? row(hmTe("set_auto_water"), flag("auto_water")) : "",
+    r.water_main ? row(hmTe("set_auto_water"), flag("auto_water"), named(r.water_main)) : "",
     r.water_main ? row(hmTe("set_water_delay"), step("water_delay", hmMinutes(s.water_delay), 10)) : "",
-    r.alarm ? row(hmTe("set_auto_alarm"), flag("auto_alarm")) : "",
+    r.alarm ? row(hmTe("set_auto_alarm"), flag("auto_alarm"), named(r.alarm)) : "",
   ];
   const before = [
     row(hmTe("set_target"), deg("target", 0.5)),
-    r.hot_water ? row(hmTe("set_auto_hot_water"), flag("auto_hot_water")) : "",
+    r.hot_water ? row(hmTe("set_auto_hot_water"), flag("auto_hot_water"), named(r.hot_water)) : "",
     r.hot_water ? row(hmTe("set_hot_before"), step("hot_water_before", hmMinutes(s.hot_water_before * 60), 1)) : "",
     inv.way.length ? row(hmTe("set_auto_lights"), flag("auto_lights")) : "",
   ];

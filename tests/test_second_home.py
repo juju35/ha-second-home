@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+import voluptuous as vol
 from homeassistant.components import frontend
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -11,6 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import floor_registry as fr
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
 from custom_components.second_home.const import AUTOS, DEFAULTS, DOMAIN, PANEL_PATH
@@ -465,3 +467,197 @@ async def test_unload_removes_the_panel(hass: HomeAssistant, house):
     entry = await _setup(hass, house)
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert PANEL_PATH not in hass.data[frontend.DATA_PANELS]
+
+
+# ── What was done for a stay that does not happen is undone ──
+@pytest.fixture
+def setpoints(hass: HomeAssistant, calls):
+    """The temperatures asked, in their order."""
+    made = async_mock_service(hass, "climate", "set_temperature")
+    return lambda: [c.data["temperature"] for c in made]
+
+
+async def _getting_ready(hass, house, freezer, hours=5, length=48, options=None):
+    manager = (await _setup(hass, house, {**ON, **(options or {})})).runtime_data
+    await manager.async_act("leave")
+    hass.states.async_set("valve.water_main", "closed", {"device_class": "water"})
+    await manager.async_save_stay(_stay(hours, length=length))
+    await _later(hass, freezer, minutes=5)
+    assert manager.mode == "arriving"
+    return manager
+
+
+async def test_a_cancelled_stay_lets_the_house_cool(hass: HomeAssistant, house, setpoints, freezer):
+    manager = await _getting_ready(hass, house, freezer)
+    since = manager.async_snapshot()["since"]
+    assert setpoints()[-2:] == [19.5, 19.5]
+    await manager.async_remove_stay(manager.stay["id"])
+    assert manager.mode == "empty"
+    assert setpoints()[-2:] == [8, 8]
+    # Empty since the same day, and said once
+    assert manager.async_snapshot()["since"] == since
+    assert _kinds(manager).count("left") == 1
+
+
+async def test_nobody_comes_and_the_next_stay_is_far(hass: HomeAssistant, house, calls, setpoints, freezer):
+    manager = await _getting_ready(hass, house, freezer, hours=10, length=10)
+    await manager.async_save_stay(_stay(24 * 30))
+    for _ in range(40):
+        await _later(hass, freezer, hours=1)
+        if "valve.open_valve" in calls():
+            hass.states.async_set("valve.water_main", "open", {"device_class": "water"})
+    assert manager.mode == "empty"
+    assert setpoints().count(19.5) == 2
+    assert setpoints()[-1] == 8
+    assert "valve.close_valve" in calls()
+
+
+async def test_a_stay_put_off_is_prepared_again(hass: HomeAssistant, house, setpoints, freezer):
+    manager = await _getting_ready(hass, house, freezer)
+    stay = manager.stay
+    await manager.async_save_stay({**_stay(24 * 5), "id": stay["id"]})
+    assert manager.mode == "empty"
+    assert not any(s["done"] for s in manager.steps)
+    assert setpoints()[-1] == 8
+    for _ in range(24 * 5):
+        await _later(hass, freezer, hours=1)
+    assert setpoints()[-1] == 19.5
+    assert setpoints().count(19.5) == 4
+
+
+async def test_a_stay_an_hour_later_goes_on(hass: HomeAssistant, house, setpoints, freezer):
+    manager = await _getting_ready(hass, house, freezer)
+    before = setpoints()
+    await manager.async_save_stay({**_stay(6), "id": manager.stay["id"]})
+    assert manager.mode == "arriving"
+    assert setpoints() == before
+
+
+async def test_skipping_once_it_has_begun(hass: HomeAssistant, house, setpoints, freezer):
+    manager = await _getting_ready(hass, house, freezer)
+    await manager.async_act("skip")
+    assert manager.mode == "empty"
+    assert setpoints()[-1] == 8
+    await manager.async_act("skip")
+    assert manager.mode == "arriving"
+    assert setpoints()[-1] == 19.5
+
+
+# ── What could leave the house without protection ──
+async def test_a_dead_thermostat_does_not_hold_the_others_back(hass: HomeAssistant, house, setpoints, freezer):
+    hass.states.async_set("climate.bedroom", "unavailable", {})
+    manager = (await _setup(hass, house, {"auto_heat": True})).runtime_data
+    await manager.async_act("leave")
+    assert setpoints() == [8]
+    assert "failed" in {t["kind"] for t in manager.tasks}
+
+
+async def test_a_hidden_room_is_protected(hass: HomeAssistant, house, setpoints, freezer):
+    cold = hass.states.get("sensor.bedroom_temperature").attributes
+    hass.states.async_set("sensor.bedroom_temperature", "1", cold)
+    hidden = {"rooms": {house["Bedroom"]: {"hidden": True}}}
+    manager = (await _setup(hass, house, {"auto_heat": True, **hidden})).runtime_data
+    await manager.async_act("leave")
+    assert len(setpoints()) == 2
+    assert [t["name"] for t in manager.tasks if t["kind"] == "frost"] == ["Bedroom"]
+
+
+@pytest.mark.parametrize("silent", ["binary_sensor.cellar_leak", "sensor.", "house"])
+async def test_the_water_is_not_opened_blind(hass: HomeAssistant, house, calls, freezer, silent):
+    manager = (await _setup(hass, house, {"auto_water": True})).runtime_data
+    await manager.async_act("leave")
+    for state in hass.states.async_all(("sensor", "climate", "binary_sensor")):
+        thermometers = silent == "sensor." and state.domain in ("sensor", "climate")
+        if state.entity_id == silent or thermometers:
+            hass.states.async_set(state.entity_id, "unavailable", state.attributes)
+    await manager.async_save_stay(_stay(1))
+    # With everything answering, it is
+    assert ("valve.open_valve" in calls()) is (silent == "house")
+
+
+@pytest.mark.parametrize(
+    ("name", "found"),
+    [
+        ("water_softener", False),
+        ("eau_adoucisseur", False),
+        ("water_pump", False),
+        ("wasser_enthaerter", False),
+        ("water_main", True),
+        ("arrivee_d_eau", True),
+        ("vanne_eau", True),
+        ("haupthahn", True),
+        ("llave_general_agua", True),
+        ("zawor_wody", True),
+    ],
+)
+async def test_which_switch_is_the_water_main(hass: HomeAssistant, house, name, found):
+    hass.states.async_remove("valve.water_main")
+    _add(hass, f"switch.{name}", "on", house["Cellar"])
+    role = async_inventory(hass, house["options"])["roles"]["water_main"]
+    assert role == (f"switch.{name}" if found else None)
+
+
+async def test_an_outage_that_ends_during_a_restart(hass: HomeAssistant, house, freezer):
+    entry = await _setup(hass, house)
+    attributes = {"device_class": "connectivity"}
+    hass.states.async_set("binary_sensor.internet", "off", attributes)
+    await hass.async_block_till_done()
+    await _later(hass, freezer, minutes=10)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    hass.states.async_set("binary_sensor.internet", "on", attributes)
+    await _later(hass, freezer, hours=1)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    for state in ("off", "on"):
+        hass.states.async_set("binary_sensor.internet", state, attributes)
+        await hass.async_block_till_done()
+    lost = [e["minutes"] for e in entry.runtime_data.async_snapshot()["events"] if e["kind"] == "internet_lost"]
+    assert lost == [10, 1]
+
+
+async def test_a_service_that_refuses_its_data_is_said(hass: HomeAssistant, house, setpoints):
+    async def refuse(_):
+        raise vol.Invalid("no")
+
+    manager = (await _setup(hass, house, {"auto_alarm": True, "auto_water": True})).runtime_data
+    hass.services.async_register("alarm_control_panel", "alarm_arm_away", refuse)
+    await manager.async_act("leave")
+    assert manager.async_snapshot()["close_at"]
+    assert "failed" in {t["kind"] for t in manager.tasks}
+
+
+async def test_a_read_only_user_only_looks(
+    hass: HomeAssistant, house, calls, hass_ws_client, hass_read_only_access_token
+):
+    manager = (await _setup(hass, house, ON)).runtime_data
+    reader = await hass_ws_client(hass, hass_read_only_access_token)
+    for msg in (
+        {"type": "second_home/act", "action": "leave"},
+        {"type": "second_home/save_stay", **_stay(5)},
+        {"type": "second_home/remove_stay", "stay_id": "x"},
+    ):
+        await reader.send_json_auto_id(msg)
+        assert (await reader.receive_json())["error"]["code"] == "unauthorized"
+    await reader.send_json_auto_id({"type": "second_home/inventory"})
+    assert (await reader.receive_json())["success"]
+    assert manager.mode == "occupied"
+    assert calls() == []
+
+
+async def test_the_frost_alert_stays_under_the_temperature_kept(hass: HomeAssistant, house, hass_ws_client):
+    await _setup(hass, house)
+    client = await hass_ws_client(hass)
+    for change, frost in (({"frost": 10}, 7), ({"keep": 6}, 5), ({"keep": 2}, 4)):
+        await client.send_json_auto_id({"type": "second_home/update_settings", **change})
+        settings = (await client.receive_json())["result"]["settings"]
+        assert settings["frost"] == frost
+        assert settings["keep"] >= 5
+
+
+async def test_notifications_in_fahrenheit(hass: HomeAssistant, house, freezer):
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    sent = async_mock_service(hass, "notify", "mobile_app_phone")
+    hass.states.async_set("sensor.cellar_temperature", "4", hass.states.get("sensor.cellar_temperature").attributes)
+    manager = (await _setup(hass, house, {"notify": ["mobile_app_phone"]})).runtime_data
+    await manager.async_act("leave")
+    assert "39.2 °F" in sent[0].data["message"]

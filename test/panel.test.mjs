@@ -169,3 +169,18 @@ test("the camera that sees something comes first", () => {
   assert.deepEqual(hm.hmCameras(c).map((x) => x.id), ["camera.b", "camera.a", "camera.c"]);
   assert.equal(hm.hmCameras({ ...c, camera: "camera.c" })[0].id, "camera.c");
 });
+
+test("a hidden room is not drawn, but still counts", async () => {
+  const inv = structuredClone(inventory);
+  inv.levels[2].rooms[0].hidden = true;
+  const text = words(await open("overview", makeHass({}, inv)));
+  assert.doesNotMatch(text, /Cellar 6\.1°/);
+  assert.match(text, /Lowest: 6\.1 °C in Cellar/);
+  assert.match(text, /Coldest room 6\.1 °C/);
+  const rooms = html(await open("rooms", makeHass({}, inv)));
+  assert.doesNotMatch(rooms, /class="room"[^>]*data-entity="sensor\.cellar_temperature"/);
+});
+
+test("the settings name what each switch acts on", async () => {
+  assert.match(words(await open("settings")), /open it before you come Water main/);
+});

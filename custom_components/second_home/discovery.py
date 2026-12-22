@@ -141,6 +141,23 @@ NOT_MAIN = _words(
     "warmwasser,boiler,riego,piscina,caliente,irrigazione,calda,tuin,warm,rega,quente,ogrod,ciepla,topla,calda,varmt,"
     "топла,горяч*,гаряч*,meleg,tepla,karstais,ζεστο"
 )
+# A switch is the water main only when it also says so: "water" alone may be a softener or a meter
+TAP = _words(
+    "main,mains,valve,shut off,shutoff,supply,inlet,vanne,electrovanne,arrivee,general,generale,robinet,ventil*,*hahn,"
+    "llave,valvula,electrovalvula,valvola,elettrovalvola,rubinetto,kraan,klep,torneira,geral,zawor,glowny,glavni,"
+    "slavina,vana,hane,kran,csap,szelep,uzaver,ventilis,krans,кран,клапан,вентил,главен,главный,головний,славина,"
+    "главни,διακοπτης,βαλβιδα,βανα,παροχη"
+)
+STOPCOCK = _words(
+    "stopcock,haupthahn,wasserhahn,hauptwasserhahn,hoofdkraan,waterkraan,vandhane,hovedhane,huvudkran,vattenkran,"
+    "vizcsap,focsap,vodoventil"
+)
+NOT_TAP = _words(
+    "softener,adoucisseur,entharter,enthartung*,descalcificador,addolcitore,ontharder,waterontharder,amaciador,"
+    "zmiekczacz,omeksivac,dedurizator,blodgoring*,avhardare,омекотител,умягчитель,помякшувач,lagyito,vizlagyito,"
+    "zmakcovac,zmekcovac,mehcalec,mikstinatajs,αποσκληρυντης,омекшивач,pump,pompe,pumpe,bomba,pompa,pomp,leak,fuite,"
+    "meter,filter,filtre,dispenser,washing,dishwasher,cooler,fountain,fontaine"
+)
 HOT_WATER = _words(
     "water heater,hot water,boiler,geyser,immersion,chauffe eau,eau chaude,cumulus,ballon,warmwasser*,termo,"
     "agua caliente,"
@@ -270,7 +287,13 @@ def _roles(items: list[Item], outdoor: set[str]) -> dict[str, Any]:
 
     water_main = _first(items, main) or _first(
         items,
-        lambda i: i.domain in switches and WATER_MAIN.search(i.text) and not NOT_MAIN.search(i.text) and not outside(i),
+        lambda i: (
+            i.domain in switches
+            and ((WATER_MAIN.search(i.text) and TAP.search(i.text)) or STOPCOCK.search(i.text))
+            and not NOT_TAP.search(i.text)
+            and not NOT_MAIN.search(i.text)
+            and not outside(i)
+        ),
     )
     hot_water = _first(items, lambda i: i.domain == "water_heater") or _first(
         items, lambda i: i.domain in switches and HOT_WATER.search(i.text)

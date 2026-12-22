@@ -7,6 +7,7 @@ What must survive a restart is stored: the mode, the stays, the events, the step
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from collections.abc import Callable
@@ -15,8 +16,9 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, UnitOfTemperature
 from homeassistant.core import CoreState, Event, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
@@ -58,6 +60,11 @@ DAY_HOUR = 17
 VISIT_QUIET = timedelta(minutes=30)
 # Someone who opens this long before the hour of a stay has arrived for it
 EARLY = timedelta(hours=3)
+# With a lock, a visit ends when it is locked; one never locked again ends after this long
+VISIT_LONGEST = timedelta(hours=12)
+# What is undone when a step was done for a stay that is cancelled, skipped, moved, or that nobody came for
+UNDO = {"heat": "keep", "hot_water": "hot_water_off", "water": "water_off"}
+OUTAGES = (("mains", "power_cut"), ("internet", "internet_lost"))
 ARMED = ("armed_away", "armed_vacation")
 
 
@@ -111,6 +118,7 @@ class SecondHomeManager:
             "skipped": None,
             "for": None,
             "done": [],
+            "acted": [],
             "failed": [],
             "close_at": None,
             "ends": None,
@@ -124,6 +132,7 @@ class SecondHomeManager:
         self._calendar_at: datetime | None = None
         self._listeners: list[Callable[[], None]] = []
         self._untrack: Callable[[], None] | None = None
+        self._lock = asyncio.Lock()
         self._scan = Debouncer(hass, _LOGGER, cooldown=10, immediate=False, function=self.async_rescan)
         self._check = Debouncer(hass, _LOGGER, cooldown=2, immediate=False, function=self.async_evaluate)
 
@@ -202,6 +211,17 @@ class SecondHomeManager:
         return next((s for s in self.stays if s["kind"] == "stay"), None)
 
     @property
+    def controlled(self) -> list[str]:
+        """What the integration may act on for a stay."""
+        roles = self.inventory["roles"]
+        climates = [e for room in rooms_of(self.inventory) for e in room["climates"]]
+        return [
+            *climates,
+            *(roles[r] for r in ("alarm", "water_main", "hot_water") if roles[r]),
+            *self.inventory["way"],
+        ]
+
+    @property
     def preheating(self) -> datetime | None:
         """When the heating starts for the next stay."""
         step = next((s for s in self.steps if s["kind"] == "heat"), None)
@@ -260,11 +280,7 @@ class SecondHomeManager:
     def _follow(self, entity: str, old: State, new: State) -> None:
         roles = self.inventory["roles"]
         if entity in (roles["mains"], roles["internet"]):
-            kind = "power_cut" if entity == roles["mains"] else "internet_lost"
-            if new.state == "off":
-                self._begin(kind)
-            elif new.state == "on":
-                self._end(kind)
+            self._outages()
         elif entity in roles["leaks"] and new.state == "on":
             self._log("leak", name=new.name)
             if self.mode != OCCUPIED and settings_of(self.entry)[CONF_AUTO_WATER]:
@@ -275,6 +291,17 @@ class SecondHomeManager:
             self._someone(new)
         elif (entity == roles["lock"] and new.state == "locked") or (entity == roles["alarm"] and new.state in ARMED):
             self._end("visit")
+
+    @callback
+    def _outages(self) -> None:
+        """What is cut and what is back, from the states: one that ended while Home Assistant was off is closed too."""
+        for role, kind in OUTAGES:
+            entity = self.inventory["roles"][role]
+            state = self.hass.states.get(entity) if entity else None
+            if state and state.state == "off":
+                self._begin(kind)
+            elif state and state.state == "on":
+                self._end(kind, state.last_changed)
 
     def _entered(self, entity: str, old: State, new: State) -> bool:
         """Someone unlocked the door, disarmed the alarm, opened the door, or came into the zone of the house."""
@@ -310,6 +337,7 @@ class SecondHomeManager:
         if mode != ARRIVING:
             self._end("visit")
             self._data |= {"since": dt_util.utcnow().isoformat(), "failed": [], "close_at": None}
+            self._data |= {"for": None, "done": [], "acted": []}
             self._log("arrived" if mode == OCCUPIED else "left")
         if mode != ARRIVING:
             self._learn()
@@ -374,7 +402,12 @@ class SecondHomeManager:
     # ── The rules ──
     async def async_evaluate(self) -> None:
         """Follow the plan, read the rules again; tell the panel, the sensors and the phones what changed."""
+        async with self._lock:
+            await self._async_evaluate()
+
+    async def _async_evaluate(self) -> None:
         now = dt_util.utcnow()
+        self._outages()
         await self._async_calendars(now)
         settings = settings_of(self.entry)
         await self._async_follow_plan(now, settings)
@@ -407,13 +440,13 @@ class SecondHomeManager:
         """Do what is due: each step once, and only those the user switched on."""
         data, roles, stay = self._data, self.inventory["roles"], self.stay
         seen = _moment(data["open"].get("visit_seen"))
-        if seen and "visit" in data["open"] and now - seen > VISIT_QUIET and not roles["lock"]:
+        if seen and "visit" in data["open"] and now - seen > (VISIT_LONGEST if roles["lock"] else VISIT_QUIET):
             self._end("visit", seen + timedelta(minutes=1))
         if (close := _moment(data["close_at"])) and now >= close:
             data["close_at"] = None
             await self._async_step("water_off")
-        if stay and data["for"] != stay["id"] and self.mode != OCCUPIED:
-            data |= {"for": stay["id"], "done": [], "failed": []}
+        if self.mode != OCCUPIED and data["for"] != self._key(stay):
+            await self._async_retime(stay)
         if self.mode == OCCUPIED:
             current = stay if stay and _moment(stay["start"]) - EARLY <= now else None  # type: ignore[operator]
             alarm = self.hass.states.get(roles["alarm"]) if roles["alarm"] else None
@@ -427,26 +460,12 @@ class SecondHomeManager:
             return
         if stay is None:
             self.steps = []
-            if self.mode == ARRIVING:
-                self._set_mode(EMPTY)  # the stay was cancelled
             return
-        rooms = rooms_of(self.inventory)
         average_now = average(self.hass, self.inventory)
-        begun = data["heating"]
-        if begun and average_now is not None and average_now >= settings[CONF_TARGET] - 0.5:
+        if data["heating"] and average_now is not None and average_now >= settings[CONF_TARGET] - 0.5:
             self._learn()
-        heating = heating_time(average_now, settings[CONF_TARGET], self._outside(), data["rate"])
         start: datetime = _moment(stay["start"])  # type: ignore[assignment]
-        if begun:
-            heating = start - _moment(begun["at"])  # type: ignore[operator]
-        has = {
-            "heat": any(r["climates"] for r in rooms),
-            "hot_water": bool(roles["hot_water"]),
-            "water": bool(roles["water_main"]),
-            "lights": bool(self.inventory["way"]),
-        }
-        visits = [s for s in self.stays if s["kind"] == "visit"]
-        self.steps = plan(stay, visits, settings, has, now=now, heating=heating, done=data["done"])
+        self.steps = self._plan(stay, now, settings, data["heating"])
         if data["skipped"] == stay["id"]:
             return
         for step in self.steps:
@@ -463,6 +482,52 @@ class SecondHomeManager:
         ):
             self._set_mode(OCCUPIED)  # nothing will tell
 
+    def _plan(
+        self, stay: dict[str, Any], now: datetime, settings: dict[str, Any], begun: dict[str, Any] | None
+    ) -> list[dict[str, Any]]:
+        """The steps before a stay; a heating that has begun keeps its hour."""
+        roles = self.inventory["roles"]
+        if begun:
+            heating = _moment(stay["start"]) - _moment(begun["at"])  # type: ignore[operator]
+        else:
+            warm = average(self.hass, self.inventory)
+            heating = heating_time(warm, settings[CONF_TARGET], self._outside(), self._data["rate"])
+        has = {
+            "heat": any(r["climates"] for r in rooms_of(self.inventory)),
+            "hot_water": bool(roles["hot_water"]),
+            "water": bool(roles["water_main"]),
+            "lights": bool(self.inventory["way"]),
+        }
+        visits = [s for s in self.stays if s["kind"] == "visit"]
+        return plan(stay, visits, settings, has, now=now, heating=heating, done=self._data["done"])
+
+    @staticmethod
+    def _key(stay: dict[str, Any] | None) -> str | None:
+        """A stay at its hour: moved, it is prepared again."""
+        return f"{stay['id']} {stay['start']}" if stay else None
+
+    async def _async_retime(self, stay: dict[str, Any] | None) -> None:
+        """Another stay, another hour, or none: what was done too early for it is undone, to be done again in time."""
+        data, now = self._data, dt_util.utcnow()
+        due: set[str] = set()
+        if stay and data["skipped"] != stay["id"]:
+            steps = self._plan(stay, now, settings_of(self.entry), None)
+            due = {s["kind"] for s in steps if s["at"] <= now + EARLY}
+        undo = [k for k in data["acted"] if k in UNDO and k not in due]
+        data |= {
+            "for": self._key(stay),
+            "done": [k for k in data["done"] if k in due],
+            "acted": [k for k in data["acted"] if k in due],
+            "failed": [],
+        }
+        if "heat" not in data["done"]:
+            data["heating"] = None
+        if self.mode == ARRIVING and not data["done"]:
+            data["mode"] = EMPTY  # nobody came: it is empty since the same day
+        self._save()
+        for kind in undo:
+            await self._async_step(UNDO[kind])
+
     # ── What is done to the house ──
     async def _async_call(self, service: str, entities: list[str], **data: Any) -> None:
         domain, name = service.split(".")
@@ -472,25 +537,34 @@ class SecondHomeManager:
         """Do one thing; what fails is kept, for the panel and the phones to say."""
         try:
             await getattr(self, f"_async_{kind}")()
-        except (HomeAssistantError, ValueError) as err:
+        except (HomeAssistantError, ValueError, vol.Invalid) as err:
             _LOGGER.warning("Second home: %s failed: %s", kind, err)
             self._data["failed"] = sorted({*self._data["failed"], kind})
             self._log("failed", step=kind)
         else:
             self._data["failed"] = [k for k in self._data["failed"] if k != kind]
+        # Undone if the stay is off, even when only a part of it was done: two thermostats of three, say
+        if kind in UNDO and self.mode != OCCUPIED:
+            self._data["acted"] = sorted({*self._data["acted"], kind})
 
     async def _async_temperature(self, target: float) -> None:
-        for room in rooms_of(self.inventory):
-            for entity in room["climates"]:
-                state = self.hass.states.get(entity)
-                if state is None or state.state == "unavailable":
-                    raise HomeAssistantError(f"{entity} does not answer")
+        """Set every thermostat: one that fails does not hold the others back, and is said at the end."""
+        problems = []
+        for entity in (e for room in rooms_of(self.inventory) for e in room["climates"]):
+            state = self.hass.states.get(entity)
+            if state is None or state.state == "unavailable":
+                problems.append(f"{entity} does not answer")
+                continue
+            try:
                 if state.state == "off" and "heat" in (state.attributes.get("hvac_modes") or []):
                     await self._async_call("climate.set_hvac_mode", [entity], hvac_mode="heat")
-                low = state.attributes.get("min_temp", target)
-                await self._async_call(
-                    "climate.set_temperature", [entity], temperature=max(low, self._own_unit(target))
-                )
+                wished = self._own_unit(target)
+                low = state.attributes.get("min_temp", wished)
+                await self._async_call("climate.set_temperature", [entity], temperature=max(low, wished))
+            except (HomeAssistantError, ValueError, vol.Invalid) as err:
+                problems.append(f"{entity}: {err}")
+        if problems:
+            raise HomeAssistantError("; ".join(problems))
 
     def _own_unit(self, value: float) -> float:
         """A setting in °C, in the unit of this Home Assistant."""
@@ -520,8 +594,12 @@ class SecondHomeManager:
     async def _async_water(self) -> None:
         roles = self.inventory["roles"]
         cold = coldest(self.hass, self.inventory)
-        if any((s := self.hass.states.get(e)) and s.state == "on" for e in roles["leaks"]):
-            raise HomeAssistantError("a leak sensor is wet")
+        for entity in roles["leaks"]:
+            state = self.hass.states.get(entity)
+            if state is None or state.state != "off":
+                raise HomeAssistantError(f"{entity} is wet or does not answer")
+        if cold is None and any(r["temperature"] for r in rooms_of(self.inventory)):
+            raise HomeAssistantError("no thermometer answers: a pipe may be frozen")
         if cold and cold[0] < FROZEN:
             raise HomeAssistantError(f"a pipe may be frozen: {cold[0]} °C")
         await self._async_turn(roles["water_main"], True)
@@ -576,12 +654,13 @@ class SecondHomeManager:
         elif action == "heat":
             await self._async_step("heat")
             if stay and self.mode != OCCUPIED:
-                if self._data["for"] != stay["id"]:
-                    self._data |= {"for": stay["id"], "done": [], "failed": []}
+                self._data["for"] = self._key(stay)
                 self._data["done"] = sorted({*self._data["done"], "heat"})
                 self._set_mode(ARRIVING)
         elif action == "skip" and stay:
             self._data["skipped"] = None if self._data["skipped"] == stay["id"] else stay["id"]
+            if self.mode != OCCUPIED:
+                await self._async_retime(stay)
         self._save()
         await self.async_evaluate()
 
@@ -614,6 +693,8 @@ class SecondHomeManager:
         for task in new:
             message = texts.get(f"task_{task['kind']}", task["kind"])
             values = {**task, "step": texts.get(f"step_{task.get('step')}", "")}
+            if "t" in task and self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
+                values["t"], message = self._own_unit(task["t"]), message.replace("°C", "°F")
             for key, value in values.items():
                 message = message.replace(f"{{{key}}}", str(value))
             for target in targets:

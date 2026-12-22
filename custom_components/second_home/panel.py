@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
@@ -49,6 +50,9 @@ from .const import (
     VERSION,
 )
 from .manager import SecondHomeManager, settings_of
+
+# The frost alert stays this far under the temperature kept (°C)
+FROST_GAP = 1
 
 
 def _manager(hass: HomeAssistant) -> SecondHomeManager | None:
@@ -85,6 +89,14 @@ def _found(connection: websocket_api.ActiveConnection, msg: dict, manager: Secon
     return manager is not None
 
 
+def _may_act(connection: websocket_api.ActiveConnection, msg: dict, manager: SecondHomeManager) -> bool:
+    """What the integration does for a stay, the user must be allowed to do: a read-only user only looks."""
+    allowed = all(connection.user.permissions.check_entity(e, POLICY_CONTROL) for e in manager.controlled)
+    if not allowed:
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Not allowed to control the second home")
+    return allowed
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/inventory"})
 @callback
 def _ws_inventory(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
@@ -109,7 +121,7 @@ def _ws_inventory(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
 @websocket_api.async_response
 async def _ws_act(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     manager = _manager(hass)
-    if _found(connection, msg, manager):
+    if _found(connection, msg, manager) and _may_act(connection, msg, manager):
         await manager.async_act(msg["action"])
         connection.send_result(msg["id"])
 
@@ -127,7 +139,7 @@ async def _ws_act(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
 @websocket_api.async_response
 async def _ws_save_stay(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     manager = _manager(hass)
-    if not _found(connection, msg, manager):
+    if not _found(connection, msg, manager) or not _may_act(connection, msg, manager):
         return
     start, end = dt_util.as_utc(msg["start"]), dt_util.as_utc(msg["end"])
     if end <= start:
@@ -145,13 +157,14 @@ async def _ws_save_stay(hass: HomeAssistant, connection: websocket_api.ActiveCon
 @websocket_api.async_response
 async def _ws_remove_stay(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     manager = _manager(hass)
-    if _found(connection, msg, manager):
+    if _found(connection, msg, manager) and _may_act(connection, msg, manager):
         await manager.async_remove_stay(msg["stay_id"])
         connection.send_result(msg["id"])
 
 
 def _between(low: float, high: float) -> vol.All:
-    return vol.All(vol.Coerce(float), vol.Range(min=low, max=high))
+    """A number kept between both ends: pressing + at the end changes nothing."""
+    return vol.All(vol.Coerce(float), vol.Clamp(min=low, max=high))
 
 
 @websocket_api.websocket_command(
@@ -183,6 +196,10 @@ async def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.Act
         return
     entry = manager.entry
     changes = {key: msg[key] for key in DEFAULTS if key in msg}
+    kept = {**settings_of(entry), **changes}
+    if {CONF_KEEP, CONF_FROST} & changes.keys() and kept[CONF_FROST] > kept[CONF_KEEP] - FROST_GAP:
+        # An alert above the temperature kept would never end
+        changes[CONF_FROST] = max(1.0, kept[CONF_KEEP] - FROST_GAP)
     hass.config_entries.async_update_entry(entry, options={**entry.options, **changes})
     if CONF_ADMIN_ONLY in changes or CONF_NAME in changes:
         await async_register_panel(hass, entry)
