@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Выберите этажи или пространства второго дома. Если оставить пустым, это весь этот Home Assistant.",
+        "data": {
+          "name": "Название",
+          "style": "Вид дома",
+          "floors": "Этажи второго дома",
+          "areas": "Пространства второго дома"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home уже настроен."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Пустое поле сохраняет то, что панель находит сама.",
+        "menu_options": {
+          "home": "Дом",
+          "stays": "Пребывания и люди",
+          "climate": "Вода и температуры",
+          "security": "Защита",
+          "network": "Сеть и энергия"
+        }
+      },
+      "home": {
+        "title": "Дом",
+        "description": "Выберите этажи или пространства второго дома. Если оставить пустым, это весь этот Home Assistant.",
+        "data": {
+          "name": "Название",
+          "style": "Вид дома",
+          "floors": "Этажи второго дома",
+          "areas": "Пространства второго дома"
+        }
+      },
+      "stays": {
+        "title": "Пребывания и люди",
+        "data": {
+          "role__calendar": "Календарь пребываний",
+          "role__visits_calendar": "Календарь визитов (уборка, сосед…)",
+          "role__zone": "Зона второго дома",
+          "role__access": "Коды доступа (переключатели)"
+        }
+      },
+      "climate": {
+        "title": "Вода и температуры",
+        "data": {
+          "role__outside": "Температура снаружи",
+          "role__weather": "Погода",
+          "role__water_main": "Главный кран",
+          "role__hot_water": "Водонагреватель",
+          "role__hot_water_temperature": "Температура горячей воды",
+          "role__fridge": "Температура холодильника",
+          "role__supplies": "Запасы (пеллеты, газ, топливо)"
+        }
+      },
+      "security": {
+        "title": "Защита",
+        "data": {
+          "role__alarm": "Сигнализация",
+          "role__lock": "Замок входной двери",
+          "role__door": "Датчик входной двери",
+          "role__cameras": "Камеры",
+          "role__leaks": "Датчики протечки",
+          "role__smoke": "Датчики дыма",
+          "role__way": "Свет, освещающий путь"
+        }
+      },
+      "network": {
+        "title": "Сеть и энергия",
+        "data": {
+          "role__internet": "Подключение к интернету",
+          "role__mains": "Электросеть",
+          "role__power": "Мощность",
+          "role__energy": "Энергия",
+          "role__water": "Счётчик воды",
+          "role__batteries": "Батареи"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Шале",
+        "coastal": "Дом у моря",
+        "country": "Загородный дом",
+        "modern": "Современная вилла",
+        "apartment": "Квартира",
+        "cabin": "Дом на колёсах"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Внимание",
+        "state_attributes": {
+          "alerts": {
+            "name": "Оповещения"
+          },
+          "tasks": {
+            "name": "Требует внимания"
+          },
+          "badge": {
+            "name": "Значок в боковой панели"
+          },
+          "revision": {
+            "name": "Ревизия"
+          }
+        }
+      },
+      "mode": {
+        "name": "Режим",
+        "state": {
+          "empty": "Пусто",
+          "arriving": "Готовится",
+          "occupied": "Обитаем"
+        }
+      },
+      "next_stay": {
+        "name": "Следующее пребывание"
+      },
+      "preheating": {
+        "name": "Начало прогрева"
+      }
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Vyberte poschodia alebo oblasti druhého domu. Ak ostane prázdne, je ním celý tento Home Assistant.",
+        "data": {
+          "name": "Názov",
+          "style": "Vzhľad domu",
+          "floors": "Poschodia druhého domu",
+          "areas": "Oblasti druhého domu"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home je už nastavený."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Prázdne pole ponechá to, čo panel nájde sám.",
+        "menu_options": {
+          "home": "Dom",
+          "stays": "Pobyty a osoby",
+          "climate": "Voda a teploty",
+          "security": "Zabezpečenie",
+          "network": "Sieť a energia"
+        }
+      },
+      "home": {
+        "title": "Dom",
+        "description": "Vyberte poschodia alebo oblasti druhého domu. Ak ostane prázdne, je ním celý tento Home Assistant.",
+        "data": {
+          "name": "Názov",
+          "style": "Vzhľad domu",
+          "floors": "Poschodia druhého domu",
+          "areas": "Oblasti druhého domu"
+        }
+      },
+      "stays": {
+        "title": "Pobyty a osoby",
+        "data": {
+          "role__calendar": "Kalendár pobytov",
+          "role__visits_calendar": "Kalendár návštev (upratovanie, sused…)",
+          "role__zone": "Zóna druhého domu",
+          "role__access": "Prístupové kódy (prepínače)"
+        }
+      },
+      "climate": {
+        "title": "Voda a teploty",
+        "data": {
+          "role__outside": "Vonkajšia teplota",
+          "role__weather": "Počasie",
+          "role__water_main": "Hlavný uzáver vody",
+          "role__hot_water": "Ohrievač vody",
+          "role__hot_water_temperature": "Teplota teplej vody",
+          "role__fridge": "Teplota chladničky",
+          "role__supplies": "Zásoby (pelety, plyn, olej)"
+        }
+      },
+      "security": {
+        "title": "Zabezpečenie",
+        "data": {
+          "role__alarm": "Alarm",
+          "role__lock": "Zámok vchodových dverí",
+          "role__door": "Snímač vchodových dverí",
+          "role__cameras": "Kamery",
+          "role__leaks": "Snímače úniku vody",
+          "role__smoke": "Detektory dymu",
+          "role__way": "Svetlá, ktoré osvetlia cestu"
+        }
+      },
+      "network": {
+        "title": "Sieť a energia",
+        "data": {
+          "role__internet": "Internetové pripojenie",
+          "role__mains": "Sieťové napájanie",
+          "role__power": "Výkon",
+          "role__energy": "Energia",
+          "role__water": "Vodomer",
+          "role__batteries": "Batérie"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Horská chata",
+        "coastal": "Dom pri mori",
+        "country": "Vidiecky dom",
+        "modern": "Moderná vila",
+        "apartment": "Byt",
+        "cabin": "Mobilný dom"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Pozor",
+        "state_attributes": {
+          "alerts": {
+            "name": "Upozornenia"
+          },
+          "tasks": {
+            "name": "Na vybavenie"
+          },
+          "badge": {
+            "name": "Odznak v bočnom paneli"
+          },
+          "revision": {
+            "name": "Revízia"
+          }
+        }
+      },
+      "mode": {
+        "name": "Režim",
+        "state": {
+          "empty": "Prázdne",
+          "arriving": "Pripravuje sa",
+          "occupied": "Obývaný"
+        }
+      },
+      "next_stay": {
+        "name": "Ďalší pobyt"
+      },
+      "preheating": {
+        "name": "Začiatok predhrievania"
+      }
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Wähle die Stockwerke oder Bereiche deines Zweitwohnsitzes. Ohne Auswahl gehört alles in diesem Home Assistant dazu.",
+        "data": {
+          "name": "Name",
+          "style": "Aussehen des Hauses",
+          "floors": "Stockwerke des Zweitwohnsitzes",
+          "areas": "Bereiche des Zweitwohnsitzes"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Ein leeres Feld behält, was das Panel selbst findet.",
+        "menu_options": {
+          "home": "Das Haus",
+          "stays": "Aufenthalte und Personen",
+          "climate": "Wasser und Temperaturen",
+          "security": "Sicherheit",
+          "network": "Netzwerk und Energie"
+        }
+      },
+      "home": {
+        "title": "Das Haus",
+        "description": "Wähle die Stockwerke oder Bereiche deines Zweitwohnsitzes. Ohne Auswahl gehört alles in diesem Home Assistant dazu.",
+        "data": {
+          "name": "Name",
+          "style": "Aussehen des Hauses",
+          "floors": "Stockwerke des Zweitwohnsitzes",
+          "areas": "Bereiche des Zweitwohnsitzes"
+        }
+      },
+      "stays": {
+        "title": "Aufenthalte und Personen",
+        "data": {
+          "role__calendar": "Kalender der Aufenthalte",
+          "role__visits_calendar": "Kalender der Besuche (Reinigung, Nachbar…)",
+          "role__zone": "Zone des Zweitwohnsitzes",
+          "role__access": "Zugangscodes (Schalter)"
+        }
+      },
+      "climate": {
+        "title": "Wasser und Temperaturen",
+        "data": {
+          "role__outside": "Außentemperatur",
+          "role__weather": "Wetter",
+          "role__water_main": "Hauptwasserhahn",
+          "role__hot_water": "Warmwasserspeicher",
+          "role__hot_water_temperature": "Warmwassertemperatur",
+          "role__fridge": "Kühlschranktemperatur",
+          "role__supplies": "Vorräte (Pellets, Gas, Öl)"
+        }
+      },
+      "security": {
+        "title": "Sicherheit",
+        "data": {
+          "role__alarm": "Alarm",
+          "role__lock": "Schloss der Haustür",
+          "role__door": "Sensor der Haustür",
+          "role__cameras": "Kameras",
+          "role__leaks": "Lecksensoren",
+          "role__smoke": "Rauchmelder",
+          "role__way": "Lichter, die den Weg beleuchten"
+        }
+      },
+      "network": {
+        "title": "Netzwerk und Energie",
+        "data": {
+          "role__internet": "Internetverbindung",
+          "role__mains": "Netzstrom",
+          "role__power": "Leistung",
+          "role__energy": "Energie",
+          "role__water": "Wasserzähler",
+          "role__batteries": "Batterien"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Chalet",
+        "coastal": "Haus am Meer",
+        "country": "Landhaus",
+        "modern": "Moderne Villa",
+        "apartment": "Wohnung",
+        "cabin": "Mobilheim"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Achtung",
+        "state_attributes": {
+          "alerts": {
+            "name": "Warnungen"
+          },
+          "tasks": {
+            "name": "Zu erledigen"
+          },
+          "badge": {
+            "name": "Abzeichen in der Seitenleiste"
+          },
+          "revision": {
+            "name": "Revision"
+          }
+        }
+      },
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "empty": "Leer",
+          "arriving": "In Vorbereitung",
+          "occupied": "Bewohnt"
+        }
+      },
+      "next_stay": {
+        "name": "Nächster Aufenthalt"
+      },
+      "preheating": {
+        "name": "Beginn des Vorheizens"
+      }
+    }
+  }
+}

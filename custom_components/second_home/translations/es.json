@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Elige las plantas o las áreas que son tu segunda residencia. Si lo dejas vacío, lo es todo este Home Assistant.",
+        "data": {
+          "name": "Nombre",
+          "style": "Aspecto de la casa",
+          "floors": "Plantas de la segunda residencia",
+          "areas": "Áreas de la segunda residencia"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home ya está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Un campo vacío conserva lo que el panel encuentra por sí mismo.",
+        "menu_options": {
+          "home": "La casa",
+          "stays": "Estancias y personas",
+          "climate": "Agua y temperaturas",
+          "security": "Seguridad",
+          "network": "Red y energía"
+        }
+      },
+      "home": {
+        "title": "La casa",
+        "description": "Elige las plantas o las áreas que son tu segunda residencia. Si lo dejas vacío, lo es todo este Home Assistant.",
+        "data": {
+          "name": "Nombre",
+          "style": "Aspecto de la casa",
+          "floors": "Plantas de la segunda residencia",
+          "areas": "Áreas de la segunda residencia"
+        }
+      },
+      "stays": {
+        "title": "Estancias y personas",
+        "data": {
+          "role__calendar": "Calendario de las estancias",
+          "role__visits_calendar": "Calendario de las visitas (limpieza, vecino…)",
+          "role__zone": "Zona de la segunda residencia",
+          "role__access": "Códigos de acceso (interruptores)"
+        }
+      },
+      "climate": {
+        "title": "Agua y temperaturas",
+        "data": {
+          "role__outside": "Temperatura exterior",
+          "role__weather": "Tiempo",
+          "role__water_main": "Llave general del agua",
+          "role__hot_water": "Calentador de agua",
+          "role__hot_water_temperature": "Temperatura del agua caliente",
+          "role__fridge": "Temperatura de la nevera",
+          "role__supplies": "Reservas (pellets, gas, gasóleo)"
+        }
+      },
+      "security": {
+        "title": "Seguridad",
+        "data": {
+          "role__alarm": "Alarma",
+          "role__lock": "Cerradura de la entrada",
+          "role__door": "Sensor de la puerta de entrada",
+          "role__cameras": "Cámaras",
+          "role__leaks": "Sensores de fuga",
+          "role__smoke": "Detectores de humo",
+          "role__way": "Luces que iluminan el camino"
+        }
+      },
+      "network": {
+        "title": "Red y energía",
+        "data": {
+          "role__internet": "Conexión a internet",
+          "role__mains": "Red eléctrica",
+          "role__power": "Potencia",
+          "role__energy": "Energía",
+          "role__water": "Contador de agua",
+          "role__batteries": "Baterías"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Chalet de montaña",
+        "coastal": "Casa en la costa",
+        "country": "Casa de campo",
+        "modern": "Villa moderna",
+        "apartment": "Apartamento",
+        "cabin": "Casa móvil"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Atención",
+        "state_attributes": {
+          "alerts": {
+            "name": "Alertas"
+          },
+          "tasks": {
+            "name": "Por atender"
+          },
+          "badge": {
+            "name": "Insignia en la barra lateral"
+          },
+          "revision": {
+            "name": "Revisión"
+          }
+        }
+      },
+      "mode": {
+        "name": "Modo",
+        "state": {
+          "empty": "Vacío",
+          "arriving": "Preparándose",
+          "occupied": "Ocupada"
+        }
+      },
+      "next_stay": {
+        "name": "Próxima estancia"
+      },
+      "preheating": {
+        "name": "Inicio del precalentamiento"
+      }
+    }
+  }
+}

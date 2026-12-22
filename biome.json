@@ -1,0 +1,22 @@
+{
+  "files": {
+    "includes": ["**/*.js", "**/*.mjs", "!**/dist", "!**/vendor", "!**/node_modules", "!**/*.min.js", "!custom_components/second_home/frontend/*.js"]
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "correctness": { "noInnerDeclarations": "off" },
+      "suspicious": { "noAssignInExpressions": "off" },
+      "performance": { "noDynamicNamespaceImportAccess": "off" }
+    }
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "javascript": { "globals": ["customElements", "HTMLElement"] },
+  "overrides": [
+    {
+      "includes": ["src/second-home-badge/index.js"],
+      "linter": { "rules": { "correctness": { "noUnusedImports": "off" } } }
+    }
+  ]
+}

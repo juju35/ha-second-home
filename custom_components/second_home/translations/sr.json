@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Изабери спратове или области викендице. Ако оставиш празно, то је цео овај Home Assistant.",
+        "data": {
+          "name": "Назив",
+          "style": "Изглед куће",
+          "floors": "Спратови викендице",
+          "areas": "Области викендице"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home је већ подешен."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Празно поље задржава оно што панел сам пронађе.",
+        "menu_options": {
+          "home": "Кућа",
+          "stays": "Боравци и особе",
+          "climate": "Вода и температуре",
+          "security": "Безбедност",
+          "network": "Мрежа и енергија"
+        }
+      },
+      "home": {
+        "title": "Кућа",
+        "description": "Изабери спратове или области викендице. Ако оставиш празно, то је цео овај Home Assistant.",
+        "data": {
+          "name": "Назив",
+          "style": "Изглед куће",
+          "floors": "Спратови викендице",
+          "areas": "Области викендице"
+        }
+      },
+      "stays": {
+        "title": "Боравци и особе",
+        "data": {
+          "role__calendar": "Календар боравака",
+          "role__visits_calendar": "Календар посета (чишћење, комшија…)",
+          "role__zone": "Зона викендице",
+          "role__access": "Приступни кодови (прекидачи)"
+        }
+      },
+      "climate": {
+        "title": "Вода и температуре",
+        "data": {
+          "role__outside": "Спољна температура",
+          "role__weather": "Време",
+          "role__water_main": "Главни вентил за воду",
+          "role__hot_water": "Бојлер",
+          "role__hot_water_temperature": "Температура топле воде",
+          "role__fridge": "Температура фрижидера",
+          "role__supplies": "Залихе (пелет, гас, лож-уље)"
+        }
+      },
+      "security": {
+        "title": "Безбедност",
+        "data": {
+          "role__alarm": "Аларм",
+          "role__lock": "Брава улазних врата",
+          "role__door": "Сензор улазних врата",
+          "role__cameras": "Камере",
+          "role__leaks": "Сензори цурења",
+          "role__smoke": "Детектори дима",
+          "role__way": "Светла која осветљавају пут"
+        }
+      },
+      "network": {
+        "title": "Мрежа и енергија",
+        "data": {
+          "role__internet": "Интернет веза",
+          "role__mains": "Мрежно напајање",
+          "role__power": "Снага",
+          "role__energy": "Енергија",
+          "role__water": "Водомер",
+          "role__batteries": "Батерије"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Планинска кућа",
+        "coastal": "Кућа крај мора",
+        "country": "Сеоска кућа",
+        "modern": "Модерна вила",
+        "apartment": "Стан",
+        "cabin": "Мобилна кућица"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Пажња",
+        "state_attributes": {
+          "alerts": {
+            "name": "Упозорења"
+          },
+          "tasks": {
+            "name": "Треба погледати"
+          },
+          "badge": {
+            "name": "Ознака на бочној траци"
+          },
+          "revision": {
+            "name": "Ревизија"
+          }
+        }
+      },
+      "mode": {
+        "name": "Режим",
+        "state": {
+          "empty": "Празно",
+          "arriving": "Припрема се",
+          "occupied": "Насељена"
+        }
+      },
+      "next_stay": {
+        "name": "Следећи боравак"
+      },
+      "preheating": {
+        "name": "Почетак предгревања"
+      }
+    }
+  }
+}

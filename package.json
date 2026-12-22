@@ -1,0 +1,20 @@
+{
+  "name": "ha-second-home",
+  "version": "1.0.0",
+  "description": "Home Assistant integration and panel for a second home: frost protection, alarm, humidity, outages, visits, arrival check and preheating.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-frontend.mjs",
+    "check": "node scripts/build-frontend.mjs && node --check custom_components/second_home/frontend/second-home-panel.js && node --check custom_components/second_home/frontend/second-home-badge.js",
+    "prescreenshots": "node scripts/build-frontend.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "pretest": "node scripts/build-frontend.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "acorn": "^8.19.0",
+    "playwright": "^1.65.1"
+  }
+}

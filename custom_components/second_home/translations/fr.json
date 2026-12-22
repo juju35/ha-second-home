@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Choisissez les étages ou les zones qui forment votre résidence secondaire. Sans choix, tout ce Home Assistant en fait partie.",
+        "data": {
+          "name": "Nom",
+          "style": "Style de la maison",
+          "floors": "Étages de la résidence secondaire",
+          "areas": "Zones de la résidence secondaire"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Un champ laissé vide garde ce que le panneau trouve tout seul.",
+        "menu_options": {
+          "home": "La maison",
+          "stays": "Séjours et personnes",
+          "climate": "Eau et températures",
+          "security": "Sécurité",
+          "network": "Réseau et énergie"
+        }
+      },
+      "home": {
+        "title": "La maison",
+        "description": "Choisissez les étages ou les zones qui forment votre résidence secondaire. Sans choix, tout ce Home Assistant en fait partie.",
+        "data": {
+          "name": "Nom",
+          "style": "Style de la maison",
+          "floors": "Étages de la résidence secondaire",
+          "areas": "Zones de la résidence secondaire"
+        }
+      },
+      "stays": {
+        "title": "Séjours et personnes",
+        "data": {
+          "role__calendar": "Calendrier des séjours",
+          "role__visits_calendar": "Calendrier des visites (ménage, voisin…)",
+          "role__zone": "Zone de la résidence secondaire",
+          "role__access": "Codes d'accès (interrupteurs)"
+        }
+      },
+      "climate": {
+        "title": "Eau et températures",
+        "data": {
+          "role__outside": "Température extérieure",
+          "role__weather": "Météo",
+          "role__water_main": "Arrivée d'eau",
+          "role__hot_water": "Chauffe-eau",
+          "role__hot_water_temperature": "Température de l'eau chaude",
+          "role__fridge": "Température du frigo",
+          "role__supplies": "Réserves (granulés, gaz, fioul)"
+        }
+      },
+      "security": {
+        "title": "Sécurité",
+        "data": {
+          "role__alarm": "Alarme",
+          "role__lock": "Serrure de la porte d'entrée",
+          "role__door": "Capteur de la porte d'entrée",
+          "role__cameras": "Caméras",
+          "role__leaks": "Capteurs de fuite",
+          "role__smoke": "Détecteurs de fumée",
+          "role__way": "Lumières qui éclairent le chemin"
+        }
+      },
+      "network": {
+        "title": "Réseau et énergie",
+        "data": {
+          "role__internet": "Connexion internet",
+          "role__mains": "Alimentation secteur",
+          "role__power": "Puissance",
+          "role__energy": "Énergie",
+          "role__water": "Compteur d'eau",
+          "role__batteries": "Batteries"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Chalet",
+        "coastal": "Maison de bord de mer",
+        "country": "Maison de campagne",
+        "modern": "Villa contemporaine",
+        "apartment": "Appartement",
+        "cabin": "Mobil-home"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Attention",
+        "state_attributes": {
+          "alerts": {
+            "name": "Alertes"
+          },
+          "tasks": {
+            "name": "À voir"
+          },
+          "badge": {
+            "name": "Pastille dans la barre latérale"
+          },
+          "revision": {
+            "name": "Révision"
+          }
+        }
+      },
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "empty": "Vide",
+          "arriving": "En préparation",
+          "occupied": "Occupée"
+        }
+      },
+      "next_stay": {
+        "name": "Prochain séjour"
+      },
+      "preheating": {
+        "name": "Début du préchauffage"
+      }
+    }
+  }
+}

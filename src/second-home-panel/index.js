@@ -1,0 +1,20 @@
+// Entry point: the modules in their order. scripts/build-frontend.mjs (scripts/bundle.mjs) concatenates them in this
+// order into the single module the integration serves.
+import "./core.js";
+import "./icons.js";
+import "./art-rooms.js";
+import "./art-shells.js";
+import "./art-house.js";
+import "./house.js";
+import "./scene.js";
+import "./model.js";
+import "./fold.js";
+import "./widgets.js";
+import "./tabs.js";
+import "./styles.js";
+import "./panel.js";
+// The assembled module's own exports (the other `export`s only join the modules)
+export { SECOND_HOME_VERSION, HM_EN, hmDegrees, hmEsc, hmMinutes, hmNum, hmWhen } from "./core.js";
+export { hmFit, hmHouseSvg } from "./house.js";
+export { hmCameras, hmLows, hmMonth, hmPast, hmUsed } from "./model.js";
+export { SecondHome } from "./panel.js";
