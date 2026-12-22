@@ -168,6 +168,10 @@ class SecondHomeManager:
         if self._untrack:
             self._untrack()
 
+    async def async_flush(self) -> None:
+        """Write what waits to be written: read again after a reload, and not written after a removal."""
+        await self._store.async_save(self._data)
+
     @callback
     def _rescan_soon(self, _: Event) -> None:
         self._scan.async_schedule_call()
@@ -645,7 +649,13 @@ class SecondHomeManager:
         self._save()
 
     async def async_act(self, action: str) -> None:
-        """A button of the panel."""
+        """A button of the panel: one thing at a time, the plan does not act while this does."""
+        async with self._lock:
+            await self._async_act(action)
+            self._save()
+            await self._async_evaluate()
+
+    async def _async_act(self, action: str) -> None:
         stay = self.stay
         if action == "leave":
             await self.async_leave()
@@ -661,8 +671,6 @@ class SecondHomeManager:
             self._data["skipped"] = None if self._data["skipped"] == stay["id"] else stay["id"]
             if self.mode != OCCUPIED:
                 await self._async_retime(stay)
-        self._save()
-        await self.async_evaluate()
 
     async def async_save_stay(self, stay: dict[str, Any]) -> None:
         """Add a stay or a visit, or change one the panel added."""

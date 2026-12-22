@@ -57,7 +57,10 @@ async def _options_updated(hass: HomeAssistant, entry: SecondHomeConfigEntry) ->
 async def async_unload_entry(hass: HomeAssistant, entry: SecondHomeConfigEntry) -> bool:
     """Remove the sensors and the panel."""
     frontend.async_remove_panel(hass, PANEL_PATH)
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    await entry.runtime_data.async_flush()
+    return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: SecondHomeConfigEntry) -> None:

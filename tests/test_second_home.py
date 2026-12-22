@@ -1,5 +1,6 @@
 """Discovery, the rules, the plan before a stay, leaving, the visits, the commands and the flows."""
 
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -661,3 +662,44 @@ async def test_notifications_in_fahrenheit(hass: HomeAssistant, house, freezer):
     manager = (await _setup(hass, house, {"notify": ["mobile_app_phone"]})).runtime_data
     await manager.async_act("leave")
     assert "39.2 °F" in sent[0].data["message"]
+
+
+async def test_a_button_and_the_plan_do_not_act_together(hass: HomeAssistant, house, calls):
+    manager = (await _setup(hass, house, ON)).runtime_data
+    await manager.async_act("leave")
+    await manager.async_save_stay(_stay(47))
+    manager._data |= {"done": [], "acted": [], "heating": None, "mode": "empty"}
+    asked, answer = [], asyncio.Event()
+
+    async def slow(call):
+        asked.append(call.data["temperature"])
+        await answer.wait()
+
+    hass.services.async_register("climate", "set_temperature", slow)
+    pressed = hass.async_create_task(manager.async_act("heat"))
+    await asyncio.sleep(0)
+    # The minute passes while the thermostats have not answered yet
+    minute = hass.async_create_task(manager.async_evaluate())
+    await asyncio.sleep(0.01)
+    answer.set()
+    await pressed
+    await minute
+    assert asked == [19.5, 19.5]
+    assert _kinds(manager).count("heating") == 1
+
+
+async def test_what_was_just_saved_survives_a_reload(hass: HomeAssistant, house, calls):
+    entry = await _setup(hass, house, ON)
+    await entry.runtime_data.async_save_stay(_stay(60))
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert len(entry.runtime_data.stays) == 1
+    assert await hass.config_entries.async_remove(entry.entry_id)
+
+
+async def test_nothing_is_written_after_a_removal(hass: HomeAssistant, house, calls, hass_storage, freezer):
+    entry = await _setup(hass, house, ON)
+    await entry.runtime_data.async_save_stay(_stay(60))
+    await hass.config_entries.async_remove(entry.entry_id)
+    await _later(hass, freezer, seconds=30)
+    assert f"{DOMAIN}.{entry.entry_id}" not in hass_storage
