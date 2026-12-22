@@ -1,9 +1,7 @@
 """Constants for the Second Home integration."""
 
-from typing import Final
-
 DOMAIN = "second_home"
-VERSION: Final = "1.0.0"
+VERSION = "1.0.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /second_home, so the frontend's panel
 # route never shadows the files)
