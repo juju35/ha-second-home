@@ -12,13 +12,45 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/custom_components/second_home/brand/icon.png" alt="Second Home" width="120"></p>
 
-Home Assistant integration that adds a panel for your **second home** to the sidebar: the house cut open, room by room, with its temperatures, its alarm, its water main, the outages and the visits while nobody is there, and what gets ready before you come: the preheating, the hot water, the water main and the lights. It reads the entities you already have and needs no account of its own.
+<p align="center">
+  <a href="https://github.com/nielsfaber/alarmo"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/alarmo.png" alt="Alarmo" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.verisure.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/verisure.png" alt="Verisure" height="48"></a>&nbsp;&nbsp;
+  <a href="https://ring.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/ring.png" alt="Ring" height="48"></a>&nbsp;&nbsp;
+  <a href="https://nuki.io"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/nuki.png" alt="Nuki" height="48"></a>&nbsp;&nbsp;
+  <a href="https://yalehome.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/yale.png" alt="Yale" height="48"></a>&nbsp;&nbsp;
+  <a href="https://csa-iot.org/all-solutions/matter/"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/matter.png" alt="Matter" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.z-wave.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/zwave_js.png" alt="Z-Wave" height="48"></a>&nbsp;&nbsp;
+  <a href="https://reolink.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/reolink.png" alt="Reolink" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.tapo.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/tapo.png" alt="Tapo" height="48"></a>&nbsp;&nbsp;
+  <a href="https://ui.com/camera-security"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/unifiprotect.png" alt="UniFi Protect" height="48"></a>&nbsp;&nbsp;
+  <a href="https://frigate.video"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/frigate.png" alt="Frigate" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.netatmo.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/netatmo.png" alt="Netatmo" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.tado.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/tado.png" alt="tado°" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.viessmann.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/vicare.png" alt="Viessmann ViCare" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.somfy.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/overkiz.png" alt="Overkiz" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.shelly.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/shelly.png" alt="Shelly" height="48"></a>&nbsp;&nbsp;
+  <a href="https://esphome.io"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/esphome.png" alt="ESPHome" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.home-assistant.io/integrations/zha/"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/zha.png" alt="ZHA" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.zigbee2mqtt.io"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/zigbee2mqtt.png" alt="Zigbee2MQTT" height="48"></a>&nbsp;&nbsp;
+  <a href="https://meteofrance.com"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/meteo_france.png" alt="Météo-France" height="48"></a>&nbsp;&nbsp;
+  <a href="https://openweathermap.org"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/openweathermap.png" alt="OpenWeatherMap" height="48"></a>
+</p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-overview.png" alt="Overview tab" width="600"></p>
+Home Assistant integration that adds a panel for your **second home** to the sidebar: the house cut open, room by room, with its temperatures, its alarm, its water main, the outages and the visits while nobody is there, and what gets ready before you come: the preheating, the hot water, the water main and the lights. It reads the entities you already have and needs no account of its own.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-second-home&category=integration)
 
+| Overview | Overview, dark |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-overview.png" alt="Overview tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-overview-dark.png" alt="Overview tab, dark" width="400"> |
+
 ## Features
+
+### Illustrated top bar and sidebar
+
+- **The top bar** draws the house of your choice, by day or by night with the theme, with whether someone is there; it folds into a compact bar while scrolling and on a phone
+- **The sidebar** carries the number of things to see to on every page of Home Assistant, in red with an alert
+- 22 languages, light and dark themes, phone and desktop
 
 ### Overview
 
@@ -80,25 +112,28 @@ The internet down, the water main left open, the alarm not armed, the door unloc
 
 The panel is not tied to a brand: it works with any integration providing these entities, in the areas of your second home.
 
-| For | Entities |
-|---|---|
-| Rooms | Temperature and humidity [`sensor`](https://www.home-assistant.io/integrations/sensor/), [`climate`](https://www.home-assistant.io/integrations/climate/), [`cover`](https://www.home-assistant.io/integrations/cover/), [`light`](https://www.home-assistant.io/integrations/light/), window [`binary_sensor`](https://www.home-assistant.io/integrations/binary_sensor/) |
-| Security | [`alarm_control_panel`](https://www.home-assistant.io/integrations/alarm_control_panel/), [`lock`](https://www.home-assistant.io/integrations/lock/), [`camera`](https://www.home-assistant.io/integrations/camera/), door, motion, smoke, gas and moisture `binary_sensor` |
-| Water | [`valve`](https://www.home-assistant.io/integrations/valve/) or `switch` of the water main, [`water_heater`](https://www.home-assistant.io/integrations/water_heater/) or `switch` of the hot water, water meter |
-| Network and energy | Connectivity `binary_sensor` of the internet ([Ping](https://www.home-assistant.io/integrations/ping/), a router…), power `binary_sensor` of the mains, power and energy `sensor` |
-| Supplies | `sensor` in % of the pellets, the gas or the heating oil |
-| Stays | [`calendar`](https://www.home-assistant.io/integrations/calendar/), one for the stays, one for the visits |
-| Weather | [`weather`](https://www.home-assistant.io/integrations/weather/) entity with daily forecasts |
+| For | Entities | Integrations, among others |
+|---|---|---|
+| Rooms | Temperature and humidity [`sensor`](https://www.home-assistant.io/integrations/sensor/), [`climate`](https://www.home-assistant.io/integrations/climate/), [`cover`](https://www.home-assistant.io/integrations/cover/), [`light`](https://www.home-assistant.io/integrations/light/), window [`binary_sensor`](https://www.home-assistant.io/integrations/binary_sensor/) | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/tado.png" alt="" width="16"> [tado°](https://www.home-assistant.io/integrations/tado/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/netatmo.png" alt="" width="16"> [Netatmo](https://www.home-assistant.io/integrations/netatmo/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/vicare.png" alt="" width="16"> [Viessmann ViCare](https://www.home-assistant.io/integrations/vicare/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/overkiz.png" alt="" width="16"> [Overkiz](https://www.home-assistant.io/integrations/overkiz/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/shelly.png" alt="" width="16"> [Shelly](https://www.home-assistant.io/integrations/shelly/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/zha.png" alt="" width="16"> [ZHA](https://www.home-assistant.io/integrations/zha/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/zigbee2mqtt.png" alt="" width="16"> [Zigbee2MQTT](https://www.zigbee2mqtt.io), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/esphome.png" alt="" width="16"> [ESPHome](https://www.home-assistant.io/integrations/esphome/) |
+| Security | [`alarm_control_panel`](https://www.home-assistant.io/integrations/alarm_control_panel/), [`lock`](https://www.home-assistant.io/integrations/lock/), [`camera`](https://www.home-assistant.io/integrations/camera/), door, motion, smoke, gas and moisture `binary_sensor` | Alarm: <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/alarmo.png" alt="" width="16"> [Alarmo](https://github.com/nielsfaber/alarmo), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/verisure.png" alt="" width="16"> [Verisure](https://www.home-assistant.io/integrations/verisure/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/ring.png" alt="" width="16"> [Ring](https://www.home-assistant.io/integrations/ring/). Locks: <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/nuki.png" alt="" width="16"> [Nuki](https://www.home-assistant.io/integrations/nuki/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/yale.png" alt="" width="16"> [Yale](https://www.home-assistant.io/integrations/yale/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/matter.png" alt="" width="16"> [Matter](https://www.home-assistant.io/integrations/matter/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/zwave_js.png" alt="" width="16"> [Z-Wave](https://www.home-assistant.io/integrations/zwave_js/). Cameras: <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/reolink.png" alt="" width="16"> [Reolink](https://www.home-assistant.io/integrations/reolink/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/tapo.png" alt="" width="16"> [Tapo](https://github.com/juju35/ha-tapo), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/unifiprotect.png" alt="" width="16"> [UniFi Protect](https://www.home-assistant.io/integrations/unifiprotect/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/frigate.png" alt="" width="16"> [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) |
+| Water | [`valve`](https://www.home-assistant.io/integrations/valve/) or `switch` of the water main, [`water_heater`](https://www.home-assistant.io/integrations/water_heater/) or `switch` of the hot water, water meter | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/shelly.png" alt="" width="16"> [Shelly](https://www.home-assistant.io/integrations/shelly/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/zwave_js.png" alt="" width="16"> [Z-Wave](https://www.home-assistant.io/integrations/zwave_js/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/zigbee2mqtt.png" alt="" width="16"> [Zigbee2MQTT](https://www.zigbee2mqtt.io), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/vicare.png" alt="" width="16"> [Viessmann ViCare](https://www.home-assistant.io/integrations/vicare/) |
+| Network and energy | Connectivity `binary_sensor` of the internet ([Ping](https://www.home-assistant.io/integrations/ping/), a router…), power `binary_sensor` of the mains, power and energy `sensor` | [Ping](https://www.home-assistant.io/integrations/ping/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/shelly.png" alt="" width="16"> [Shelly](https://www.home-assistant.io/integrations/shelly/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/zha.png" alt="" width="16"> [ZHA](https://www.home-assistant.io/integrations/zha/) |
+| Supplies | `sensor` in % of the pellets, the gas or the heating oil | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/esphome.png" alt="" width="16"> [ESPHome](https://www.home-assistant.io/integrations/esphome/) |
+| Stays | [`calendar`](https://www.home-assistant.io/integrations/calendar/), one for the stays, one for the visits | [Local Calendar](https://www.home-assistant.io/integrations/local_calendar/), [Google Calendar](https://www.home-assistant.io/integrations/google/), [CalDAV](https://www.home-assistant.io/integrations/caldav/) |
+| Weather | [`weather`](https://www.home-assistant.io/integrations/weather/) entity with daily forecasts | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/meteo_france.png" alt="" width="16"> [Météo-France](https://www.home-assistant.io/integrations/meteo_france/), <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/images/openweathermap.png" alt="" width="16"> [OpenWeatherMap](https://www.home-assistant.io/integrations/openweathermap/) |
 
 The devices of the second home must be in the same Home Assistant as the panel. If the house has a Home Assistant of its own, install the integration there.
 
 ## Prerequisites
 
-Home Assistant 2026.11 or later. The panel shows what it finds and leaves the rest out. The curves and the meters need the [recorder](https://www.home-assistant.io/integrations/recorder/) (on by default).
-
-## Installation
+- Home Assistant 2026.11 or later
+- The devices of the second home in this Home Assistant, each in an area
+- The [recorder](https://www.home-assistant.io/integrations/recorder/) (on by default), for the lowest temperatures and the energy used
+- The [Home Assistant app](https://companion.home-assistant.io/) on the phones to notify
 
 <!-- ha-marketplace:exclude-start -->
+## Installation
+
 ### Via the Marketplace (recommended)
 
 Click the button below to add the repository directly:
@@ -111,26 +146,47 @@ Or manually:
 
 1. Open **Settings → Marketplace → Add from link** (top right; this needs a GitHub account connected)
 2. Add `https://github.com/juju35/ha-second-home` — Type: **Integration**
-3. Open **Second Home** and click **Install**, then restart Home Assistant
-<!-- ha-marketplace:exclude-end -->
+3. Open **Second Home** and click **Install**
+4. Restart Home Assistant
 
-Then **Settings → Devices & services → Add integration → Second Home**: choose the floors or the areas of your second home (none: everything is), and its entry appears in the sidebar. The integration serves the panel itself; nothing to add under `/local/community/` or in the dashboard resources.
-
-<!-- ha-marketplace:exclude-start -->
 ### Manual
 
 1. Download `second_home.zip` from the [latest release](https://github.com/juju35/ha-second-home/releases/latest)
 2. Extract it to `/config/custom_components/second_home/`
-3. Restart Home Assistant and add the **Second Home** integration
+3. Restart Home Assistant
 <!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
+[![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=second_home)
+
+**Settings → Devices & services → Add integration → Second Home**: the **Second home** entry appears in the sidebar. The integration serves the panel itself; nothing to add under `/local/community/` or in the dashboard resources.
+
+The form asks four things, all of them kept under **Configure**:
+
+| Field | What it does |
+|---|---|
+| Name | The title of the panel |
+| Look of the house | Chalet, seaside, country, modern, apartment or cabin |
+| Floors, areas of the second home | What belongs to it, when this Home Assistant also runs your main home; left empty, everything does |
+
 Nothing to write: each role is found from the domains, the device classes and the names, in any of the 22 languages of the panel. Give your devices an area, and your areas a floor; a floor below zero is drawn under the ground (chalet, seaside and country), a terrace or a garden is not a room.
 
-To choose the entities yourself, open **Settings → Devices & services → Second Home → Configure**: the house, the stays and the people, the water and the temperatures, the security, the network and the energy. A field left empty keeps what the panel finds. The calendars, the zone and any entity without an area (often the weather, the internet or the mains) are only there when you pick them.
+### Entities by hand
+
+To choose the entities yourself, open **Settings → Devices & services → Second Home → Configure**. A field left empty keeps what the panel finds. The calendars, the zone and any entity without an area (often the weather, the internet or the mains) are only there when you pick them.
+
+| Step | What it sets |
+|---|---|
+| The house | Its name, its look, its floors and its areas |
+| Stays and people | The calendar of the stays, the one of the visits (cleaner, neighbour…), the zone of the second home, the switches of the access codes |
+| Water and temperatures | Outdoor temperature, weather, water main, water heater, hot water and fridge temperatures, supplies (pellets, gas, oil) |
+| Security | Alarm, front door lock and sensor, cameras, leak sensors, smoke detectors, the lights that light the way |
+| Network and energy | Internet connection, mains power, power, energy, water meter, batteries |
 
 A `switch` is taken for the water main when its name says water and main, valve or tap (*Water main*, *Vanne eau*, *Haupthahn*); check it in the Settings tab before you switch its automation on.
+
+### Settings
 
 The panel's **Settings** tab, for administrators:
 
@@ -173,6 +229,10 @@ automation:
         target:
           floor_id: ground_floor
 ```
+
+### Diagnostics
+
+To report a problem, download the diagnostics from **Settings → Devices & services → Second Home → ⋮ → Download diagnostics** and attach them to the issue. They hold the entities found, the settings, the plan and the things to see to, but no name of a phone, a person or a visitor.
 
 ## Screenshots
 
@@ -218,8 +278,9 @@ The panel is made of ES modules in `src/second-home-panel/` (the drawings in `ar
 
 ### Releasing
 
-1. Set the version in `custom_components/second_home/manifest.json`, `custom_components/second_home/const.py`, `src/second-home-panel/core.js` (`SECOND_HOME_VERSION`), `package.json` and `package-lock.json`, and add its section to `CHANGELOG.md`
-2. Merge the `feat` or `fix` pull request: the Release workflow builds `second_home.zip`, tags and publishes it
+1. Set the version in `custom_components/second_home/manifest.json`, `custom_components/second_home/const.py`, `src/second-home-panel/core.js` (`SECOND_HOME_VERSION`), `package.json` and `package-lock.json` (`npm install`)
+2. Add a `## <version> - <date>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-second-home/blob/main/CHANGELOG.md)
+3. Merge a `feat` or `fix` pull request: the **Release** workflow builds `second_home.zip`, creates the tag and the GitHub release with the changelog sections as notes
 
 ## Translations
 
