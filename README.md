@@ -40,23 +40,26 @@ Home Assistant integration that adds a panel for your **second home** to the sid
 
 ### What it can do by itself
 
-**Nothing is done until you switch it on**, one by one, in the Settings tab:
+**Nothing is done until you switch it on**, one by one, in the Settings tab, where each switch names the entity it acts on:
 
 | When you leave | Before you come |
 |---|---|
 | Lowers the heating (8 °C) | Warms the house (19.5 °C), started early enough for the hour of your stay |
-| Closes the water main, 30 minutes later | Opens the water main 1 h 30 before, unless a leak sensor is wet or a room is under 1 °C |
+| Closes the water main, 30 minutes later | Opens the water main 1 h 30 before, unless a room is under 1 °C, a leak sensor is wet or silent, or no thermometer answers |
 | Turns the hot water off | Turns the hot water on 5 hours before |
 | Arms the alarm | Lights the way 30 minutes before, after sunset only |
 
-The hour of the preheating comes from the mean temperature of the heated rooms, the one outside and how fast your house warmed the last times. Each step runs once; one that fails is listed among the alerts. If a leak sensor gets wet while the house is empty, the water main is closed at once.
+The hour of the preheating comes from the mean temperature of the heated rooms, the one outside and how fast your house warmed the last times. Each step runs once; one that fails is listed among the alerts, and a thermostat that does not answer does not hold the others back.
+
+- **A stay cancelled, skipped, put off, or that nobody comes for**: what was done for it is undone (the heating lowered, the hot water off, the water main closed), and done again in time for the next one. A stay moved by less than three hours changes nothing
+- **A leak while the house is empty**: the water main is closed at once, if its switch is on
 
 > [!WARNING]
 > Leave the hot water switch off if you drain the tank for the winter: a heater must not run empty. An automation does not replace a frost protection of the heating itself.
 
 ### How it knows whether you are there
 
-- You leave when you press **I am leaving**, or when the alarm is armed away after the end of the stay
+- You leave when you press **I am leaving**, or when the alarm is armed (away or vacation) after the end of the stay
 - You arrive when the door is unlocked, the alarm disarmed or the front door opened from 3 hours before the hour of a stay, when someone enters the zone of the house, or when you press **I am here**
 - At any other time, it is a **visit**, written down with its length, and with the name the lock or the alarm gives
 
@@ -66,12 +69,12 @@ Counted on the panel's sidebar item, and sent to your phones, once each, in the 
 
 | Alert | When |
 |---|---|
-| Frost | A room is under your threshold (5 °C) while the house is empty |
+| Frost | A room, even a hidden one, is under your threshold (5 °C) while nobody is there |
 | Leak, smoke or gas | A detector goes off |
 | Power cut | The sensor of the mains is off |
 | Failed step | Something asked by the plan did not work |
 
-The internet down, the water main left open, the alarm not armed, a door unlocked, a damp room, a detector that does not answer and a low battery are listed too, without a notification.
+The internet down, the water main left open, the alarm not armed, the door unlocked, a damp room, a stay that nobody came for, a detector that does not answer and a low battery are listed too, without a notification.
 
 ## Supported integrations
 
@@ -125,21 +128,23 @@ Then **Settings → Devices & services → Add integration → Second Home**: ch
 
 Nothing to write: each role is found from the domains, the device classes and the names, in any of the 22 languages of the panel. Give your devices an area, and your areas a floor; a floor below zero is drawn under the ground (chalet, seaside and country), a terrace or a garden is not a room.
 
-To choose the entities yourself, open **Settings → Devices & services → Second Home → Configure**: the house, the stays and the people, the water and the temperatures, the security, the network and the energy. A field left empty keeps what the panel finds. The weather, the calendars, the zone and the entities without an area are only there when you pick them.
+To choose the entities yourself, open **Settings → Devices & services → Second Home → Configure**: the house, the stays and the people, the water and the temperatures, the security, the network and the energy. A field left empty keeps what the panel finds. The calendars, the zone and any entity without an area (often the weather, the internet or the mains) are only there when you pick them.
+
+A `switch` is taken for the water main when its name says water and main, valve or tap (*Water main*, *Vanne eau*, *Haupthahn*); check it in the Settings tab before you switch its automation on.
 
 The panel's **Settings** tab, for administrators:
 
 | Setting | Default | What it does |
 |---|---|---|
 | Name, look of the house | Second home, chalet | The title of the panel and its drawing |
-| Rooms | from the areas | The type of each room, shown or hidden; at most four are drawn on a level, the others are behind « +3 » |
+| Rooms | from the areas | The type of each room, shown or hidden; a hidden room is only left out of the drawing, it is still heated and watched. At most four are drawn on a level, the others are behind a *+3* |
 | Keep the rooms at | 8 °C | The temperature set when you leave |
-| Frost alert under | 5 °C | The threshold of the alert |
+| Frost alert under | 5 °C | The threshold of the alert, at least 1 °C below the temperature kept |
 | Humidity alert above | 75 % | The threshold of the damp rooms |
 | Close it after | 30 min | How long after you leave the water main closes |
 | Warm to | 19.5 °C | The temperature of the preheating |
 | Turn it on before by | 5 h | How early the hot water is turned on |
-| The five switches | off | What the integration does by itself |
+| The five switches | off | What the integration [does by itself](#what-it-can-do-by-itself) |
 | Alerts on these phones | none | The phones with the Home Assistant app |
 | Pictures | follows the theme | Always day, or always night |
 | Count in the sidebar | on | The number of things to see to, red with an alert |
@@ -153,6 +158,8 @@ The panel's **Settings** tab, for administrators:
 | `sensor.second_home_mode` | `empty`, `arriving` or `occupied` |
 | `sensor.second_home_next_stay` | When the next stay starts |
 | `sensor.second_home_preheating_start` | When the heating has to start for it |
+
+Their names do not follow the name you give to the house.
 
 ```yaml
 automation:
@@ -185,9 +192,9 @@ The panel of the sidebar, at `/second-home`.
 
 ## How it works
 
-The integration reads the floor, area, device and entity registries, gives the entities of the second home their room or their role, and hands the panel this inventory over a WebSocket command; it is made again when a registry or an option changes. It follows the plan and the alerts when one of these entities changes and every minute, reads the calendars every 15 minutes, and keeps in Home Assistant's storage what must survive a restart: whether the house is empty, the stays, the last 300 events, the steps already done and how fast the house warms.
+The integration reads the floor, area, device and entity registries, gives the entities of the second home their room or their role, and hands the panel this inventory over a WebSocket command; it is made again when a registry or an option changes. It follows the plan and the alerts when one of these entities changes and every minute, reads the calendars every 15 minutes, and keeps in Home Assistant's storage what must survive a restart: whether the house is empty, the stays, the last 300 events, the steps already done, to undo them if the stay is off, and how fast the house warms.
 
-The panel reads the states in the browser, asks the recorder for the daily lows and the meters, and acts through the services of the other integrations, with the permissions of the user. Unlocking the door, disarming, opening the water, heating every room and leaving ask for a second press.
+The panel reads the states in the browser, asks the recorder for the daily lows and the meters, and acts through the services of the other integrations, with the permissions of the user. A user who may not control these entities can look, but not leave, arrive, start the heating or change a stay. Unlocking the door, disarming, opening the water, heating every room and leaving ask for a second press.
 
 To debug:
 
