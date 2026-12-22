@@ -22,6 +22,7 @@ globalThis.HTMLElement = class {
 };
 const defined = new Map();
 globalThis.customElements = { define: (n, c) => defined.set(n, c), get: (n) => defined.get(n) };
+globalThis.document = { hidden: false, addEventListener() {}, removeEventListener() {} };
 globalThis.history = { replaceState() {} };
 globalThis.Element = class {};
 globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });

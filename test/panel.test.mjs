@@ -184,3 +184,50 @@ test("a hidden room is not drawn, but still counts", async () => {
 test("the settings name what each switch acts on", async () => {
   assert.match(words(await open("settings")), /open it before you come Water main/);
 });
+
+test("what cannot be asked again keeps what was known, and nothing is asked from a page in the background", async () => {
+  const el = await open("overview");
+  const { _stats: stats, _forecast: forecast } = el;
+  assert.ok(Object.keys(stats).length && forecast.length);
+  el._hass.callWS = async () => {
+    throw new Error("connection lost");
+  };
+  await el._fetch();
+  assert.deepEqual(el._stats, stats);
+  assert.equal(el._forecast, forecast);
+  let asked = 0;
+  el._hass.callWS = async () => {
+    asked++;
+    return null;
+  };
+  document.hidden = true;
+  await el._fetch();
+  el._seen();
+  assert.equal(asked, 0);
+  document.hidden = false;
+  el._seen();
+  assert.equal(asked, 0, "asked a moment ago");
+  el._fetched = 0;
+  el._seen();
+  assert.ok(asked > 0);
+});
+
+test("drawn again without a change, no block is written again", async () => {
+  for (const tab of ["overview", "arrival", "rooms", "events", "visits", "settings"]) {
+    const el = await open(tab);
+    const before = new Map(el._blocks);
+    el._render();
+    for (const [id, html] of el._blocks) assert.equal(html, before.get(id), `${tab}: ${id}`);
+  }
+});
+
+test("the inventory is asked again when its revision changes, not at the first update", async () => {
+  const el = await open("overview");
+  const { hass } = el;
+  hass.sent.length = 0;
+  el.hass = { ...hass, states: { ...states } };
+  assert.equal(hass.sent.length, 0);
+  const id = inventory.sensor;
+  el.hass = { ...hass, states: { ...states, [id]: { ...states[id], attributes: { ...states[id].attributes, revision: 99 } } } };
+  assert.deepEqual(hass.sent.map((m) => m.type), ["second_home/inventory"]);
+});

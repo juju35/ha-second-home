@@ -105,11 +105,12 @@ function shbBadgeRedrawSoon(tries = 20) {
 }
 
 // The sidebar rebuilds its items (opened, folded, panels changed): the badge is added again when it is dropped
-function shbBadgeObserve() {
+function shbBadgeObserve(wait = 500) {
   const item = shbItem();
   const sidebar = item?.getRootNode();
   if (!sidebar) {
-    setTimeout(shbBadgeObserve, 500);
+    // No item (a user the panel is not for): asked less and less often, down to every 15 seconds
+    setTimeout(() => shbBadgeObserve(Math.min(wait * 2, 15000)), wait);
     return;
   }
   if (sidebar.__secondHomeBadgeObserved) return;

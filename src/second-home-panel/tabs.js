@@ -1,5 +1,5 @@
 // ── The tabs ── each returns its layout; b(id, html) gives a block, drawn again only when it changes
-import { hmCelsius, hmDay, hmDegrees, hmEsc, hmFahrenheit, hmFmt, hmIsOn, hmLang, hmMinutes, hmNum, hmT, hmTe, hmTime, hmUnit, hmVal, hmValid, hmWhen } from "./core.js";
+import { hmCelsius, hmDay, hmDegrees, hmEsc, hmFahrenheit, hmFmt, hmIntl, hmIsOn, hmLang, hmMinutes, hmNum, hmT, hmTe, hmTime, hmUnit, hmVal, hmValid, hmWhen } from "./core.js";
 import { hmHouseSvg } from "./house.js";
 import { hmHomeSvg } from "./scene.js";
 import { HM_EVENT, hmBeforeLeaving, hmCameras, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmReady, hmRooms, hmShown, hmTone, hmUsed } from "./model.js";
@@ -173,7 +173,7 @@ const hmNext = (c, levels, place) => {
   const change = stay.calendar ? `<span class="muted">${hmTe("from_calendar")}</span>` : hmBtn(hmT("change"), "calendar", { action: "form", kind: "stay", id: stay.id, place });
   return hmCard(
     hmT("next_stay"),
-    hmEsc(new Intl.RelativeTimeFormat(hmLang(c.hass), { numeric: "auto" }).format(days, "day")),
+    hmEsc(hmIntl(Intl.RelativeTimeFormat, hmLang(c.hass), { numeric: "auto" }).format(days, "day")),
     `<div class="stay">${hmDot("arrival", "info", 48)}<div class="g"><div class="big">${hmEsc(hmCap(hmWhenOf(c, stay.start)))}</div><div class="muted">${stay.name ? `${hmEsc(stay.name)} · ` : ""}${hmTe("until", { day: hmWhenOf(c, stay.end) })}</div></div>${change}</div>${skipped ? `<p class="empty">${hmTe("skipped")}</p>` : hmHeating(c, levels)}<div class="acts">${heat && !c.inv.heating && !skipped ? hmBtn(hmT("start_now"), "radiator", { action: "act", act: "heat", ask: 1 }) : ""}${hmBtn(hmT(skipped ? "unskip" : "skip"), "skip", { action: "act", act: "skip" })}</div>`,
   );
 };
@@ -346,7 +346,7 @@ const hmFirstDay = (hass) => {
   const day = { monday: 1, sunday: 0, saturday: 6 }[hass.locale?.first_weekday];
   if (day !== undefined) return day;
   try {
-    const locale = new Intl.Locale(hmLang(hass));
+    const locale = hmIntl(Intl.Locale, hmLang(hass));
     return ((locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay ?? 1) % 7;
   } catch (_e) {
     return 1;
@@ -373,8 +373,16 @@ export const hmVisits = (c, b) => {
 };
 
 // ── Settings ──
-const hmThumb = (look, night) =>
-  hmHouseSvg({ floors: (HM_LOOK_ROOMS[look] || [["bedroom", "kids", "bathroom"], ["living", "kitchen"]]).map((l) => ({ rooms: l.map((type) => ({ type, on: true })) })), lived: false, night, style: look, u: `hmt${look}`, label: hmTe(`look_${look}`) }).svg.replace('class="cut"', 'class="cut" preserveAspectRatio="xMidYMid slice"');
+const HM_THUMBS = new Map();
+/** The six looks: drawn once by day and once by night, and again in another language. */
+const hmThumb = (look, night) => {
+  const label = hmTe(`look_${look}`);
+  const key = `${look}|${night}|${label}`;
+  if (!HM_THUMBS.has(key)) HM_THUMBS.set(key, hmLookSvg(look, night, label));
+  return HM_THUMBS.get(key);
+};
+const hmLookSvg = (look, night, label) =>
+  hmHouseSvg({ floors: (HM_LOOK_ROOMS[look] || [["bedroom", "kids", "bathroom"], ["living", "kitchen"]]).map((l) => ({ rooms: l.map((type) => ({ type, on: true })) })), lived: false, night, style: look, u: `hmt${look}`, label }).svg.replace('class="cut"', 'class="cut" preserveAspectRatio="xMidYMid slice"');
 export const hmSettings = (c, b) => {
   const { settings: s, inv, hass } = c;
   if (!c.admin) return b("admin", hmCard("", "", hmEmpty("set_admin_only")));

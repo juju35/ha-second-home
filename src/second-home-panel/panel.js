@@ -10,6 +10,7 @@ import { hmIcon } from "./widgets.js";
 const HM_TAB_ICONS = Object.fromEntries(HM_TABS.map((t) => [t, HM_PATHS[t === "settings" ? "cog" : t]]));
 const HM_DRAW = { overview: hmOverview, arrival: hmArrival, rooms: hmRoomsTab, events: hmEvents, visits: hmVisits, settings: hmSettings };
 const HM_MINUTE = 60000;
+const HM_FETCH_MS = 15 * HM_MINUTE;
 const HM_CAMERA_MS = 10000;
 
 export class SecondHome extends HTMLElement {
@@ -27,6 +28,13 @@ export class SecondHome extends HTMLElement {
     this._armed = "";
     this._toast = "";
     this._blocks = new Map(); // block -> what it holds, so that only what changed is drawn again
+    this._fetched = 0;
+    // Back on the page: what was not asked meanwhile is
+    this._seen = () => {
+      if (document.hidden) return;
+      if (Date.now() - this._fetched >= HM_FETCH_MS) this._fetch();
+      this._render();
+    };
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
   }
@@ -34,7 +42,9 @@ export class SecondHome extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     const lang = first ? "" : hmLang(this._hass);
+    const back = this._hass?.connected === false && hass.connected;
     this._hass = hass;
+    if (back) this._fetch();
     this.classList?.toggle("dark", !!hass.themes?.darkMode);
     if (first) this._start();
     else if (lang !== hmLang(hass)) hmLoadStrings(hass).then(() => this._render(true));
@@ -71,12 +81,14 @@ export class SecondHome extends HTMLElement {
     // theme sets (ha-panel-background) shows behind the panel
     const wrapper = this.parentElement;
     if (wrapper?.localName === "ha-panel-custom") wrapper.style.backgroundColor = "transparent";
-    this._timer = setInterval(() => this._fetch(), 15 * HM_MINUTE);
-    this._minute = setInterval(() => this._render(), HM_MINUTE);
+    this._timer = setInterval(() => this._fetch(), HM_FETCH_MS);
+    document.addEventListener("visibilitychange", this._seen);
+    this._minute = setInterval(() => document.hidden || this._render(), HM_MINUTE);
     this._cameras = setInterval(() => this._look(), HM_CAMERA_MS);
     if (this._inv) this._render(true);
   }
   disconnectedCallback() {
+    document.removeEventListener("visibilitychange", this._seen);
     for (const timer of [this._timer, this._minute, this._cameras]) clearInterval(timer);
     clearTimeout(this._armTimer);
     this._fold?.detach();
@@ -92,7 +104,9 @@ export class SecondHome extends HTMLElement {
   }
   async _inventory() {
     try {
+      const { states } = this._hass; // as asked: a change on the way is asked again
       this._inv = await this._hass.callWS({ type: "second_home/inventory" });
+      this._revision = states[this._inv.sensor]?.attributes?.revision;
       return true;
     } catch (_e) {
       if (!this._inv) this.shadowRoot.innerHTML = `<style>${HM_CSS}</style><main><div class="card empty">${hmTe("failed")}</div></main>`;
@@ -101,11 +115,12 @@ export class SecondHome extends HTMLElement {
   }
 
   // ── What the states do not hold: the lows and the meters since the house was left, the forecast ──
-  async _ask(message, fallback) {
+  /** The answer, null without one: what was known is kept (no recorder, no forecast: the card is left out). */
+  async _ask(message) {
     try {
-      return (await this._hass.callWS(message)) ?? fallback;
+      return (await this._hass.callWS(message)) ?? null;
     } catch (_e) {
-      return fallback; // no recorder, no forecast: the card is left out
+      return null;
     }
   }
   /** The days the history covers: since the house was left, a month while it is occupied. */
@@ -114,23 +129,25 @@ export class SecondHome extends HTMLElement {
     return this._inv.mode === "occupied" ? 30 : Math.min(60, Math.max(3, since));
   }
   async _fetch() {
-    if (!this._inv || !this._hass) return;
+    // Home Assistant closes the connection of a page left in the background
+    if (!this._inv || !this._hass || document.hidden) return;
+    this._fetched = Date.now();
     const { roles, levels } = this._inv;
     const days = this._days();
     const start_time = new Date(new Date().setHours(0, 0, 0, 0) - (days - 1) * 864e5).toISOString();
     const stats = (ids, type) => {
       const statistic_ids = ids.filter((id) => id?.startsWith("sensor."));
-      return statistic_ids.length ? this._ask({ type: "recorder/statistics_during_period", start_time, statistic_ids, period: "day", types: [type] }, {}) : {};
+      return statistic_ids.length ? this._ask({ type: "recorder/statistics_during_period", start_time, statistic_ids, period: "day", types: [type] }) : {};
     };
     const weather = this._hass.states[roles.weather];
     const daily = hmValid(weather) && (weather.attributes.supported_features & 1) === 1;
     const [lows, used, forecast] = await Promise.all([
       stats([...levels.flatMap((l) => l.rooms.map((r) => r.temperature)), roles.outside], "min"),
       stats([roles.energy, roles.water], "change"),
-      daily ? this._ask({ type: "call_service", domain: "weather", service: "get_forecasts", service_data: { type: "daily" }, target: { entity_id: roles.weather }, return_response: true }, null) : null,
+      daily ? this._ask({ type: "call_service", domain: "weather", service: "get_forecasts", service_data: { type: "daily" }, target: { entity_id: roles.weather }, return_response: true }) : null,
     ]);
-    this._stats = { ...lows, ...used };
-    this._forecast = forecast?.response?.[roles.weather]?.forecast || [];
+    this._stats = { ...(lows && used ? {} : this._stats), ...lows, ...used };
+    this._forecast = forecast?.response?.[roles.weather]?.forecast || this._forecast;
     this._render();
   }
   /** The pictures of the cameras, taken again while they are looked at. */

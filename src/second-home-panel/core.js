@@ -339,7 +339,14 @@ export const hmFahrenheit = (hass) => hass.config?.unit_system?.temperature === 
 export const hmDegrees = (hass, c, digits = 1) => (c === null || c === undefined ? "–" : `${hmFmt(hass, hmFahrenheit(hass) ? (c * 9) / 5 + 32 : c, digits)} ${hmFahrenheit(hass) ? "°F" : "°C"}`);
 
 // ── Numbers and dates, in the user's language ──
-export const hmFmt = (hass, v, digits = 1) => (v === null || v === undefined ? "–" : new Intl.NumberFormat(hmLang(hass), { maximumFractionDigits: digits }).format(v));
+const HM_INTL = new Map();
+/** The formats, made once per language and options: making one costs far more than using it. */
+export const hmIntl = (Kind, lang, opts) => {
+  const key = `${Kind.name}|${lang}|${JSON.stringify(opts)}`;
+  if (!HM_INTL.has(key)) HM_INTL.set(key, new Kind(lang, opts));
+  return HM_INTL.get(key);
+};
+export const hmFmt = (hass, v, digits = 1) => (v === null || v === undefined ? "–" : hmIntl(Intl.NumberFormat, hmLang(hass), { maximumFractionDigits: digits }).format(v));
 /** A state's value with its unit. */
 export const hmVal = (hass, s, digits = 1) => {
   const n = hmNum(s);
@@ -354,9 +361,9 @@ export const hmTime = (hass, t) => {
   if (Number.isNaN(d.getTime())) return "–";
   const f = hass?.locale?.time_format;
   const hour12 = f === "12" ? true : f === "24" ? false : undefined;
-  return new Intl.DateTimeFormat(hmLang(hass), { hour: hour12 ? "numeric" : "2-digit", minute: "2-digit", hour12, timeZone: hmZone(hass) }).format(d);
+  return hmIntl(Intl.DateTimeFormat, hmLang(hass), { hour: hour12 ? "numeric" : "2-digit", minute: "2-digit", hour12, timeZone: hmZone(hass) }).format(d);
 };
-export const hmDay = (hass, t, opts = { weekday: "long" }) => new Intl.DateTimeFormat(hmLang(hass), { ...opts, timeZone: hmZone(hass) }).format(new Date(t));
+export const hmDay = (hass, t, opts = { weekday: "long" }) => hmIntl(Intl.DateTimeFormat, hmLang(hass), { ...opts, timeZone: hmZone(hass) }).format(new Date(t));
 /** A length of time from minutes: "1 h 10" or "45 min". */
 export const hmMinutes = (m) => {
   const v = Math.max(0, Math.round(m));
@@ -368,7 +375,7 @@ export const hmWhen = (hass, t, now) => {
   const days = Math.round((hmMidnight(t) - hmMidnight(now)) / 864e5);
   const day =
     Math.abs(days) < 2
-      ? new Intl.RelativeTimeFormat(hmLang(hass), { numeric: "auto" }).format(days, "day")
+      ? hmIntl(Intl.RelativeTimeFormat, hmLang(hass), { numeric: "auto" }).format(days, "day")
       : hmDay(hass, t, days > 0 && days < 7 ? { weekday: "long" } : { weekday: "short", day: "numeric", month: "short" });
   return `${day} ${hmTime(hass, t)}`;
 };

@@ -22,11 +22,18 @@ from homeassistant.helpers import floor_registry as fr
 
 from .const import CONF_AREAS, CONF_FLOORS, CONF_ROOMS, DOMAIN
 
+# Every entity of the house goes through here at each scan
+ACCENTS = re.compile("[\u0300-\u036f]")
+GAPS = re.compile(r"[\W_]+")
+
 
 def norm(text: str) -> str:
     """Lower case, without accents, everything that is no letter or digit as a space."""
-    text = unicodedata.normalize("NFD", text.lower().replace("ł", "l").replace("ø", "o").replace("đ", "d"))
-    return re.sub(r"[\W_]+", " ", "".join(c for c in text if not unicodedata.combining(c)))
+    text = text.lower()
+    if not text.isascii():
+        text = text.replace("ł", "l").replace("ø", "o").replace("đ", "d")
+        text = ACCENTS.sub("", unicodedata.normalize("NFD", text))
+    return GAPS.sub(" ", text)
 
 
 def _words(words: str) -> re.Pattern[str]:
