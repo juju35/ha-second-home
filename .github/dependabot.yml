@@ -1,0 +1,35 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    commit-message:
+      prefix: "chore(deps)"
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  # devDependencies (Playwright, used by scripts/screenshots.mjs). The Screenshots workflow installs
+  # the browser with the Playwright from the lock (npm ci, then npx playwright), so a bump stays aligned.
+  - package-ecosystem: npm
+    commit-message:
+      prefix: "chore(deps)"
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        patterns: ["*"]
+  # Hooks of .pre-commit-config.yaml, Biome included: Dependabot bumps the hook's rev and its
+  # additional_dependencies together, and biome.json carries no versioned $schema. The Lint workflow
+  # reads the Biome version from the hook and fails when the two disagree.
+  - package-ecosystem: pre-commit
+    commit-message:
+      prefix: "chore(deps)"
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      pre-commit-hooks:
+        patterns: ["*"]

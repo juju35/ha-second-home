@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { alertInventory, alertStates, inventory, mockWS, NOW, states, stayInventory, stayStates } from "../scripts/mock-states.mjs";
+import { defined, hm } from "./load.mjs";
+
+const TABS = ["overview", "arrival", "rooms", "events", "visits", "settings"];
+Date.now = () => NOW;
+const makeHass = (extra = {}, inv = inventory) => ({
+  states,
+  locale: { language: "en", time_format: "24" },
+  user: { is_admin: true },
+  themes: { darkMode: false },
+  calls: [],
+  sent: [],
+  async callWS(msg) {
+    this.sent.push(msg);
+    return mockWS(msg, inv);
+  },
+  async callService(...args) {
+    this.calls.push(args);
+  },
+  ...extra,
+});
+const open = async (tab, hass = makeHass()) => {
+  const el = new (defined.get("second-home-panel"))();
+  el.route = { path: `/${tab}` };
+  el.hass = hass;
+  await new Promise((r) => setTimeout(r, 20));
+  // The stand-in DOM has no blocks to fill: drawn whole, with what was fetched
+  el._render(true);
+  return el;
+};
+const click = (el, dataset) => el._onClick({ composedPath: () => [Object.assign(Object.create(Element.prototype), { dataset, classList: { add() {} } })] });
+const html = (el) => el.shadowRoot.innerHTML;
+/** What the panel says, its markup and its pictures left out. */
+const words = (el) =>
+  html(el)
+    .replace(/<style>[\s\S]*?<\/style>|<svg[\s\S]*?<\/svg>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
+const SCENES = [
+  [states, inventory],
+  [alertStates, alertInventory],
+  [stayStates, stayInventory],
+];
+const bad = /undefined|NaN|\[object|Infinity/;
+
+test("the panel is defined, in its version", () => {
+  assert.ok(defined.get("second-home-panel"));
+  assert.match(hm.SECOND_HOME_VERSION, /^\d+\.\d+\.\d+$/);
+});
+
+test("every tab draws in every scene, by day and by night", async () => {
+  for (const tab of TABS)
+    for (const [s, inv] of SCENES)
+      for (const darkMode of [false, true]) {
+        const el = await open(tab, makeHass({ states: s, themes: { darkMode } }, inv));
+        assert.doesNotMatch(html(el), bad, tab);
+        assert.match(html(el), new RegExp(`class="tab active"[^>]*data-tab="${tab}"`));
+      }
+});
+
+test("nothing breaks when every entity is gone or unavailable, or the house is not set up yet", async () => {
+  const off = Object.fromEntries(Object.entries(states).map(([id, s]) => [id, { ...s, state: "unavailable", attributes: { friendly_name: s.attributes.friendly_name } }]));
+  const none = Object.fromEntries(Object.keys(inventory.roles).map((k) => [k, Array.isArray(inventory.roles[k]) ? [] : k === "camera_motion" ? {} : null]));
+  const bare = { ...inventory, levels: [], roles: none, main: null, people: [], way: [], stays: [], stay: null, steps: [], events: [] };
+  for (const tab of TABS) {
+    for (const gone of [{}, off]) assert.doesNotMatch(html(await open(tab, makeHass({ states: gone }))), bad, tab);
+    assert.doesNotMatch(html(await open(tab, makeHass({}, bare))), bad, tab);
+  }
+  assert.match(words(await open("overview", makeHass({}, bare))), /No room yet/);
+});
+
+test("names are written as text", async () => {
+  const evil = "<img src=x onerror=alert(1)>";
+  const inv = structuredClone(stayInventory);
+  inv.settings.name = evil;
+  for (const l of inv.levels) {
+    l.name = evil;
+    for (const r of l.rooms) r.name = evil;
+  }
+  for (const e of inv.events) e.name = evil;
+  for (const s of inv.stays) s.name = evil;
+  const named = Object.fromEntries(Object.entries(states).map(([id, s]) => [id, { ...s, attributes: { ...s.attributes, friendly_name: evil } }]));
+  for (const tab of TABS) assert.doesNotMatch(html(await open(tab, makeHass({ states: named }, inv))), /<img src=x/, tab);
+});
+
+test("the first tab says how the house is", async () => {
+  const text = words(await open("overview"));
+  for (const part of ["Mountain chalet", "All good", "Empty since November 29", "Armed", "Living room 8°", "Cellar 6.1°", "Friday 18:30", "4 of 7", "The water main is closed", "Opens Friday 17:00"]) assert.ok(text.includes(part), part);
+  const night = words(await open("overview", makeHass({ states: alertStates }, alertInventory)));
+  for (const part of ["Alerts: 3", "Kids room: only 4.6 °C", "Water leak: Cellar leak", "Motion"]) assert.ok(night.includes(part), part);
+});
+
+test("in Fahrenheit, everything is", async () => {
+  const hass = makeHass({ states: alertStates, config: { unit_system: { temperature: "°F" } } }, alertInventory);
+  const text = words(await open("overview", hass));
+  assert.match(text, /only 40\.3 °F/);
+  assert.match(words(await open("settings", hass)), /Keep the rooms at 46\.4 °F/);
+});
+
+test("what cannot be undone at once asks first", async () => {
+  const el = await open("overview");
+  const main = { action: "call", service: "valve.open_valve", entity: "valve.water_main", ask: "1" };
+  await click(el, main);
+  assert.equal(el._hass.calls.length, 0);
+  await click(el, main);
+  assert.deepEqual(el._hass.calls[0].slice(0, 2), ["valve", "open_valve"]);
+  await click(el, { action: "act", act: "leave", ask: "1" });
+  assert.ok(!el._hass.sent.some((m) => m.type === "second_home/act"));
+  await click(el, { action: "act", act: "leave", ask: "1" });
+  assert.ok(el._hass.sent.some((m) => m.type === "second_home/act" && m.action === "leave"));
+  for (const part of [/data-service="lock\.unlock"[^>]*data-ask/, /data-service="alarm_control_panel\.alarm_disarm"[^>]*data-ask/]) assert.match(html(el), part);
+  clearTimeout(el._armTimer);
+});
+
+test("the settings are saved, the others kept", async () => {
+  const el = await open("settings");
+  await click(el, { action: "step", key: "keep", unit: "0.5", by: "-1" });
+  await click(el, { action: "hide", id: "kids" });
+  const saved = el._hass.sent.filter((m) => m.type === "second_home/update_settings");
+  assert.equal(saved[0].keep, 7.5);
+  assert.deepEqual(saved[1].rooms, { kids: { hidden: true } });
+  const guest = await open("settings", makeHass({ user: { is_admin: false } }));
+  assert.match(words(guest), /Only an administrator/);
+});
+
+test("at most four rooms a level, the coldest first", () => {
+  const rooms = [18, 4, 17, 16, 15, 14].map((t) => ({ t }));
+  const kept = hm.hmFit(rooms, (r) => -r.t);
+  assert.equal(kept.length, 4);
+  assert.deepEqual(kept.at(-1), { type: "more", n: 3 });
+  assert.ok(kept.some((r) => r.t === 4));
+  assert.equal(hm.hmFit(rooms.slice(0, 4), () => 0).length, 4);
+});
+
+test("each house draws, its ids its own, the same twice", () => {
+  const floors = [{ rooms: ["bedroom", "kids", "office", "hall"].map((type) => ({ type, on: true })) }, { rooms: [{ type: "living" }, { type: "kitchen" }, { type: "more", n: 2 }] }, { under: true, rooms: [{ type: "garage" }, { type: "cellar" }] }];
+  for (const style of ["chalet", "coastal", "country", "modern", "apartment", "cabin", "unknown"]) {
+    const draw = (u) => hm.hmHouseSvg({ floors, style, u, label: "x", lived: true, night: true });
+    const { svg, places } = draw("a");
+    assert.doesNotMatch(svg, bad, style);
+    assert.equal(places.length, 9);
+    assert.equal(svg, draw("a").svg);
+    const ids = [...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length, style);
+    for (const [, id] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(id), `${style}: ${id}`);
+  }
+});
+
+test("the month, the past stays, the lows and the meters", () => {
+  const { days } = hm.hmMonth(inventory, NOW, 0, 1);
+  assert.equal(days.length % 7, 0);
+  assert.equal(new Date(days[0].t).getDay(), 1);
+  assert.equal(days.filter((d) => d.today).length, 1);
+  assert.deepEqual(days.filter((d) => d.visit && !d.out).map((d) => new Date(d.t).getDate()), [10, 15, 24]);
+  assert.equal(new Date(hm.hmMonth(inventory, NOW, 1, 0).days[0].t).getDay(), 0);
+  assert.equal(hm.hmPast(inventory, NOW).length, 1);
+  assert.equal(hm.hmPast(stayInventory, NOW).length, 2);
+  const lows = hm.hmLows({ states: {} }, { a: [{ start: NOW, min: 6 }], b: [{ start: NOW, min: 4 }] }, ["a", "b"]);
+  assert.deepEqual(lows.map(([, v, id]) => [v, id]), [[4, "b"]]);
+  assert.equal(hm.hmUsed({ a: [{ change: 2 }, { change: -5 }, { change: 1 }] }, "a"), 3);
+  assert.equal(hm.hmUsed({}, "a"), null);
+});
+
+test("the camera that sees something comes first", () => {
+  const cameras = ["camera.a", "camera.b", "camera.c"];
+  const c = { hass: { states: { "binary_sensor.b": { state: "on" } } }, inv: { roles: { cameras, camera_motion: { "camera.b": "binary_sensor.b" } } }, camera: "" };
+  assert.deepEqual(hm.hmCameras(c).map((x) => x.id), ["camera.b", "camera.a", "camera.c"]);
+  assert.equal(hm.hmCameras({ ...c, camera: "camera.c" })[0].id, "camera.c");
+});

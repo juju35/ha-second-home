@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Choose the floors or the areas that are your second home. Left empty, everything in this Home Assistant is.",
+        "data": {
+          "name": "Name",
+          "style": "Look of the house",
+          "floors": "Floors of the second home",
+          "areas": "Areas of the second home"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "A field left empty keeps what the panel finds by itself.",
+        "menu_options": {
+          "home": "The house",
+          "stays": "Stays and people",
+          "climate": "Water and temperatures",
+          "security": "Security",
+          "network": "Network and energy"
+        }
+      },
+      "home": {
+        "title": "The house",
+        "description": "Choose the floors or the areas that are your second home. Left empty, everything in this Home Assistant is.",
+        "data": {
+          "name": "Name",
+          "style": "Look of the house",
+          "floors": "Floors of the second home",
+          "areas": "Areas of the second home"
+        }
+      },
+      "stays": {
+        "title": "Stays and people",
+        "data": {
+          "role__calendar": "Calendar of the stays",
+          "role__visits_calendar": "Calendar of the visits (cleaner, neighbour…)",
+          "role__zone": "Zone of the second home",
+          "role__access": "Access codes (switches)"
+        }
+      },
+      "climate": {
+        "title": "Water and temperatures",
+        "data": {
+          "role__outside": "Outdoor temperature",
+          "role__weather": "Weather",
+          "role__water_main": "Water main",
+          "role__hot_water": "Water heater",
+          "role__hot_water_temperature": "Hot water temperature",
+          "role__fridge": "Fridge temperature",
+          "role__supplies": "Supplies (pellets, gas, oil)"
+        }
+      },
+      "security": {
+        "title": "Security",
+        "data": {
+          "role__alarm": "Alarm",
+          "role__lock": "Front door lock",
+          "role__door": "Front door sensor",
+          "role__cameras": "Cameras",
+          "role__leaks": "Leak sensors",
+          "role__smoke": "Smoke detectors",
+          "role__way": "Lights that light the way"
+        }
+      },
+      "network": {
+        "title": "Network and energy",
+        "data": {
+          "role__internet": "Internet connection",
+          "role__mains": "Mains power",
+          "role__power": "Power",
+          "role__energy": "Energy",
+          "role__water": "Water meter",
+          "role__batteries": "Batteries"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Chalet",
+        "coastal": "Seaside house",
+        "country": "Country house",
+        "modern": "Modern villa",
+        "apartment": "Apartment",
+        "cabin": "Cabin"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Attention",
+        "state_attributes": {
+          "alerts": {
+            "name": "Alerts"
+          },
+          "tasks": {
+            "name": "To see to"
+          },
+          "badge": {
+            "name": "Badge in the sidebar"
+          },
+          "revision": {
+            "name": "Revision"
+          }
+        }
+      },
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "empty": "Empty",
+          "arriving": "Getting ready",
+          "occupied": "Occupied"
+        }
+      },
+      "next_stay": {
+        "name": "Next stay"
+      },
+      "preheating": {
+        "name": "Preheating start"
+      }
+    }
+  }
+}

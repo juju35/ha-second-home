@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Alege etajele sau zonele celei de-a doua case. Dacă lași gol, este tot acest Home Assistant.",
+        "data": {
+          "name": "Nume",
+          "style": "Aspectul casei",
+          "floors": "Etajele celei de-a doua case",
+          "areas": "Zonele celei de-a doua case"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home este deja configurat."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Un câmp gol păstrează ce găsește panoul singur.",
+        "menu_options": {
+          "home": "Casa",
+          "stays": "Sejururi și persoane",
+          "climate": "Apă și temperaturi",
+          "security": "Securitate",
+          "network": "Rețea și energie"
+        }
+      },
+      "home": {
+        "title": "Casa",
+        "description": "Alege etajele sau zonele celei de-a doua case. Dacă lași gol, este tot acest Home Assistant.",
+        "data": {
+          "name": "Nume",
+          "style": "Aspectul casei",
+          "floors": "Etajele celei de-a doua case",
+          "areas": "Zonele celei de-a doua case"
+        }
+      },
+      "stays": {
+        "title": "Sejururi și persoane",
+        "data": {
+          "role__calendar": "Calendarul sejururilor",
+          "role__visits_calendar": "Calendarul vizitelor (curățenie, vecin…)",
+          "role__zone": "Zona celei de-a doua case",
+          "role__access": "Coduri de acces (comutatoare)"
+        }
+      },
+      "climate": {
+        "title": "Apă și temperaturi",
+        "data": {
+          "role__outside": "Temperatură exterioară",
+          "role__weather": "Vremea",
+          "role__water_main": "Robinet principal",
+          "role__hot_water": "Boiler",
+          "role__hot_water_temperature": "Temperatura apei calde",
+          "role__fridge": "Temperatura frigiderului",
+          "role__supplies": "Provizii (peleți, gaz, motorină)"
+        }
+      },
+      "security": {
+        "title": "Securitate",
+        "data": {
+          "role__alarm": "Alarmă",
+          "role__lock": "Încuietoarea ușii de la intrare",
+          "role__door": "Senzorul ușii de la intrare",
+          "role__cameras": "Camere",
+          "role__leaks": "Senzori de scurgere",
+          "role__smoke": "Detectoare de fum",
+          "role__way": "Lumini care luminează drumul"
+        }
+      },
+      "network": {
+        "title": "Rețea și energie",
+        "data": {
+          "role__internet": "Conexiune la internet",
+          "role__mains": "Rețea electrică",
+          "role__power": "Putere",
+          "role__energy": "Energie",
+          "role__water": "Contor de apă",
+          "role__batteries": "Baterii"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Cabană de munte",
+        "coastal": "Casă la mare",
+        "country": "Casă la țară",
+        "modern": "Vilă modernă",
+        "apartment": "Apartament",
+        "cabin": "Casă mobilă"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Atenție",
+        "state_attributes": {
+          "alerts": {
+            "name": "Alerte"
+          },
+          "tasks": {
+            "name": "De rezolvat"
+          },
+          "badge": {
+            "name": "Insignă în bara laterală"
+          },
+          "revision": {
+            "name": "Revizie"
+          }
+        }
+      },
+      "mode": {
+        "name": "Mod",
+        "state": {
+          "empty": "Gol",
+          "arriving": "În pregătire",
+          "occupied": "Ocupată"
+        }
+      },
+      "next_stay": {
+        "name": "Următorul sejur"
+      },
+      "preheating": {
+        "name": "Începutul preîncălzirii"
+      }
+    }
+  }
+}

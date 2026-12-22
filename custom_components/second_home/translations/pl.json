@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Wybierz piętra lub obszary drugiego domu. Bez wyboru jest nim cały ten Home Assistant.",
+        "data": {
+          "name": "Nazwa",
+          "style": "Wygląd domu",
+          "floors": "Piętra drugiego domu",
+          "areas": "Obszary drugiego domu"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home jest już skonfigurowany."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Puste pole zachowuje to, co panel znajdzie sam.",
+        "menu_options": {
+          "home": "Dom",
+          "stays": "Pobyty i osoby",
+          "climate": "Woda i temperatury",
+          "security": "Zabezpieczenia",
+          "network": "Sieć i energia"
+        }
+      },
+      "home": {
+        "title": "Dom",
+        "description": "Wybierz piętra lub obszary drugiego domu. Bez wyboru jest nim cały ten Home Assistant.",
+        "data": {
+          "name": "Nazwa",
+          "style": "Wygląd domu",
+          "floors": "Piętra drugiego domu",
+          "areas": "Obszary drugiego domu"
+        }
+      },
+      "stays": {
+        "title": "Pobyty i osoby",
+        "data": {
+          "role__calendar": "Kalendarz pobytów",
+          "role__visits_calendar": "Kalendarz wizyt (sprzątanie, sąsiad…)",
+          "role__zone": "Strefa drugiego domu",
+          "role__access": "Kody dostępu (przełączniki)"
+        }
+      },
+      "climate": {
+        "title": "Woda i temperatury",
+        "data": {
+          "role__outside": "Temperatura zewnętrzna",
+          "role__weather": "Pogoda",
+          "role__water_main": "Główny zawór wody",
+          "role__hot_water": "Podgrzewacz wody",
+          "role__hot_water_temperature": "Temperatura ciepłej wody",
+          "role__fridge": "Temperatura lodówki",
+          "role__supplies": "Zapasy (pellet, gaz, olej)"
+        }
+      },
+      "security": {
+        "title": "Zabezpieczenia",
+        "data": {
+          "role__alarm": "Alarm",
+          "role__lock": "Zamek drzwi wejściowych",
+          "role__door": "Czujnik drzwi wejściowych",
+          "role__cameras": "Kamery",
+          "role__leaks": "Czujniki zalania",
+          "role__smoke": "Czujniki dymu",
+          "role__way": "Światła oświetlające drogę"
+        }
+      },
+      "network": {
+        "title": "Sieć i energia",
+        "data": {
+          "role__internet": "Połączenie z internetem",
+          "role__mains": "Zasilanie sieciowe",
+          "role__power": "Moc",
+          "role__energy": "Energia",
+          "role__water": "Wodomierz",
+          "role__batteries": "Baterie"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Chata górska",
+        "coastal": "Dom nad morzem",
+        "country": "Dom na wsi",
+        "modern": "Nowoczesna willa",
+        "apartment": "Mieszkanie",
+        "cabin": "Domek letniskowy"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Uwaga",
+        "state_attributes": {
+          "alerts": {
+            "name": "Alerty"
+          },
+          "tasks": {
+            "name": "Do załatwienia"
+          },
+          "badge": {
+            "name": "Odznaka na pasku bocznym"
+          },
+          "revision": {
+            "name": "Wersja"
+          }
+        }
+      },
+      "mode": {
+        "name": "Tryb",
+        "state": {
+          "empty": "Puste",
+          "arriving": "W przygotowaniu",
+          "occupied": "Zamieszkany"
+        }
+      },
+      "next_stay": {
+        "name": "Następny pobyt"
+      },
+      "preheating": {
+        "name": "Początek wstępnego ogrzewania"
+      }
+    }
+  }
+}

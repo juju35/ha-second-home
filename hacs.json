@@ -1,0 +1,7 @@
+{
+  "name": "Second Home",
+  "render_readme": true,
+  "zip_release": true,
+  "filename": "second_home.zip",
+  "homeassistant": "2026.11.0"
+}

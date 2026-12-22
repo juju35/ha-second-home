@@ -1,0 +1,429 @@
+// ── The panel ──
+import { HM_ACCENT, HM_TABS, SECOND_HOME_VERSION, hmCelsius, hmDay, hmEsc, hmLang, hmLoadStrings, hmT, hmTe, hmValid, hmWhen } from "./core.js";
+import { HM_PATHS } from "./icons.js";
+import { hmFold } from "./fold.js";
+import { hmBannerSvg } from "./scene.js";
+import { HM_CSS } from "./styles.js";
+import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
+import { hmIcon } from "./widgets.js";
+
+const HM_TAB_ICONS = Object.fromEntries(HM_TABS.map((t) => [t, HM_PATHS[t === "settings" ? "cog" : t]]));
+const HM_DRAW = { overview: hmOverview, arrival: hmArrival, rooms: hmRoomsTab, events: hmEvents, visits: hmVisits, settings: hmSettings };
+const HM_MINUTE = 60000;
+const HM_CAMERA_MS = 10000;
+
+export class SecondHome extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._tab = "overview";
+    this._inv = null;
+    this._stats = {};
+    this._forecast = [];
+    this._form = null; // the stay or the visit being written
+    this._filter = "all";
+    this._month = 0;
+    this._camera = "";
+    this._armed = "";
+    this._toast = "";
+    this._blocks = new Map(); // block -> what it holds, so that only what changed is drawn again
+    this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
+    this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    const lang = first ? "" : hmLang(this._hass);
+    this._hass = hass;
+    this.classList?.toggle("dark", !!hass.themes?.darkMode);
+    if (first) this._start();
+    else if (lang !== hmLang(hass)) hmLoadStrings(hass).then(() => this._render(true));
+    else if (this._inv) {
+      const revision = hass.states[this._inv.sensor]?.attributes?.revision;
+      if (revision !== this._revision) {
+        this._revision = revision;
+        this._inventory().then((ok) => ok && this._render());
+      }
+      if (this._signature() !== this._sig) this._render();
+    }
+    const menu = this.shadowRoot.querySelector("ha-menu-button");
+    if (menu) menu.hass = hass;
+  }
+  get hass() {
+    return this._hass;
+  }
+  set narrow(v) {
+    this._narrow = v;
+    const menu = this.shadowRoot.querySelector("ha-menu-button");
+    if (menu) menu.narrow = v;
+  }
+  set route(r) {
+    const tab = String(r?.path || "").replace(/^\//, "").split("/")[0];
+    if (!HM_TABS.includes(tab) || tab === this._tab) return;
+    this._tab = tab;
+    if (this._inv) this._render();
+  }
+  set panel(p) {
+    this._panel = p;
+  }
+  connectedCallback() {
+    // Home Assistant paints the custom panel's wrapper with the page color: transparent, so that the background a
+    // theme sets (ha-panel-background) shows behind the panel
+    const wrapper = this.parentElement;
+    if (wrapper?.localName === "ha-panel-custom") wrapper.style.backgroundColor = "transparent";
+    this._timer = setInterval(() => this._fetch(), 15 * HM_MINUTE);
+    this._minute = setInterval(() => this._render(), HM_MINUTE);
+    this._cameras = setInterval(() => this._look(), HM_CAMERA_MS);
+    if (this._inv) this._render(true);
+  }
+  disconnectedCallback() {
+    for (const timer of [this._timer, this._minute, this._cameras]) clearInterval(timer);
+    clearTimeout(this._armTimer);
+    this._fold?.detach();
+    this._fold = null;
+  }
+
+  async _start() {
+    await hmLoadStrings(this._hass);
+    if (await this._inventory()) {
+      this._render(true);
+      await this._fetch();
+    }
+  }
+  async _inventory() {
+    try {
+      this._inv = await this._hass.callWS({ type: "second_home/inventory" });
+      return true;
+    } catch (_e) {
+      if (!this._inv) this.shadowRoot.innerHTML = `<style>${HM_CSS}</style><main><div class="card empty">${hmTe("failed")}</div></main>`;
+      return false;
+    }
+  }
+
+  // ── What the states do not hold: the lows and the meters since the house was left, the forecast ──
+  async _ask(message, fallback) {
+    try {
+      return (await this._hass.callWS(message)) ?? fallback;
+    } catch (_e) {
+      return fallback; // no recorder, no forecast: the card is left out
+    }
+  }
+  /** The days the history covers: since the house was left, a month while it is occupied. */
+  _days() {
+    const since = Math.ceil((Date.now() - Date.parse(this._inv.since)) / 864e5);
+    return this._inv.mode === "occupied" ? 30 : Math.min(60, Math.max(3, since));
+  }
+  async _fetch() {
+    if (!this._inv || !this._hass) return;
+    const { roles, levels } = this._inv;
+    const days = this._days();
+    const start_time = new Date(new Date().setHours(0, 0, 0, 0) - (days - 1) * 864e5).toISOString();
+    const stats = (ids, type) => {
+      const statistic_ids = ids.filter((id) => id?.startsWith("sensor."));
+      return statistic_ids.length ? this._ask({ type: "recorder/statistics_during_period", start_time, statistic_ids, period: "day", types: [type] }, {}) : {};
+    };
+    const weather = this._hass.states[roles.weather];
+    const daily = hmValid(weather) && (weather.attributes.supported_features & 1) === 1;
+    const [lows, used, forecast] = await Promise.all([
+      stats([...levels.flatMap((l) => l.rooms.map((r) => r.temperature)), roles.outside], "min"),
+      stats([roles.energy, roles.water], "change"),
+      daily ? this._ask({ type: "call_service", domain: "weather", service: "get_forecasts", service_data: { type: "daily" }, target: { entity_id: roles.weather }, return_response: true }, null) : null,
+    ]);
+    this._stats = { ...lows, ...used };
+    this._forecast = forecast?.response?.[roles.weather]?.forecast || [];
+    this._render();
+  }
+  /** The pictures of the cameras, taken again while they are looked at. */
+  _look() {
+    if (document.hidden || this._tab !== "overview") return;
+    for (const img of this.shadowRoot.querySelectorAll?.("img[data-cam]") || []) {
+      const src = img.dataset.cam;
+      if (src.startsWith("/api/")) img.src = `${src}${src.includes("?") ? "&" : "?"}_=${Date.now()}`;
+    }
+  }
+
+  // ── Drawing ──
+  _night() {
+    const t = this._inv.settings.illustration_theme;
+    return t === "night" || (t !== "day" && !!this._hass.themes?.darkMode);
+  }
+  /** Everything the tabs read. */
+  _context() {
+    const { roles, levels, settings } = this._inv;
+    const hass = this._hass;
+    const now = Date.now();
+    const weather = hass.states[roles.weather]?.attributes?.temperature;
+    let lowest = null;
+    for (const r of levels.flatMap((l) => l.rooms))
+      for (const row of this._stats[r.temperature] || []) {
+        const t = hass.states[r.temperature]?.attributes?.unit_of_measurement === "°F" ? ((row.min - 32) * 5) / 9 : row.min;
+        if (typeof t === "number" && !r.hidden && Date.parse(this._inv.since) <= new Date(row.start).getTime() + 864e5 && (!lowest || t < lowest.t)) lowest = { t, name: r.name };
+      }
+    return {
+      hass,
+      inv: this._inv,
+      settings,
+      tasks: hass.states[this._inv.sensor]?.attributes?.tasks || [],
+      night: this._night(),
+      admin: !!hass.user?.is_admin,
+      outside: (roles.outside && hmCelsius(hass, roles.outside)) ?? (typeof weather === "number" && hass.config?.unit_system?.temperature !== "°F" ? weather : null) ?? null,
+      lowest: this._inv.mode === "occupied" ? null : lowest,
+      stats: this._stats,
+      forecast: this._forecast,
+      days: this._days(),
+      form: this._form,
+      filter: this._filter,
+      month: this._month,
+      camera: this._camera,
+      now,
+    };
+  }
+  /** The states the panel shows: it is drawn again only when one of them changes. */
+  _signature() {
+    const h = this._hass;
+    if (this._idsFor !== this._inv) {
+      const ids = new Set(["sun.sun", this._inv.sensor]);
+      const add = (v) => (typeof v === "string" ? ids.add(v) : v && typeof v === "object" && Object.values(v).forEach(add));
+      for (const part of [this._inv.roles, this._inv.main, this._inv.people, this._inv.levels]) add(part);
+      this._ids = [...ids].filter((id) => id?.includes(".") && h.states[id]);
+      this._idsFor = this._inv;
+    }
+    return `${h.themes?.darkMode}|${this._ids.map((id) => h.states[id]?.last_updated ?? h.states[id]?.state).join()}`;
+  }
+  _render(full = false) {
+    if (!this._inv || !this._hass) return;
+    // A field being filled is not drawn again under the user's fingers
+    const field = this.shadowRoot.activeElement;
+    if (!full && ["input", "select"].includes(field?.localName)) return;
+    this._sig = this._signature();
+    const c = this._context();
+    const tab = this._tab;
+    const { mode, stay, since } = c.inv;
+    const blocks = new Map();
+    const b = (id, html) => {
+      blocks.set(id, html);
+      return `<div class="b" data-b="${id}"></div>`;
+    };
+    const alerts = c.tasks.filter((t) => t.level === "alert").length;
+    const n = c.tasks.length;
+    const tone = alerts ? "bad" : n ? "warn" : "good";
+    b("status", `<span class="pill t-${tone}" style="--c:var(--hm-${tone})">${alerts ? hmTe("alerts_n", { n: alerts }) : n ? hmTe("to_check_n", { n }) : hmTe("all_good")}</span>`);
+    const alarm = c.hass.states[c.inv.roles.alarm]?.state;
+    const says = mode === "arriving" && stay ? hmT("ready_for", { day: hmWhen(c.hass, stay.start, c.now) }) : hmT(mode === "occupied" ? "here_since" : "empty_since", { day: hmDay(c.hass, since, { day: "numeric", month: "long" }) });
+    b("sub", `<span>${hmEsc([says, alarm?.startsWith("armed") ? hmT("armed") : ""].filter(Boolean).join(" · "))}</span>`);
+    b("scene", hmBannerSvg(c.settings.style, mode, c.night));
+    const body = HM_DRAW[tab](c, b);
+    const soon = stay && mode !== "occupied" && Date.parse(stay.start) - c.now < 7 * 864e5 ? hmDay(c.hass, stay.start, { weekday: "short" }) : "";
+    const counts = { overview: n || "", arrival: soon };
+    const nav = HM_TABS.map((t) => `<button class="tab${t === tab ? " active" : ""}" role="tab" aria-selected="${t === tab}" data-tab="${t}">${hmTe(`tab_${t}`)}${counts[t] ? `<span class="cnt${t === "arrival" ? " t-info" : ""}">${hmEsc(counts[t])}</span>` : ""}</button>`).join("");
+    const layout = `<style>${HM_CSS}</style><div class="banner${c.night ? " night" : ""}"><svg class="hills" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 66Q240 50 504 60T900 54T1200 58V90H0Z" fill="var(--hm-hill)"/><path d="M0 76Q360 64 720 71T1200 68V90H0Z" fill="var(--hm-hill2)"/><rect y="82" width="1200" height="8" fill="var(--hm-ground)"/></svg><div class="b" data-b="scene"></div>
+      <div class="htext"><ha-menu-button></ha-menu-button><span class="hicon t-${tone}" style="--c:var(--hm-${tone})">${hmIcon("homeGroup", 26)}</span><div class="tt"><div class="trow"><span class="n">${hmEsc(c.settings.name)}</span><div class="b" data-b="status"></div></div><div class="sub b" data-b="sub"></div></div></div>
+      <div class="hbtns"><button class="hbtn" data-action="refresh" aria-label="${hmTe("refresh")}" title="${hmTe("refresh")}">${hmIcon("refresh")}</button></div></div>
+      <nav class="tabs" role="tablist">${nav}</nav><main><div class="stack">${body}</div>${this._toast ? `<div class="toast" role="alert">${hmTe(this._toast)}</div>` : ""}</main>`;
+    // The folded bar copies the status pill: drawn again with it
+    const stale = !!this.hasAttribute?.("pf-folded") && this._blocks.get("status") !== blocks.get("status");
+    if (full || stale || layout !== this._layout) this._drawAll(layout, blocks, tone);
+    else for (const [id, html] of blocks) if (this._blocks.get(id) !== html) this._fill(id, html);
+    this._blocks = blocks;
+    this._arm();
+  }
+  _fill(id, html) {
+    const el = this.shadowRoot.querySelector(`[data-b="${id}"]`);
+    if (el) el.innerHTML = html;
+  }
+  _drawAll(layout, blocks, tone) {
+    const folded = !!this.hasAttribute?.("pf-folded");
+    this._fold?.detach();
+    this._layout = layout;
+    // Each block in its place at once: the page keeps its height, and its scroll
+    this.shadowRoot.innerHTML = layout.replace(/(<div class="[^"]*\bb" data-b="([\w-]+)">)<\/div>/g, (m, open, id) => (blocks.has(id) ? `${open}${blocks.get(id)}</div>` : m));
+    const menu = this.shadowRoot.querySelector("ha-menu-button");
+    if (menu) {
+      menu.hass = this._hass;
+      menu.narrow = this._narrow;
+    }
+    // On a phone, the active tab may be past the edge
+    const nav = this.shadowRoot.querySelector(".tabs");
+    const active = nav?.querySelector(".active");
+    if (active) nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+    this._fold = hmFold(this, {
+      top: ".banner",
+      tabs: ".tabs",
+      tab: ".tab",
+      key: (x) => x.dataset.tab,
+      icons: HM_TAB_ICONS,
+      name: ".tt .n",
+      sub: ".tt .sub",
+      icon: ".hicon",
+      status: ".tt .pill",
+      acts: ".hbtns > .hbtn",
+      statusColor: () => `var(--hm-${tone})`,
+      accent: "var(--hm-accent)",
+      menu: () => ({ hass: this._hass, narrow: this._narrow }),
+      folded,
+    });
+  }
+
+  // ── Actions ──
+  /** A button that asks once more shows it until it is pressed again, or for four seconds. */
+  _arm() {
+    if (!this._armed) return;
+    for (const el of this.shadowRoot.querySelectorAll?.("[data-ask]") || []) {
+      if (this._askKey(el.dataset) !== this._armed) continue;
+      el.classList.add("arm");
+      el.textContent = hmT("confirm");
+    }
+  }
+  _askKey(d) {
+    return `${d.service || d.act || d.action}|${d.entity || d.id || ""}`;
+  }
+  _disarm() {
+    clearTimeout(this._armTimer);
+    this._armed = "";
+  }
+  /** The type of a room and the name of the house: saved as soon as they are given. */
+  async _onChange(ev) {
+    const el = ev.composedPath()[0];
+    const { room, setting } = el.dataset || {};
+    if (!room && !setting) return;
+    el.blur();
+    if (setting && !el.value.trim()) return;
+    try {
+      await this._save(room ? { rooms: this._room(room, { type: el.value }) } : { [setting]: el.value.trim() });
+    } catch (_e) {
+      this._toast = "failed";
+      this._render(true);
+    }
+  }
+  _room(id, change) {
+    const { rooms } = this._inv.settings;
+    return { ...rooms, [id]: { ...rooms[id], ...change } };
+  }
+  async _onClick(ev) {
+    const el = ev.composedPath().find((n) => n instanceof Element && (n.dataset?.tab || n.dataset?.goto || n.dataset?.action));
+    if (!el || el.disabled) return;
+    const d = el.dataset;
+    const tab = d.tab || d.goto;
+    if (tab) {
+      this._disarm();
+      this._tab = tab;
+      history.replaceState(null, "", `/${this._panel?.url_path || "second-home"}/${tab}`);
+      this._render();
+      return;
+    }
+    if (d.ask) {
+      const key = this._askKey(d);
+      if (this._armed !== key) {
+        this._disarm();
+        this._armed = key;
+        this._armTimer = setTimeout(() => {
+          this._disarm();
+          this._render(true);
+        }, 4000);
+        this._arm();
+        return;
+      }
+      this._disarm();
+      this._render(true); // the button says what it does again
+    }
+    try {
+      await this._act(d, el);
+      if (this._toast) {
+        this._toast = "";
+        this._render(true);
+      }
+    } catch (_e) {
+      this._toast = "failed";
+      this._render(true);
+    }
+  }
+  async _act(d, el) {
+    const s = this._inv.settings;
+    const flip = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+    switch (d.action) {
+      case "refresh":
+        el.classList.add("spin");
+        await this._inventory();
+        await this._fetch();
+        this._render(true);
+        return;
+      case "call": {
+        const [domain, service] = d.service.split(".");
+        await this._hass.callService(domain, service, d.data ? JSON.parse(d.data) : {}, { entity_id: d.entity.split(",") });
+        return;
+      }
+      case "more":
+        this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: d.entity }, bubbles: true, composed: true }));
+        return;
+      case "camera":
+        this._camera = d.entity;
+        this._render();
+        return;
+      case "act":
+        await this._hass.callWS({ type: "second_home/act", action: d.act });
+        await this._reload();
+        return;
+      case "form":
+        this._form = d.kind ? { kind: d.kind, stay: this._inv.stays.find((x) => x.id === d.id), place: d.place || (this._tab === "visits" ? "visits" : this._tab === "arrival" ? "nexta" : "next") } : null;
+        this._render(true);
+        return;
+      case "save_stay":
+        return this._saveStay();
+      case "remove":
+        await this._hass.callWS({ type: "second_home/remove_stay", stay_id: d.id });
+        await this._reload();
+        return;
+      case "filter":
+        this._filter = d.value;
+        this._render();
+        return;
+      case "month":
+        this._month += Number(d.by);
+        this._render();
+        return;
+      case "options":
+        history.pushState(null, "", "/config/integrations/integration/second_home");
+        window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+        return;
+      case "hide": {
+        const now = this._inv.levels.flatMap((l) => l.rooms).find((r) => r.id === d.id);
+        await this._save({ rooms: this._room(d.id, { hidden: !now?.hidden }) });
+        return;
+      }
+      case "look":
+        return this._save({ style: d.value });
+      case "phone":
+        return this._save({ notify: flip(s.notify, d.value) });
+      case "theme":
+        return this._save({ illustration_theme: d.value });
+      case "flag":
+        return this._save({ [d.key]: !s[d.key] });
+      case "step":
+        return this._save({ [d.key]: Math.round((s[d.key] + Number(d.by) * Number(d.unit)) * 10) / 10 });
+      default:
+    }
+  }
+  async _reload() {
+    if (await this._inventory()) this._render(true);
+  }
+  async _saveStay() {
+    const field = (name) => this.shadowRoot.querySelector(`.form [name="${name}"]`)?.value || "";
+    const [start, end] = [new Date(field("start")), new Date(field("end"))];
+    if (!(end > start)) {
+      this._form = { ...this._form, error: true, draft: { start: field("start"), end: field("end"), name: field("name") } }; // what was typed stays
+      this._render(true);
+      return;
+    }
+    const { kind, stay } = this._form;
+    await this._hass.callWS({ type: "second_home/save_stay", ...(stay ? { stay_id: stay.id } : {}), kind, name: field("name"), start: start.toISOString(), end: end.toISOString() });
+    this._form = null;
+    await this._reload();
+  }
+  async _save(changes) {
+    const { settings } = await this._hass.callWS({ type: "second_home/update_settings", ...changes });
+    this._inv = { ...this._inv, settings };
+    await this._reload();
+  }
+}
+if (!customElements.get("second-home-panel")) customElements.define("second-home-panel", SecondHome);
+console.info(`%c SECOND-HOME %c v${SECOND_HOME_VERSION} `, `color:#fff;background:${HM_ACCENT};font-weight:700`, "");

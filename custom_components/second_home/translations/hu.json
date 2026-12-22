@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Válaszd ki a nyaralód emeleteit vagy területeit. Üresen hagyva ez az egész Home Assistant.",
+        "data": {
+          "name": "Név",
+          "style": "A ház kinézete",
+          "floors": "A nyaraló emeletei",
+          "areas": "A nyaraló területei"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "A Second Home már be van állítva."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Az üres mező megtartja, amit a panel magától talál.",
+        "menu_options": {
+          "home": "A ház",
+          "stays": "Tartózkodások és személyek",
+          "climate": "Víz és hőmérsékletek",
+          "security": "Biztonság",
+          "network": "Hálózat és energia"
+        }
+      },
+      "home": {
+        "title": "A ház",
+        "description": "Válaszd ki a nyaralód emeleteit vagy területeit. Üresen hagyva ez az egész Home Assistant.",
+        "data": {
+          "name": "Név",
+          "style": "A ház kinézete",
+          "floors": "A nyaraló emeletei",
+          "areas": "A nyaraló területei"
+        }
+      },
+      "stays": {
+        "title": "Tartózkodások és személyek",
+        "data": {
+          "role__calendar": "Tartózkodások naptára",
+          "role__visits_calendar": "Látogatások naptára (takarítás, szomszéd…)",
+          "role__zone": "A nyaraló zónája",
+          "role__access": "Belépőkódok (kapcsolók)"
+        }
+      },
+      "climate": {
+        "title": "Víz és hőmérsékletek",
+        "data": {
+          "role__outside": "Külső hőmérséklet",
+          "role__weather": "Időjárás",
+          "role__water_main": "Főcsap",
+          "role__hot_water": "Vízmelegítő",
+          "role__hot_water_temperature": "Melegvíz hőmérséklete",
+          "role__fridge": "Hűtő hőmérséklete",
+          "role__supplies": "Készletek (pellet, gáz, olaj)"
+        }
+      },
+      "security": {
+        "title": "Biztonság",
+        "data": {
+          "role__alarm": "Riasztó",
+          "role__lock": "Bejárati ajtó zárja",
+          "role__door": "Bejárati ajtó érzékelője",
+          "role__cameras": "Kamerák",
+          "role__leaks": "Szivárgásérzékelők",
+          "role__smoke": "Füstérzékelők",
+          "role__way": "Az utat megvilágító lámpák"
+        }
+      },
+      "network": {
+        "title": "Hálózat és energia",
+        "data": {
+          "role__internet": "Internetkapcsolat",
+          "role__mains": "Hálózati áram",
+          "role__power": "Teljesítmény",
+          "role__energy": "Energia",
+          "role__water": "Vízóra",
+          "role__batteries": "Elemek"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Hegyi faház",
+        "coastal": "Tengerparti ház",
+        "country": "Vidéki ház",
+        "modern": "Modern villa",
+        "apartment": "Lakás",
+        "cabin": "Mobilház"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Figyelem",
+        "state_attributes": {
+          "alerts": {
+            "name": "Riasztások"
+          },
+          "tasks": {
+            "name": "Teendő"
+          },
+          "badge": {
+            "name": "Jelvény az oldalsávon"
+          },
+          "revision": {
+            "name": "Változat"
+          }
+        }
+      },
+      "mode": {
+        "name": "Mód",
+        "state": {
+          "empty": "Üres",
+          "arriving": "Készülődik",
+          "occupied": "Lakott"
+        }
+      },
+      "next_stay": {
+        "name": "Következő tartózkodás"
+      },
+      "preheating": {
+        "name": "Előfűtés kezdete"
+      }
+    }
+  }
+}

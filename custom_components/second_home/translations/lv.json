@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Izvēlieties otro māju stāvus vai zonas. Ja atstāj tukšu, tās ir viss šis Home Assistant.",
+        "data": {
+          "name": "Nosaukums",
+          "style": "Mājas izskats",
+          "floors": "Otro māju stāvi",
+          "areas": "Otro māju zonas"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home jau ir iestatīts."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Tukšs lauks saglabā to, ko panelis atrod pats.",
+        "menu_options": {
+          "home": "Māja",
+          "stays": "Uzturēšanās un cilvēki",
+          "climate": "Ūdens un temperatūra",
+          "security": "Drošība",
+          "network": "Tīkls un enerģija"
+        }
+      },
+      "home": {
+        "title": "Māja",
+        "description": "Izvēlieties otro māju stāvus vai zonas. Ja atstāj tukšu, tās ir viss šis Home Assistant.",
+        "data": {
+          "name": "Nosaukums",
+          "style": "Mājas izskats",
+          "floors": "Otro māju stāvi",
+          "areas": "Otro māju zonas"
+        }
+      },
+      "stays": {
+        "title": "Uzturēšanās un cilvēki",
+        "data": {
+          "role__calendar": "Uzturēšanās kalendārs",
+          "role__visits_calendar": "Apmeklējumu kalendārs (uzkopšana, kaimiņš…)",
+          "role__zone": "Otro māju atrašanās zona",
+          "role__access": "Piekļuves kodi (slēdži)"
+        }
+      },
+      "climate": {
+        "title": "Ūdens un temperatūra",
+        "data": {
+          "role__outside": "Āra temperatūra",
+          "role__weather": "Laikapstākļi",
+          "role__water_main": "Galvenais ūdens krāns",
+          "role__hot_water": "Ūdens sildītājs",
+          "role__hot_water_temperature": "Karstā ūdens temperatūra",
+          "role__fridge": "Ledusskapja temperatūra",
+          "role__supplies": "Krājumi (granulas, gāze, degviela)"
+        }
+      },
+      "security": {
+        "title": "Drošība",
+        "data": {
+          "role__alarm": "Signalizācija",
+          "role__lock": "Ārdurvju slēdzene",
+          "role__door": "Ārdurvju sensors",
+          "role__cameras": "Kameras",
+          "role__leaks": "Noplūdes sensori",
+          "role__smoke": "Dūmu detektori",
+          "role__way": "Gaismas, kas izgaismo ceļu"
+        }
+      },
+      "network": {
+        "title": "Tīkls un enerģija",
+        "data": {
+          "role__internet": "Interneta savienojums",
+          "role__mains": "Elektrotīkls",
+          "role__power": "Jauda",
+          "role__energy": "Enerģija",
+          "role__water": "Ūdens skaitītājs",
+          "role__batteries": "Baterijas"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Kalnu māja",
+        "coastal": "Māja pie jūras",
+        "country": "Lauku māja",
+        "modern": "Moderna villa",
+        "apartment": "Dzīvoklis",
+        "cabin": "Pārvietojamā mājiņa"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Uzmanību",
+        "state_attributes": {
+          "alerts": {
+            "name": "Brīdinājumi"
+          },
+          "tasks": {
+            "name": "Jāapskata"
+          },
+          "badge": {
+            "name": "Nozīmīte sānjoslā"
+          },
+          "revision": {
+            "name": "Pārskatījums"
+          }
+        }
+      },
+      "mode": {
+        "name": "Režīms",
+        "state": {
+          "empty": "Tukšs",
+          "arriving": "Gatavojas",
+          "occupied": "Apdzīvota"
+        }
+      },
+      "next_stay": {
+        "name": "Nākamā uzturēšanās"
+      },
+      "preheating": {
+        "name": "Priekšsildīšanas sākums"
+      }
+    }
+  }
+}

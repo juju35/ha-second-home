@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Kies de verdiepingen of ruimtes van je tweede huis. Leeg gelaten hoort alles in deze Home Assistant erbij.",
+        "data": {
+          "name": "Naam",
+          "style": "Uiterlijk van het huis",
+          "floors": "Verdiepingen van het tweede huis",
+          "areas": "Ruimtes van het tweede huis"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home is al ingesteld."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Een leeg veld behoudt wat het paneel zelf vindt.",
+        "menu_options": {
+          "home": "Het huis",
+          "stays": "Verblijven en personen",
+          "climate": "Water en temperaturen",
+          "security": "Beveiliging",
+          "network": "Netwerk en energie"
+        }
+      },
+      "home": {
+        "title": "Het huis",
+        "description": "Kies de verdiepingen of ruimtes van je tweede huis. Leeg gelaten hoort alles in deze Home Assistant erbij.",
+        "data": {
+          "name": "Naam",
+          "style": "Uiterlijk van het huis",
+          "floors": "Verdiepingen van het tweede huis",
+          "areas": "Ruimtes van het tweede huis"
+        }
+      },
+      "stays": {
+        "title": "Verblijven en personen",
+        "data": {
+          "role__calendar": "Agenda van de verblijven",
+          "role__visits_calendar": "Agenda van de bezoeken (schoonmaak, buur…)",
+          "role__zone": "Zone van het tweede huis",
+          "role__access": "Toegangscodes (schakelaars)"
+        }
+      },
+      "climate": {
+        "title": "Water en temperaturen",
+        "data": {
+          "role__outside": "Buitentemperatuur",
+          "role__weather": "Weer",
+          "role__water_main": "Hoofdkraan",
+          "role__hot_water": "Boiler",
+          "role__hot_water_temperature": "Temperatuur van het warme water",
+          "role__fridge": "Koelkasttemperatuur",
+          "role__supplies": "Voorraden (pellets, gas, olie)"
+        }
+      },
+      "security": {
+        "title": "Beveiliging",
+        "data": {
+          "role__alarm": "Alarm",
+          "role__lock": "Slot van de voordeur",
+          "role__door": "Sensor van de voordeur",
+          "role__cameras": "Camera's",
+          "role__leaks": "Leksensoren",
+          "role__smoke": "Rookmelders",
+          "role__way": "Lampen die de weg verlichten"
+        }
+      },
+      "network": {
+        "title": "Netwerk en energie",
+        "data": {
+          "role__internet": "Internetverbinding",
+          "role__mains": "Netstroom",
+          "role__power": "Vermogen",
+          "role__energy": "Energie",
+          "role__water": "Watermeter",
+          "role__batteries": "Batterijen"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Chalet",
+        "coastal": "Huis aan zee",
+        "country": "Landhuis",
+        "modern": "Moderne villa",
+        "apartment": "Appartement",
+        "cabin": "Stacaravan"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Let op",
+        "state_attributes": {
+          "alerts": {
+            "name": "Waarschuwingen"
+          },
+          "tasks": {
+            "name": "Aandacht nodig"
+          },
+          "badge": {
+            "name": "Badge in de zijbalk"
+          },
+          "revision": {
+            "name": "Revisie"
+          }
+        }
+      },
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "empty": "Leeg",
+          "arriving": "Wordt klaargemaakt",
+          "occupied": "Bewoond"
+        }
+      },
+      "next_stay": {
+        "name": "Volgend verblijf"
+      },
+      "preheating": {
+        "name": "Begin van het voorverwarmen"
+      }
+    }
+  }
+}

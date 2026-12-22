@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Виберіть поверхи або зони другого дому. Якщо залишити порожнім, це весь цей Home Assistant.",
+        "data": {
+          "name": "Назва",
+          "style": "Вигляд будинку",
+          "floors": "Поверхи другого дому",
+          "areas": "Зони другого дому"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home уже налаштовано."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Порожнє поле зберігає те, що панель знаходить сама.",
+        "menu_options": {
+          "home": "Будинок",
+          "stays": "Перебування та люди",
+          "climate": "Вода й температури",
+          "security": "Захист",
+          "network": "Мережа та енергія"
+        }
+      },
+      "home": {
+        "title": "Будинок",
+        "description": "Виберіть поверхи або зони другого дому. Якщо залишити порожнім, це весь цей Home Assistant.",
+        "data": {
+          "name": "Назва",
+          "style": "Вигляд будинку",
+          "floors": "Поверхи другого дому",
+          "areas": "Зони другого дому"
+        }
+      },
+      "stays": {
+        "title": "Перебування та люди",
+        "data": {
+          "role__calendar": "Календар перебувань",
+          "role__visits_calendar": "Календар візитів (прибирання, сусід…)",
+          "role__zone": "Географічна зона другого дому",
+          "role__access": "Коди доступу (перемикачі)"
+        }
+      },
+      "climate": {
+        "title": "Вода й температури",
+        "data": {
+          "role__outside": "Температура надворі",
+          "role__weather": "Погода",
+          "role__water_main": "Головний кран",
+          "role__hot_water": "Водонагрівач",
+          "role__hot_water_temperature": "Температура гарячої води",
+          "role__fridge": "Температура холодильника",
+          "role__supplies": "Запаси (пелети, газ, паливо)"
+        }
+      },
+      "security": {
+        "title": "Захист",
+        "data": {
+          "role__alarm": "Сигналізація",
+          "role__lock": "Замок вхідних дверей",
+          "role__door": "Датчик вхідних дверей",
+          "role__cameras": "Камери",
+          "role__leaks": "Датчики протікання",
+          "role__smoke": "Датчики диму",
+          "role__way": "Світло, що освітлює шлях"
+        }
+      },
+      "network": {
+        "title": "Мережа та енергія",
+        "data": {
+          "role__internet": "З'єднання з інтернетом",
+          "role__mains": "Електромережа",
+          "role__power": "Потужність",
+          "role__energy": "Енергія",
+          "role__water": "Лічильник води",
+          "role__batteries": "Батареї"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Шале",
+        "coastal": "Будинок біля моря",
+        "country": "Заміський будинок",
+        "modern": "Сучасна вілла",
+        "apartment": "Квартира",
+        "cabin": "Мобільний будинок"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Увага",
+        "state_attributes": {
+          "alerts": {
+            "name": "Попередження"
+          },
+          "tasks": {
+            "name": "Потребує уваги"
+          },
+          "badge": {
+            "name": "Значок у бічній панелі"
+          },
+          "revision": {
+            "name": "Ревізія"
+          }
+        }
+      },
+      "mode": {
+        "name": "Режим",
+        "state": {
+          "empty": "Порожньо",
+          "arriving": "Готується",
+          "occupied": "Заселений"
+        }
+      },
+      "next_stay": {
+        "name": "Наступне перебування"
+      },
+      "preheating": {
+        "name": "Початок прогрівання"
+      }
+    }
+  }
+}

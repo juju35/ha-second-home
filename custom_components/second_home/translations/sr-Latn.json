@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Izaberi spratove ili oblasti vikendice. Ako ostaviš prazno, to je ceo ovaj Home Assistant.",
+        "data": {
+          "name": "Naziv",
+          "style": "Izgled kuće",
+          "floors": "Spratovi vikendice",
+          "areas": "Oblasti vikendice"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home je već podešen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Prazno polje zadržava ono što panel sam pronađe.",
+        "menu_options": {
+          "home": "Kuća",
+          "stays": "Boravci i osobe",
+          "climate": "Voda i temperature",
+          "security": "Bezbednost",
+          "network": "Mreža i energija"
+        }
+      },
+      "home": {
+        "title": "Kuća",
+        "description": "Izaberi spratove ili oblasti vikendice. Ako ostaviš prazno, to je ceo ovaj Home Assistant.",
+        "data": {
+          "name": "Naziv",
+          "style": "Izgled kuće",
+          "floors": "Spratovi vikendice",
+          "areas": "Oblasti vikendice"
+        }
+      },
+      "stays": {
+        "title": "Boravci i osobe",
+        "data": {
+          "role__calendar": "Kalendar boravaka",
+          "role__visits_calendar": "Kalendar poseta (čišćenje, komšija…)",
+          "role__zone": "Zona vikendice",
+          "role__access": "Pristupni kodovi (prekidači)"
+        }
+      },
+      "climate": {
+        "title": "Voda i temperature",
+        "data": {
+          "role__outside": "Spoljna temperatura",
+          "role__weather": "Vreme",
+          "role__water_main": "Glavni ventil za vodu",
+          "role__hot_water": "Bojler",
+          "role__hot_water_temperature": "Temperatura tople vode",
+          "role__fridge": "Temperatura frižidera",
+          "role__supplies": "Zalihe (pelet, gas, lož-ulje)"
+        }
+      },
+      "security": {
+        "title": "Bezbednost",
+        "data": {
+          "role__alarm": "Alarm",
+          "role__lock": "Brava ulaznih vrata",
+          "role__door": "Senzor ulaznih vrata",
+          "role__cameras": "Kamere",
+          "role__leaks": "Senzori curenja",
+          "role__smoke": "Detektori dima",
+          "role__way": "Svetla koja osvetljavaju put"
+        }
+      },
+      "network": {
+        "title": "Mreža i energija",
+        "data": {
+          "role__internet": "Internet veza",
+          "role__mains": "Mrežno napajanje",
+          "role__power": "Snaga",
+          "role__energy": "Energija",
+          "role__water": "Vodomer",
+          "role__batteries": "Baterije"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Planinska kuća",
+        "coastal": "Kuća kraj mora",
+        "country": "Seoska kuća",
+        "modern": "Moderna vila",
+        "apartment": "Stan",
+        "cabin": "Mobilna kućica"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Pažnja",
+        "state_attributes": {
+          "alerts": {
+            "name": "Upozorenja"
+          },
+          "tasks": {
+            "name": "Treba pogledati"
+          },
+          "badge": {
+            "name": "Oznaka na bočnoj traci"
+          },
+          "revision": {
+            "name": "Revizija"
+          }
+        }
+      },
+      "mode": {
+        "name": "Režim",
+        "state": {
+          "empty": "Prazno",
+          "arriving": "Priprema se",
+          "occupied": "Naseljena"
+        }
+      },
+      "next_stay": {
+        "name": "Sledeći boravak"
+      },
+      "preheating": {
+        "name": "Početak predgrevanja"
+      }
+    }
+  }
+}

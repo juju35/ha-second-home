@@ -1,0 +1,66 @@
+"""Constants for the Second Home integration."""
+
+from typing import Final
+
+DOMAIN = "second_home"
+VERSION: Final = "1.0.0"
+
+# Files served by the integration, and the sidebar panel (its own path, not /second_home, so the frontend's panel
+# route never shadows the files)
+URL_BASE = f"/{DOMAIN}"
+PANEL_URL = f"{URL_BASE}/second-home-panel.js"
+BADGE_URL = f"{URL_BASE}/second-home-badge.js"
+I18N_URL = f"{URL_BASE}/i18n"
+PANEL_PATH = "second-home"
+PANEL_TITLE = "Second home"
+PANEL_ICON = "mdi:home-group"
+
+STYLES = ("chalet", "coastal", "country", "modern", "apartment", "cabin")
+ROOM_TYPES = ("bedroom", "kids", "bathroom", "living", "kitchen", "office", "hall", "garage", "cellar")
+
+# Empty: nobody there; arriving: the house gets ready for a stay; occupied: someone lives in it
+EMPTY, ARRIVING, OCCUPIED = "empty", "arriving", "occupied"
+MODES = [EMPTY, ARRIVING, OCCUPIED]
+
+# Which part of Home Assistant is the second home (none: all of it)
+CONF_FLOORS = "floors"
+CONF_AREAS = "areas"
+
+# Settings edited in the panel's Settings tab
+CONF_NAME = "name"
+CONF_STYLE = "style"
+CONF_ROOMS = "rooms"
+CONF_ADMIN_ONLY = "admin_only"
+CONF_ILLUSTRATION_THEME = "illustration_theme"
+CONF_BADGE = "badge"
+CONF_NOTIFY = "notify"
+CONF_KEEP = "keep"
+CONF_TARGET = "target"
+CONF_FROST = "frost"
+CONF_HUMIDITY = "humidity"
+CONF_WATER_DELAY = "water_delay"
+CONF_HOT_WATER_BEFORE = "hot_water_before"
+# What the integration does by itself: all off until switched on
+CONF_AUTO_HEAT = "auto_heat"
+CONF_AUTO_WATER = "auto_water"
+CONF_AUTO_HOT_WATER = "auto_hot_water"
+CONF_AUTO_ALARM = "auto_alarm"
+CONF_AUTO_LIGHTS = "auto_lights"
+AUTOS = (CONF_AUTO_HEAT, CONF_AUTO_WATER, CONF_AUTO_HOT_WATER, CONF_AUTO_ALARM, CONF_AUTO_LIGHTS)
+THEMES = ("auto", "day", "night")
+DEFAULTS = {
+    CONF_NAME: "Second home",
+    CONF_STYLE: "chalet",
+    CONF_ROOMS: {},
+    CONF_ADMIN_ONLY: False,
+    CONF_ILLUSTRATION_THEME: "auto",
+    CONF_BADGE: True,
+    CONF_NOTIFY: [],
+    CONF_KEEP: 8,
+    CONF_TARGET: 19.5,
+    CONF_FROST: 5,
+    CONF_HUMIDITY: 75,
+    CONF_WATER_DELAY: 30,
+    CONF_HOT_WATER_BEFORE: 5,
+    **dict.fromkeys(AUTOS, False),
+}

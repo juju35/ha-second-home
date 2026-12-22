@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Изберете етажите или зоните на втория си дом. Ако е празно, това е целият този Home Assistant.",
+        "data": {
+          "name": "Име",
+          "style": "Вид на къщата",
+          "floors": "Етажи на втория дом",
+          "areas": "Зони на втория дом"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home вече е настроен."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Празно поле запазва това, което панелът намира сам.",
+        "menu_options": {
+          "home": "Къщата",
+          "stays": "Престои и хора",
+          "climate": "Вода и температури",
+          "security": "Сигурност",
+          "network": "Мрежа и енергия"
+        }
+      },
+      "home": {
+        "title": "Къщата",
+        "description": "Изберете етажите или зоните на втория си дом. Ако е празно, това е целият този Home Assistant.",
+        "data": {
+          "name": "Име",
+          "style": "Вид на къщата",
+          "floors": "Етажи на втория дом",
+          "areas": "Зони на втория дом"
+        }
+      },
+      "stays": {
+        "title": "Престои и хора",
+        "data": {
+          "role__calendar": "Календар на престоите",
+          "role__visits_calendar": "Календар на посещенията (почистване, съсед…)",
+          "role__zone": "Географска зона на втория дом",
+          "role__access": "Кодове за достъп (ключове)"
+        }
+      },
+      "climate": {
+        "title": "Вода и температури",
+        "data": {
+          "role__outside": "Външна температура",
+          "role__weather": "Време",
+          "role__water_main": "Главен кран",
+          "role__hot_water": "Бойлер",
+          "role__hot_water_temperature": "Температура на топлата вода",
+          "role__fridge": "Температура на хладилника",
+          "role__supplies": "Запаси (пелети, газ, нафта)"
+        }
+      },
+      "security": {
+        "title": "Сигурност",
+        "data": {
+          "role__alarm": "Аларма",
+          "role__lock": "Ключалка на входната врата",
+          "role__door": "Сензор на входната врата",
+          "role__cameras": "Камери",
+          "role__leaks": "Сензори за теч",
+          "role__smoke": "Детектори за дим",
+          "role__way": "Светлини, които осветяват пътя"
+        }
+      },
+      "network": {
+        "title": "Мрежа и енергия",
+        "data": {
+          "role__internet": "Интернет връзка",
+          "role__mains": "Електрическа мрежа",
+          "role__power": "Мощност",
+          "role__energy": "Енергия",
+          "role__water": "Водомер",
+          "role__batteries": "Батерии"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Планинска хижа",
+        "coastal": "Къща на море",
+        "country": "Селска къща",
+        "modern": "Модерна вила",
+        "apartment": "Апартамент",
+        "cabin": "Мобилен дом"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Внимание",
+        "state_attributes": {
+          "alerts": {
+            "name": "Предупреждения"
+          },
+          "tasks": {
+            "name": "За внимание"
+          },
+          "badge": {
+            "name": "Значка в страничната лента"
+          },
+          "revision": {
+            "name": "Ревизия"
+          }
+        }
+      },
+      "mode": {
+        "name": "Режим",
+        "state": {
+          "empty": "Празно",
+          "arriving": "Подготвя се",
+          "occupied": "Обитаема"
+        }
+      },
+      "next_stay": {
+        "name": "Следващ престой"
+      },
+      "preheating": {
+        "name": "Начало на предварителното отопление"
+      }
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Välj våningarna eller områdena som är ditt fritidshus. Lämnas det tomt är det allt i denna Home Assistant.",
+        "data": {
+          "name": "Namn",
+          "style": "Husets utseende",
+          "floors": "Fritidshusets våningar",
+          "areas": "Fritidshusets områden"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home är redan konfigurerat."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Ett tomt fält behåller det panelen hittar själv.",
+        "menu_options": {
+          "home": "Huset",
+          "stays": "Vistelser och personer",
+          "climate": "Vatten och temperaturer",
+          "security": "Säkerhet",
+          "network": "Nätverk och energi"
+        }
+      },
+      "home": {
+        "title": "Huset",
+        "description": "Välj våningarna eller områdena som är ditt fritidshus. Lämnas det tomt är det allt i denna Home Assistant.",
+        "data": {
+          "name": "Namn",
+          "style": "Husets utseende",
+          "floors": "Fritidshusets våningar",
+          "areas": "Fritidshusets områden"
+        }
+      },
+      "stays": {
+        "title": "Vistelser och personer",
+        "data": {
+          "role__calendar": "Kalender för vistelser",
+          "role__visits_calendar": "Kalender för besök (städning, granne…)",
+          "role__zone": "Fritidshusets zon",
+          "role__access": "Åtkomstkoder (brytare)"
+        }
+      },
+      "climate": {
+        "title": "Vatten och temperaturer",
+        "data": {
+          "role__outside": "Utomhustemperatur",
+          "role__weather": "Väder",
+          "role__water_main": "Huvudkran",
+          "role__hot_water": "Varmvattenberedare",
+          "role__hot_water_temperature": "Varmvattentemperatur",
+          "role__fridge": "Kylskåpstemperatur",
+          "role__supplies": "Förråd (pellets, gas, olja)"
+        }
+      },
+      "security": {
+        "title": "Säkerhet",
+        "data": {
+          "role__alarm": "Larm",
+          "role__lock": "Ytterdörrens lås",
+          "role__door": "Ytterdörrens sensor",
+          "role__cameras": "Kameror",
+          "role__leaks": "Läcksensorer",
+          "role__smoke": "Rökdetektorer",
+          "role__way": "Lampor som lyser upp vägen"
+        }
+      },
+      "network": {
+        "title": "Nätverk och energi",
+        "data": {
+          "role__internet": "Internetanslutning",
+          "role__mains": "Nätström",
+          "role__power": "Effekt",
+          "role__energy": "Energi",
+          "role__water": "Vattenmätare",
+          "role__batteries": "Batterier"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Fjällstuga",
+        "coastal": "Hus vid havet",
+        "country": "Lanthus",
+        "modern": "Modern villa",
+        "apartment": "Lägenhet",
+        "cabin": "Husvagn"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Obs",
+        "state_attributes": {
+          "alerts": {
+            "name": "Varningar"
+          },
+          "tasks": {
+            "name": "Att se till"
+          },
+          "badge": {
+            "name": "Märke i sidofältet"
+          },
+          "revision": {
+            "name": "Revision"
+          }
+        }
+      },
+      "mode": {
+        "name": "Läge",
+        "state": {
+          "empty": "Tom",
+          "arriving": "Görs i ordning",
+          "occupied": "Bebott"
+        }
+      },
+      "next_stay": {
+        "name": "Nästa vistelse"
+      },
+      "preheating": {
+        "name": "Förvärmningens start"
+      }
+    }
+  }
+}

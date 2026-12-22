@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Scegli i piani o le aree della tua seconda casa. Se lasci vuoto, lo è tutto questo Home Assistant.",
+        "data": {
+          "name": "Nome",
+          "style": "Aspetto della casa",
+          "floors": "Piani della seconda casa",
+          "areas": "Aree della seconda casa"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home è già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Un campo vuoto mantiene ciò che il pannello trova da solo.",
+        "menu_options": {
+          "home": "La casa",
+          "stays": "Soggiorni e persone",
+          "climate": "Acqua e temperature",
+          "security": "Sicurezza",
+          "network": "Rete ed energia"
+        }
+      },
+      "home": {
+        "title": "La casa",
+        "description": "Scegli i piani o le aree della tua seconda casa. Se lasci vuoto, lo è tutto questo Home Assistant.",
+        "data": {
+          "name": "Nome",
+          "style": "Aspetto della casa",
+          "floors": "Piani della seconda casa",
+          "areas": "Aree della seconda casa"
+        }
+      },
+      "stays": {
+        "title": "Soggiorni e persone",
+        "data": {
+          "role__calendar": "Calendario dei soggiorni",
+          "role__visits_calendar": "Calendario delle visite (pulizie, vicino…)",
+          "role__zone": "Zona della seconda casa",
+          "role__access": "Codici di accesso (interruttori)"
+        }
+      },
+      "climate": {
+        "title": "Acqua e temperature",
+        "data": {
+          "role__outside": "Temperatura esterna",
+          "role__weather": "Meteo",
+          "role__water_main": "Acqua generale",
+          "role__hot_water": "Scaldabagno",
+          "role__hot_water_temperature": "Temperatura dell'acqua calda",
+          "role__fridge": "Temperatura del frigo",
+          "role__supplies": "Scorte (pellet, gas, gasolio)"
+        }
+      },
+      "security": {
+        "title": "Sicurezza",
+        "data": {
+          "role__alarm": "Allarme",
+          "role__lock": "Serratura d'ingresso",
+          "role__door": "Sensore della porta d'ingresso",
+          "role__cameras": "Telecamere",
+          "role__leaks": "Sensori di perdite",
+          "role__smoke": "Rilevatori di fumo",
+          "role__way": "Luci che illuminano il percorso"
+        }
+      },
+      "network": {
+        "title": "Rete ed energia",
+        "data": {
+          "role__internet": "Connessione a internet",
+          "role__mains": "Rete elettrica",
+          "role__power": "Potenza",
+          "role__energy": "Energia",
+          "role__water": "Contatore dell'acqua",
+          "role__batteries": "Batterie"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Chalet",
+        "coastal": "Casa al mare",
+        "country": "Casa di campagna",
+        "modern": "Villa moderna",
+        "apartment": "Appartamento",
+        "cabin": "Casa mobile"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Attenzione",
+        "state_attributes": {
+          "alerts": {
+            "name": "Avvisi"
+          },
+          "tasks": {
+            "name": "Da vedere"
+          },
+          "badge": {
+            "name": "Badge nella barra laterale"
+          },
+          "revision": {
+            "name": "Revisione"
+          }
+        }
+      },
+      "mode": {
+        "name": "Modalità",
+        "state": {
+          "empty": "Vuoto",
+          "arriving": "In preparazione",
+          "occupied": "Occupata"
+        }
+      },
+      "next_stay": {
+        "name": "Prossimo soggiorno"
+      },
+      "preheating": {
+        "name": "Inizio del preriscaldamento"
+      }
+    }
+  }
+}

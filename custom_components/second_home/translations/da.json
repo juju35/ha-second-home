@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Second Home",
+        "description": "Vælg de etager eller områder, der er dit fritidshus. Hvis det er tomt, er det alt i denne Home Assistant.",
+        "data": {
+          "name": "Navn",
+          "style": "Husets udseende",
+          "floors": "Fritidshusets etager",
+          "areas": "Fritidshusets områder"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Second Home er allerede sat op."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Second Home",
+        "description": "Et tomt felt beholder det, panelet selv finder.",
+        "menu_options": {
+          "home": "Huset",
+          "stays": "Ophold og personer",
+          "climate": "Vand og temperaturer",
+          "security": "Sikkerhed",
+          "network": "Netværk og energi"
+        }
+      },
+      "home": {
+        "title": "Huset",
+        "description": "Vælg de etager eller områder, der er dit fritidshus. Hvis det er tomt, er det alt i denne Home Assistant.",
+        "data": {
+          "name": "Navn",
+          "style": "Husets udseende",
+          "floors": "Fritidshusets etager",
+          "areas": "Fritidshusets områder"
+        }
+      },
+      "stays": {
+        "title": "Ophold og personer",
+        "data": {
+          "role__calendar": "Kalender over ophold",
+          "role__visits_calendar": "Kalender over besøg (rengøring, nabo…)",
+          "role__zone": "Fritidshusets zone",
+          "role__access": "Adgangskoder (kontakter)"
+        }
+      },
+      "climate": {
+        "title": "Vand og temperaturer",
+        "data": {
+          "role__outside": "Udetemperatur",
+          "role__weather": "Vejr",
+          "role__water_main": "Hovedhane",
+          "role__hot_water": "Varmtvandsbeholder",
+          "role__hot_water_temperature": "Varmtvandstemperatur",
+          "role__fridge": "Køleskabstemperatur",
+          "role__supplies": "Forråd (piller, gas, olie)"
+        }
+      },
+      "security": {
+        "title": "Sikkerhed",
+        "data": {
+          "role__alarm": "Alarm",
+          "role__lock": "Hoveddørens lås",
+          "role__door": "Hoveddørens sensor",
+          "role__cameras": "Kameraer",
+          "role__leaks": "Lækagesensorer",
+          "role__smoke": "Røgalarmer",
+          "role__way": "Lys, der oplyser vejen"
+        }
+      },
+      "network": {
+        "title": "Netværk og energi",
+        "data": {
+          "role__internet": "Internetforbindelse",
+          "role__mains": "Netstrøm",
+          "role__power": "Effekt",
+          "role__energy": "Energi",
+          "role__water": "Vandmåler",
+          "role__batteries": "Batterier"
+        }
+      }
+    }
+  },
+  "selector": {
+    "style": {
+      "options": {
+        "chalet": "Bjerghytte",
+        "coastal": "Hus ved havet",
+        "country": "Landhus",
+        "modern": "Moderne villa",
+        "apartment": "Lejlighed",
+        "cabin": "Mobilhome"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "attention": {
+        "name": "Bemærk",
+        "state_attributes": {
+          "alerts": {
+            "name": "Advarsler"
+          },
+          "tasks": {
+            "name": "Skal ses på"
+          },
+          "badge": {
+            "name": "Mærke i sidebjælken"
+          },
+          "revision": {
+            "name": "Revision"
+          }
+        }
+      },
+      "mode": {
+        "name": "Tilstand",
+        "state": {
+          "empty": "Tom",
+          "arriving": "Gøres klar",
+          "occupied": "Beboet"
+        }
+      },
+      "next_stay": {
+        "name": "Næste ophold"
+      },
+      "preheating": {
+        "name": "Start på forvarmning"
+      }
+    }
+  }
+}
