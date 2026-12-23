@@ -9,7 +9,7 @@
  * English is built in; the other languages are loaded on demand from /second_home/i18n/<lang>.json.
  */
 
-export const SECOND_HOME_VERSION = "1.0.0";
+export const SECOND_HOME_VERSION = "1.1.0";
 export const HM_TABS = ["overview", "arrival", "rooms", "events", "visits", "settings"];
 export const HM_ACCENT = "#2f62b5";
 
@@ -83,6 +83,7 @@ export const HM_EN = {
   no_answer: "No answer",
   motion: "Motion",
   no_picture: "No picture",
+  zoom_reset: "Back to the whole image",
   next_stay: "Next stay",
   no_stay: "No stay planned. Add one, or pick a calendar in the options: the house gets ready for it.",
   until: "until {day}",
