@@ -1,15 +1,11 @@
 # Changelog
 
-## Unreleased
-
-### Features
-- **Recordings of the cameras on a timeline**, in a card under the security: the 24 hours of the day with a block per recording, a tap playing that moment, and the recordings side by side; previous and next day, play / pause, position, speed, zoom, sound, picture, download, fullscreen, back to live, and favourites kept with the Home Assistant user (juju35/ha-camera#151).
-- A **Recordings folder** per camera in the Settings tab; the SD cards of Tapo Cameras (ha-tapo) are found by themselves (juju35/ha-camera#151).
-
 ## 1.2.0 - 2026-12-23
 
 ### Features
 - Settings, **Names on the cameras**: shown (default), gone after 5 s, or hidden. Gone, they come back as soon as the cameras are touched, by a finger, the mouse or the keyboard. A motion stays shown whatever the choice (juju35/ha-camera#149).
+- **Recordings of the cameras on a timeline**, in a card under the security: the 24 hours of the day with a block per recording, a tap playing that moment, and the recordings side by side; previous and next day, play / pause, position, speed, zoom, sound, picture, download, fullscreen, back to live, and favourites kept with the Home Assistant user (juju35/ha-camera#151).
+- A **Recordings folder** per camera in the Settings tab; the SD cards of Tapo Cameras (ha-tapo) are found by themselves (juju35/ha-camera#151).
 
 ## 1.1.0 - 2026-12-23
 
