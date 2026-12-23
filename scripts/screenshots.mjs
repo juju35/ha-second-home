@@ -2,14 +2,29 @@
 // Usage: npm run screenshots (CHROMIUM_PATH=/path/to/chrome to use an installed browser)
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import * as mdi from "@mdi/js";
 import { chromium } from "playwright";
-import { alertInventory, alertStates, inventory, mockWS, NOW, states, stayInventory, stayStates } from "./mock-states.mjs";
+import { alertInventory, alertStates, inventory, mockWS, NOW, recordingsInventory, states, stayInventory, stayStates } from "./mock-states.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const frontend = `${root}custom_components/second_home/frontend/`;
 // The panel is an ES module served from a fake origin whose /second_home/ files come from the repository.
 const ORIGIN = "http://ha.test";
+
+// Home Assistant's <ha-icon>, for the recordings' player
+const ICONS = Object.fromEntries(
+  [...new Set(readFileSync(`${frontend}second-home-panel.js`, "utf8").match(/mdi:[a-z0-9-]+/g))].map((name) => [name, mdi[`mdi${name.slice(4).replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase())}`]]),
+);
+const haIcon = `customElements.define("ha-icon", class extends HTMLElement {
+  static get observedAttributes() { return ["icon"]; }
+  connectedCallback() { this.draw(); }
+  attributeChangedCallback() { this.draw(); }
+  draw() {
+    this.style.display = "inline-flex";
+    this.innerHTML = '<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor"><path d="' + ((${JSON.stringify(ICONS)})[this.getAttribute("icon")] || "") + '"/></svg>';
+  }
+});`;
 
 const THEMES = {
   light: {
@@ -32,11 +47,12 @@ const THEMES = {
 
 // Every capture, light and dark: each tab at a desktop width, a bad night, a stay, and the first tab on a phone
 const TABS = ["panel-overview", "panel-arrival", "panel-rooms", "panel-events", "panel-visits", "panel-settings"];
-const SCENES = { empty: [states, inventory], alerts: [alertStates, alertInventory], stay: [stayStates, stayInventory] };
+const SCENES = { empty: [states, inventory], recordings: [states, recordingsInventory], alerts: [alertStates, alertInventory], stay: [stayStates, stayInventory] };
 export const shots = [
   ...TABS.map((file) => ({ file, tab: file.slice(6), width: 1280 })),
   { file: "panel-alerts", tab: "overview", width: 1280, scene: "alerts" },
   { file: "panel-stay", tab: "overview", width: 1280, scene: "stay" },
+  { file: "panel-recordings", tab: "overview", width: 390, scene: "recordings", open: ".rech", clip: ".recs" },
   { file: "panel-phone", tab: "overview", width: 390 },
 ].flatMap((s) => [
   { ...s, theme: "light" },
@@ -68,6 +84,7 @@ async function open(s) {
     return route.fulfill({ contentType: "text/html", body: pageHtml(s.theme, s.width) });
   });
   await page.goto(`${ORIGIN}/`);
+  await page.addScriptTag({ content: haIcon });
   await page.addScriptTag({ url: "/second_home/second-home-panel.js", type: "module" });
   const [scene, inv] = SCENES[s.scene || "empty"];
   await page.exposeFunction("mockWS", (msg) => mockWS(msg, inv));
@@ -92,6 +109,12 @@ async function open(s) {
     { s, states: scene },
   );
   await page.waitForTimeout(800);
+  if (s.open) {
+    // Without scrolling to it: the top bar would fold
+    await page.setViewportSize({ width: s.width, height: 4000 });
+    await page.locator(s.open).evaluate((el) => el.click());
+    await page.waitForTimeout(600);
+  }
   // The SVG animations stopped on one picture (animations: "disabled" only covers the CSS ones)
   await page.evaluate(() => {
     for (const svg of document.querySelector("second-home-panel").shadowRoot.querySelectorAll("svg")) {
@@ -107,7 +130,10 @@ const out = process.env.SHOTS_DIR || `${root}screenshots/`;
 for (const s of shots.filter((x) => !only.length || only.includes(x.file))) {
   const page = await open(s);
   const box = await page.locator("#root").boundingBox();
-  const png = await page.screenshot({ fullPage: true, clip: { x: 0, y: 0, width: s.width, height: Math.ceil(box.height) }, animations: "disabled" });
+  // `clip`: one card of the panel, with a margin; the whole panel otherwise
+  const part = s.clip && (await page.locator(s.clip).boundingBox());
+  const clip = part ? { x: 0, y: Math.floor(part.y) - 12, width: s.width, height: Math.ceil(part.height) + 24 } : { x: 0, y: 0, width: s.width, height: Math.ceil(box.height) };
+  const png = await page.screenshot({ fullPage: true, clip, animations: "disabled" });
   // Rewritten only when the pixels change: an identical picture never shows up as a modified file.
   const written = writeIfChanged(`${out}${s.file}.png`, png);
   console.log(`screenshots/${s.file}.png${written ? "" : " (unchanged)"}`);

@@ -13,9 +13,12 @@ import "./widgets.js";
 import "./tabs.js";
 import "./styles.js";
 import "./camera-zoom.js";
+import "./recordings-source.js";
+import "./recordings.js";
 import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
 export { SECOND_HOME_VERSION, HM_EN, hmDegrees, hmEsc, hmMinutes, hmNum, hmWhen } from "./core.js";
 export { hmFit, hmHouseSvg } from "./house.js";
 export { hmCameras, hmLows, hmMonth, hmPast, hmUsed } from "./model.js";
+export { hmRecAt, hmRecClips, hmRecConf, hmRecDayOf, hmRecDays, hmRecPath, hmRecSources, hmRecTapo, hmRecTimes } from "./recordings-source.js";
 export { SecondHome } from "./panel.js";

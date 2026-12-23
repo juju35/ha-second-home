@@ -31,6 +31,7 @@ CONF_ROOMS = "rooms"
 CONF_ADMIN_ONLY = "admin_only"
 CONF_ILLUSTRATION_THEME = "illustration_theme"
 CONF_CAMERA_NAMES = "camera_names"
+CONF_RECORDINGS = "recordings"
 CONF_BADGE = "badge"
 CONF_NOTIFY = "notify"
 CONF_KEEP = "keep"
@@ -56,6 +57,7 @@ DEFAULTS = {
     CONF_ADMIN_ONLY: False,
     CONF_ILLUSTRATION_THEME: "auto",
     CONF_CAMERA_NAMES: "on",
+    CONF_RECORDINGS: {},
     CONF_BADGE: True,
     CONF_NOTIFY: [],
     CONF_KEEP: 8,

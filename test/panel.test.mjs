@@ -231,3 +231,15 @@ test("the inventory is asked again when its revision changes, not at the first u
   el.hass = { ...hass, states: { ...states, [id]: { ...states[id], attributes: { ...states[id].attributes, revision: 99 } } } };
   assert.deepEqual(hass.sent.map((m) => m.type), ["second_home/inventory"]);
 });
+
+test("recordings: a card for the cameras that have a folder, set in the settings (juju35/ha-camera#151)", async () => {
+  assert.doesNotMatch(html(await open("overview")), /data-recs/);
+  const inv = { ...inventory, settings: { ...inventory.settings, recordings: { "camera.entrance": "/media/entrance" } } };
+  assert.match(html(await open("overview", makeHass({}, inv))), /data-recs/);
+  const el = await open("settings", makeHass({}, inv));
+  assert.match(html(el), /data-recordings="camera.entrance"[^>]*value="\/media\/entrance"/);
+  assert.match(html(el), /data-recordings="camera.terrace"[^>]*value=""/);
+  await el._onChange({ composedPath: () => [{ dataset: { recordings: "camera.terrace" }, value: " /media/terrace ", blur() {} }] });
+  const sent = el._hass.sent.findLast((m) => m.type === "second_home/update_settings");
+  assert.deepEqual(sent.recordings, { "camera.entrance": "/media/entrance", "camera.terrace": "/media/terrace" });
+});
