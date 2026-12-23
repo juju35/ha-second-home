@@ -56,6 +56,7 @@ Home Assistant integration that adds a panel for your **second home** to the sid
 
 - **The house, cut open**: a floor of Home Assistant gives a level, an area gives a room, and the room's name gives its furniture. Each room shows its temperature, its radiator, its shutters, an open window or a leak. When someone lives there, the shutters open, the lamps and the fire are lit, the water runs in the cellar. Six looks: chalet, seaside, country, modern, apartment and cabin; by night with a dark theme
 - **Security**: the alarm, the front door, the smoke and leak detectors, and the cameras; the one that sees something move comes first. Zoom in on the big picture with two fingers (or a trackpad pinch), or double-tap a point for 2.5×, up to 5×; one finger or the mouse then moves it, and the zoom level at the top right goes back to the whole picture, as does opening the camera
+- **Recordings** of the cameras, in a card under the security, folded until you open it: the day, its 24 hours with a block per recording (a tap plays that moment), and the recordings side by side; play / pause, position, speed, zoom, sound, a picture of the moment, download, fullscreen, **Live** (Home Assistant's dialog of the camera) and favourites kept with your Home Assistant user. Found by themselves with [Tapo Cameras](https://github.com/juju35/ha-tapo) and an SD card in the camera, else from the folder you give in the settings
 - **Next stay**: when, until when, and the preheating with the hour it starts
 - **Ready for arrival**: the internet, the leaks, the pipes, the fridge, the water main, the hot water and the warmth of the house
 
@@ -204,6 +205,7 @@ The panel's **Settings** tab, for administrators:
 | Alerts on these phones | none | The phones with the Home Assistant app |
 | Pictures | follows the theme | Always day, or always night |
 | Names on the cameras | shown | Shown, gone after 5 s until the cameras are touched again, or hidden; a motion stays shown |
+| Recordings folder | none | One per camera, but for the ones of Tapo Cameras: where its recordings are in Home Assistant's media (`/media/entrance`, or a `media-source://…` address). A folder per day (`2026-12-23`), files named after their start, and their end when they say it (`10-15-00_10-16-02.mp4`); a picture with the same start is the thumbnail |
 | Count in the sidebar | on | The number of things to see to, red with an alert |
 | Administrators only | off | Hides the panel from the other users |
 
@@ -243,6 +245,7 @@ The panel of the sidebar, at `/second-home`.
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-overview.png" alt="Overview tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-overview-dark.png" alt="Overview tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-stay.png" alt="Overview tab during a stay" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-stay-dark.png" alt="Overview tab during a stay, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-recordings.png" alt="The recordings of a camera on a timeline" width="300"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-recordings-dark.png" alt="The recordings of a camera on a timeline, dark" width="300"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-alerts.png" alt="Overview tab with alerts" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-alerts-dark.png" alt="Overview tab with alerts, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-arrival.png" alt="Arrival tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-arrival-dark.png" alt="Arrival tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-rooms.png" alt="Rooms tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-rooms-dark.png" alt="Rooms tab, dark" width="400"> |

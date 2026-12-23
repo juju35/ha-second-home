@@ -127,7 +127,7 @@ export const inventory = {
     { at: at(-9, 21, 40), kind: "internet_lost", minutes: 6 },
     { at: at(-7, 14, 20), kind: "visit", name: "Neighbour", minutes: 10 },
   ],
-  settings: { name: "Mountain chalet", style: "chalet", rooms: {}, admin_only: false, illustration_theme: "auto", camera_names: "on", badge: true, notify: ["mobile_app_phone"], keep: 8, target: 19.5, frost: 5, humidity: 75, water_delay: 30, hot_water_before: 5, auto_heat: true, auto_water: true, auto_hot_water: true, auto_alarm: true, auto_lights: true },
+  settings: { name: "Mountain chalet", style: "chalet", rooms: {}, admin_only: false, illustration_theme: "auto", camera_names: "on", recordings: {}, badge: true, notify: ["mobile_app_phone"], keep: 8, target: 19.5, frost: 5, humidity: 75, water_delay: 30, hot_water_before: 5, auto_heat: true, auto_water: true, auto_hot_water: true, auto_alarm: true, auto_lights: true },
   sensor: "sensor.second_home_attention",
   phones: ["mobile_app_phone", "mobile_app_tablet"],
 };
@@ -159,11 +159,26 @@ export const stayStates = build({
 });
 export const stayInventory = { ...inventory, mode: "occupied", since: at(-1, 18, 40), steps: [], stay: { ...stay, start: at(-1, 18, 30), end: at(5, 17) }, stays: [{ ...stay, start: at(-1, 18, 30), end: at(5, 17) }, inventory.stays[2]], events: [...inventory.events, { at: at(-1, 5), kind: "heating" }, { at: at(-1, 13, 30), kind: "hot_water" }, { at: at(-1, 17), kind: "water_on" }, { at: at(-1, 18, 40), kind: "arrived" }] };
 
+// ── The recordings of the entrance camera: a folder per day, a file and its picture per recording ──
+export const recordingsInventory = { ...inventory, settings: { ...inventory.settings, recordings: { "camera.entrance": "/media/entrance" } } };
+const FILMED = ["07-48-10_07-49-02", "08-15-30_08-16-05", "08-40-00_08-42-30", "09-05-12_09-05-52"];
+const media = (msg) => {
+  const root = "media-source://media_source/local/entrance";
+  if (msg.type === "media_source/resolve_media") {
+    const x = 34 + ((Number(msg.media_content_id.slice(-6, -4)) * 7) % 60);
+    return { url: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#dfe8f0"/><path d="M0 40L34 14L66 40L96 20L160 48V90H0Z" fill="#b9c8d6"/><path d="M0 58H160V90H0Z" fill="#f4f8fb"/><rect x="112" y="26" width="48" height="44" fill="#8a6242"/><rect x="124" y="38" width="16" height="32" fill="#5b3f2b"/><g fill="#44566b"><circle cx="${x}" cy="46" r="4"/><path d="M${x - 6} 76V58q0-7 6-7t6 7V76Z"/></g></svg>`)}` };
+  }
+  const file = (title, id, more) => ({ title, media_content_id: id, ...more });
+  if (msg.media_content_id === root) return { children: [0, 1, 2, 3].map((n) => new Date(NOW - n * 864e5).toISOString().slice(0, 10)).map((day) => file(day, `${root}/${day}`, { can_expand: true, media_class: "directory" })) };
+  return { children: FILMED.flatMap((f) => [["mp4", "video"], ["jpg", "image"]].map(([ext, kind]) => file(`${f}.${ext}`, `${msg.media_content_id}/${f}.${ext}`, { can_play: true, media_class: kind }))) };
+};
+
 // ── What the panel asks for ──
 const OUT = [2, 1, 3, 4, 2, 0, -2, -3, -1, 1, -1, -4, -8, -6, -2, -1, -3, -4, -3, -5, -6, -7, -6, -6];
 const LOW = [7.9, 7.7, 7.8, 7.9, 7.8, 7.9, 7.5, 7.3, 7.4, 7.6, 7.4, 7, 6.3, 6.8, 7.1, 7, 6.9, 6.8, 6.9, 6.7, 6.5, 6.3, 6.1, 6.1];
 const rows = (list, key) => list.map((v, n) => ({ start: new Date(at(n - list.length + 1)).getTime(), [key]: v }));
 export const mockWS = (msg, inv = inventory) => {
+  if (msg.type.startsWith("media_source/")) return media(msg);
   switch (msg.type) {
     case "second_home/inventory":
       return inv;

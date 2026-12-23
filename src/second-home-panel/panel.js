@@ -6,6 +6,7 @@ import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
 import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
+import { hmRecConf, hmRecSources, hmRecTapo } from "./recordings-source.js";
 
 const HM_TAB_ICONS = Object.fromEntries(HM_TABS.map((t) => [t, HM_PATHS[t === "settings" ? "cog" : t]]));
 const HM_DRAW = { overview: hmOverview, arrival: hmArrival, rooms: hmRoomsTab, events: hmEvents, visits: hmVisits, settings: hmSettings };
@@ -189,6 +190,46 @@ export class SecondHome extends HTMLElement {
     return t === "night" || (t !== "day" && !!this._hass.themes?.darkMode);
   }
   /** Everything the tabs read. */
+  // ── The recordings of the cameras (juju35/ha-camera#151) ──
+  /** Where they are: the folders of the settings, else the SD cards of Tapo Cameras. */
+  _recSources() {
+    const hass = this._hass;
+    const set = this._inv.settings.recordings || {};
+    const cams = this._inv.roles.cameras.map((id) => ({ key: id, name: hass.states[id]?.attributes?.friendly_name || id, recordings: hmRecConf(set[id]) || hmRecTapo(hass, id) }));
+    return hmRecSources(hass, cams, () => this._render());
+  }
+  /** Their card, under the security: a line, unfolded into the timeline (hm-recordings). It is kept from one drawing to
+      the next, so that a recording goes on playing; nothing is asked before it is unfolded. */
+  _recordings() {
+    const place = this.shadowRoot.querySelector("[data-recs]");
+    if (!place) return;
+    if (!this._recBox) {
+      this._recBox = document.createElement("div");
+      this._recBox.innerHTML = '<button class="rech"></button>';
+      this._recBox.firstElementChild.addEventListener("click", () => {
+        this._recOpen = !this._recOpen;
+        this._recordings();
+      });
+    }
+    if (this._recBox.parentNode !== place) place.replaceChildren(this._recBox);
+    const head = this._recBox.querySelector(".rech");
+    const html = `<b>${hmTe("rec_title")}</b><span class="chev${this._recOpen ? " open" : ""}">${hmIcon("right", 20)}</span>`;
+    if (this._recHead !== html) head.innerHTML = this._recHead = html;
+    head.setAttribute("aria-expanded", String(!!this._recOpen));
+    if (!this._recOpen) {
+      this._rec?.remove();
+      this._rec = null;
+      return;
+    }
+    if (!this._rec) {
+      this._rec = document.createElement("hm-recordings");
+      // Live: Home Assistant's own dialog of the camera, which plays it
+      this._rec.addEventListener("hm-recordings-live", (ev) => this._act({ action: "more", entity: ev.detail.key }));
+      this._recBox.appendChild(this._rec);
+    }
+    this._rec.setup({ sources: this._recSources(), lang: hmLang(this._hass), t: hmT });
+    this._rec.hass = this._hass;
+  }
   _context() {
     const { roles, levels, settings } = this._inv;
     const hass = this._hass;
@@ -214,6 +255,7 @@ export class SecondHome extends HTMLElement {
       days: this._days(),
       form: this._form,
       filter: this._filter,
+      recordings: this._tab === "overview" && this._recSources().length > 0,
       month: this._month,
       // Zoomed in on one, the cameras keep their places, whatever moves elsewhere
       camera: this._camera || ([...this._zooms.values()].some((v) => v.k > 1) && this._first) || "",
@@ -270,6 +312,7 @@ export class SecondHome extends HTMLElement {
     this._arm();
     this._zoomable();
     this._names();
+    this._recordings();
   }
   /** The big pictures of the cameras can be zoomed in on; the zoom of one that is not big any more is forgotten. */
   _zoomable() {
@@ -345,12 +388,13 @@ export class SecondHome extends HTMLElement {
   /** The type of a room and the name of the house: saved as soon as they are given. */
   async _onChange(ev) {
     const el = ev.composedPath()[0];
-    const { room, setting } = el.dataset || {};
-    if (!room && !setting) return;
+    const { room, setting, recordings } = el.dataset || {};
+    if (!room && !setting && !recordings) return;
     el.blur();
     if (setting && !el.value.trim()) return;
     try {
-      await this._save(room ? { rooms: this._room(room, { type: el.value }) } : { [setting]: el.value.trim() });
+      if (recordings) await this._save({ recordings: { ...this._inv.settings.recordings, [recordings]: el.value.trim() } });
+      else await this._save(room ? { rooms: this._room(room, { type: el.value }) } : { [setting]: el.value.trim() });
     } catch (_e) {
       this._toast = "failed";
       this._render(true);

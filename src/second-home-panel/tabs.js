@@ -216,7 +216,7 @@ export const hmOverview = (c, b) => {
     hmValid(c.hass.states[r.power]) ? hmFig(hmT("power_now"), hmVal(c.hass, c.hass.states[r.power], 1)) : "",
     c.inv.mode === "occupied" ? "" : hmUsedFig(c, r.water, "water_used"),
   ]);
-  return `${b("tasks", hmTasks(c))}<div class="split"><div class="col">${b("house", hmCutaway(c, hmShown(levels)))}${b("figs", figs)}${b("security", hmSecurity(c))}</div><div class="col">${b("gone", c.inv.mode === "occupied" ? hmLeave(c) : "")}${b("next", hmNext(c, levels, "next"))}${b("ready", c.inv.mode === "occupied" ? hmSupplies(c) : hmChecks(c, "ready_title", hmReady(c, levels)))}</div></div>`;
+  return `${b("tasks", hmTasks(c))}<div class="split"><div class="col">${b("house", hmCutaway(c, hmShown(levels)))}${b("figs", figs)}${b("security", hmSecurity(c))}${c.recordings ? '<div class="card recs" data-recs></div>' : ""}</div><div class="col">${b("gone", c.inv.mode === "occupied" ? hmLeave(c) : "")}${b("next", hmNext(c, levels, "next"))}${b("ready", c.inv.mode === "occupied" ? hmSupplies(c) : hmChecks(c, "ready_title", hmReady(c, levels)))}</div></div>`;
 };
 
 // ── Arrival ──
@@ -428,6 +428,11 @@ export const hmSettings = (c, b) => {
     row(hmTe("set_badge"), flag("badge")),
     row(hmTe("set_admin"), flag("admin_only")),
   ];
+  // The recordings of each camera: the folder they are in, unless they are found by themselves (Tapo Cameras)
+  const folders = r.cameras
+    .filter((id) => hass.entities?.[id]?.platform !== "tapo_cameras" || s.recordings?.[id])
+    .map((id) => `<label class="field">${hmTe("rec_folder")} · ${hmEsc(hmNameOf(c, id))}<input type="text" data-recordings="${hmEsc(id)}" maxlength="500" placeholder="/media/…" value="${hmEsc(s.recordings?.[id] || "")}"></label>`)
+    .join("");
   const name = `<label class="field">${hmTe("name")}<input type="text" data-setting="name" maxlength="60" value="${hmEsc(s.name)}"></label>`;
-  return `${b("look", hmCard(hmT("set_house"), "", `${name}<h3 class="sub">${hmTe("set_look")}</h3>${looks}`))}<div class="split even"><div class="col">${b("srooms", hmCard(hmT("set_rooms"), "", `<p class="muted">${hmTe("set_rooms_text")}</p>${rooms || hmEmpty("no_rooms")}<div class="acts">${hmBtn(hmT("set_entities"), "cog", { action: "options" })}</div>`))}</div><div class="col">${b("saway", hmCard(hmT("while_away"), "", `<p class="muted">${hmTe("set_auto_text")}</p>${hmRows(away)}`))}${b("sbefore", hmCard(hmT("before_arrive"), "", hmRows(before)))}${b("spanel", hmCard(hmT("set_panel"), "", hmRows(panel)))}</div></div>`;
+  return `${b("look", hmCard(hmT("set_house"), "", `${name}<h3 class="sub">${hmTe("set_look")}</h3>${looks}`))}<div class="split even"><div class="col">${b("srooms", hmCard(hmT("set_rooms"), "", `<p class="muted">${hmTe("set_rooms_text")}</p>${rooms || hmEmpty("no_rooms")}<div class="acts">${hmBtn(hmT("set_entities"), "cog", { action: "options" })}</div>`))}</div><div class="col">${b("saway", hmCard(hmT("while_away"), "", `<p class="muted">${hmTe("set_auto_text")}</p>${hmRows(away)}`))}${b("sbefore", hmCard(hmT("before_arrive"), "", hmRows(before)))}${b("spanel", hmCard(hmT("set_panel"), "", `${hmRows(panel)}${folders ? `<div class="folders">${folders}</div>` : ""}`))}</div></div>`;
 };

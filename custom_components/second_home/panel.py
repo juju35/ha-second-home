@@ -36,6 +36,7 @@ from .const import (
     CONF_KEEP,
     CONF_NAME,
     CONF_NOTIFY,
+    CONF_RECORDINGS,
     CONF_ROOMS,
     CONF_STYLE,
     CONF_TARGET,
@@ -181,6 +182,11 @@ def _between(low: float, high: float) -> vol.All:
         vol.Optional(CONF_BADGE): bool,
         vol.Optional(CONF_ILLUSTRATION_THEME): vol.In(THEMES),
         vol.Optional(CONF_CAMERA_NAMES): vol.In(CAMERA_NAMES),
+        # Camera → the folder of its recordings in the media browser; an empty one is dropped
+        vol.Optional(CONF_RECORDINGS): vol.All(
+            {vol.All(str, vol.Match(r"^camera\.\w+$")): vol.All(str, vol.Length(max=500))},
+            lambda folders: {camera: folder for camera, folder in folders.items() if folder},
+        ),
         vol.Optional(CONF_NOTIFY): [vol.All(str, vol.Match(r"^mobile_app_\w+$"))],
         vol.Optional(CONF_KEEP): _between(5, 16),
         vol.Optional(CONF_TARGET): _between(15, 25),

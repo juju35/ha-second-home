@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Recordings of the cameras on a timeline**, in a card under the security: the 24 hours of the day with a block per recording, a tap playing that moment, and the recordings side by side; previous and next day, play / pause, position, speed, zoom, sound, picture, download, fullscreen, back to live, and favourites kept with the Home Assistant user (juju35/ha-camera#151).
+- A **Recordings folder** per camera in the Settings tab; the SD cards of Tapo Cameras (ha-tapo) are found by themselves (juju35/ha-camera#151).
+
 ## 1.2.0 - 2026-12-23
 
 ### Features
