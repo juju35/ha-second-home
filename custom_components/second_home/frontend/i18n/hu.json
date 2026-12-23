@@ -67,6 +67,7 @@
   "no_answer": "Nincs válasz",
   "motion": "Mozgás",
   "no_picture": "Nincs kép",
+  "zoom_reset": "Vissza a teljes képhez",
   "next_stay": "Következő tartózkodás",
   "no_stay": "Nincs tervezett tartózkodás. Adj hozzá egyet, vagy válassz naptárat a beállításokban: a ház felkészül rá.",
   "until": "eddig: {day}",

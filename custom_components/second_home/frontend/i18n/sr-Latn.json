@@ -67,6 +67,7 @@
   "no_answer": "Nema odgovora",
   "motion": "Pokret",
   "no_picture": "Nema slike",
+  "zoom_reset": "Nazad na celu sliku",
   "next_stay": "Sledeći boravak",
   "no_stay": "Nema planiranog boravka. Dodaj ga ili izaberi kalendar u opcijama: kuća se priprema za njega.",
   "until": "do {day}",

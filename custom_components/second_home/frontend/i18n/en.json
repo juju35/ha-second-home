@@ -67,6 +67,7 @@
   "no_answer": "No answer",
   "motion": "Motion",
   "no_picture": "No picture",
+  "zoom_reset": "Back to the whole image",
   "next_stay": "Next stay",
   "no_stay": "No stay planned. Add one, or pick a calendar in the options: the house gets ready for it.",
   "until": "until {day}",

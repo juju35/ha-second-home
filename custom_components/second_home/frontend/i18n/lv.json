@@ -67,6 +67,7 @@
   "no_answer": "Nav atbildes",
   "motion": "Kustība",
   "no_picture": "Nav attēla",
+  "zoom_reset": "Atpakaļ uz visu attēlu",
   "next_stay": "Nākamā uzturēšanās",
   "no_stay": "Nav plānota uzturēšanās. Pievienojiet to vai opcijās izvēlieties kalendāru: māja tai sagatavosies.",
   "until": "līdz {day}",

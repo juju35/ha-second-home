@@ -67,6 +67,7 @@
   "no_answer": "Geen antwoord",
   "motion": "Beweging",
   "no_picture": "Geen beeld",
+  "zoom_reset": "Terug naar het volledige beeld",
   "next_stay": "Volgend verblijf",
   "no_stay": "Geen verblijf gepland. Voeg er een toe of kies een agenda in de opties: het huis maakt zich ervoor klaar.",
   "until": "tot {day}",

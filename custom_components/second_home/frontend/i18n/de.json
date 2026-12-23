@@ -67,6 +67,7 @@
   "no_answer": "Keine Antwort",
   "motion": "Bewegung",
   "no_picture": "Kein Bild",
+  "zoom_reset": "Zurück zum ganzen Bild",
   "next_stay": "Nächster Aufenthalt",
   "no_stay": "Kein Aufenthalt geplant. Füge einen hinzu oder wähle in den Optionen einen Kalender: Das Haus bereitet sich darauf vor.",
   "until": "bis {day}",

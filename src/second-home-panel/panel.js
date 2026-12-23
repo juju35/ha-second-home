@@ -25,6 +25,7 @@ export class SecondHome extends HTMLElement {
     this._filter = "all";
     this._month = 0;
     this._camera = "";
+    this._zooms = new Map(); // camera -> its zoom, kept while its picture is drawn again
     this._armed = "";
     this._toast = "";
     this._blocks = new Map(); // block -> what it holds, so that only what changed is drawn again
@@ -93,6 +94,7 @@ export class SecondHome extends HTMLElement {
     clearTimeout(this._armTimer);
     this._fold?.detach();
     this._fold = null;
+    this._zooms.clear();
   }
 
   async _start() {
@@ -191,7 +193,8 @@ export class SecondHome extends HTMLElement {
       form: this._form,
       filter: this._filter,
       month: this._month,
-      camera: this._camera,
+      // The one zoomed in on stays big, whatever moves elsewhere
+      camera: this._camera || [...this._zooms].find(([, v]) => v.k > 1)?.[0] || "",
       now,
     };
   }
@@ -243,6 +246,22 @@ export class SecondHome extends HTMLElement {
     else for (const [id, html] of blocks) if (this._blocks.get(id) !== html) this._fill(id, html);
     this._blocks = blocks;
     this._arm();
+    this._zoomable();
+  }
+  /** The big pictures of the cameras can be zoomed in on; the zoom of one that is not big any more is forgotten. */
+  _zoomable() {
+    const big = [...(this.shadowRoot.querySelectorAll?.('.cam[data-action="more"]') || [])].filter((el) => el.querySelector("img"));
+    for (const id of this._zooms.keys()) if (!big.some((el) => el.dataset.entity === id)) this._zooms.delete(id);
+    for (const el of big) {
+      if (el.zoom) continue;
+      const { entity } = el.dataset;
+      if (!this._zooms.has(entity)) this._zooms.set(entity, { k: 1, cx: 0.5, cy: 0.5 });
+      el.zoom = new HmCameraZoom(el, this._zooms.get(entity), {
+        tap: () => this._act({ action: "more", entity }, el),
+        label: hmT("zoom_reset"),
+        number: (k) => k.toLocaleString(hmLang(this._hass), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+      });
+    }
   }
   _fill(id, html) {
     const el = this.shadowRoot.querySelector(`[data-b="${id}"]`);

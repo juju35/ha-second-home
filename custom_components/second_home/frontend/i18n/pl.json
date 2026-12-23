@@ -67,6 +67,7 @@
   "no_answer": "Brak odpowiedzi",
   "motion": "Ruch",
   "no_picture": "Brak obrazu",
+  "zoom_reset": "Wróć do całego obrazu",
   "next_stay": "Następny pobyt",
   "no_stay": "Brak zaplanowanego pobytu. Dodaj go lub wybierz kalendarz w opcjach: dom się na niego przygotuje.",
   "until": "do {day}",

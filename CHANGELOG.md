@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 - 2026-12-23
+
+### Features
+- Cameras: zoom in on the big picture, as on ha-camera. Pinch with two fingers or on a trackpad, or double-tap a point for 2.5×, up to 5×. One finger or the mouse moves the picture (past its top or bottom, the finger scrolls the page), and the zoom level at the top right goes back to the whole picture. The camera zoomed in on stays the big one (juju35/ha-camera#145).
+- A single tap still opens the camera's dialog, after a short wait (0.28 s) for a second tap.
+
 ## 1.0.0 - 2026-12-22
 
 ### Features

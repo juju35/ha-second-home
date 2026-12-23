@@ -67,6 +67,7 @@
   "no_answer": "Intet svar",
   "motion": "Bevægelse",
   "no_picture": "Intet billede",
+  "zoom_reset": "Tilbage til hele billedet",
   "next_stay": "Næste ophold",
   "no_stay": "Intet ophold planlagt. Tilføj et, eller vælg en kalender i indstillingerne: huset gør sig klar til det.",
   "until": "til {day}",

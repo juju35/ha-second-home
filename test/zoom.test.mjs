@@ -1,0 +1,81 @@
+// The zoom of the big camera in Chromium (skipped without Chromium), juju35/ha-camera#145.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { after, test } from "node:test";
+import { inventory, mockWS, states } from "../scripts/mock-states.mjs";
+
+const { chromium } = await import("playwright").catch(() => ({}));
+const browser = await chromium?.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}).catch(() => null);
+after(() => browser?.close());
+
+test("camera zoom: double tap, drag, tap, kept when the cameras are drawn again", { skip: !browser && "no Chromium" }, async () => {
+  const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+  const js = readFileSync(new URL("../custom_components/second_home/frontend/second-home-panel.js", import.meta.url), "utf8");
+  await page.route("http://panel.test/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/panel.js") return route.fulfill({ contentType: "text/javascript", body: js });
+    return path === "/" ? route.fulfill({ contentType: "text/html", body: "<!doctype html><body></body>" }) : route.fulfill({ status: 404, body: "" });
+  });
+  await page.goto("http://panel.test/");
+  await page.addScriptTag({ url: "/panel.js", type: "module" });
+  await page.exposeFunction("mockWS", (msg) => mockWS(msg, inventory));
+  await page.evaluate(async (states) => {
+    await customElements.whenDefined("second-home-panel");
+    const el = document.createElement("second-home-panel");
+    window.set = (extra = {}) => {
+      el.hass = { states: { ...states, ...extra }, language: "en", locale: { language: "en", time_format: "24" }, user: { is_admin: true }, themes: {}, callWS: (m) => window.mockWS(m), callService: async () => {} };
+    };
+    el.panel = { url_path: "second-home", config: {} };
+    el.route = { path: "/overview" };
+    window.set();
+    window.opened = [];
+    el.addEventListener("hass-more-info", (ev) => window.opened.push(ev.detail.entityId));
+    document.body.append(el);
+    window.$ = (s) => el.shadowRoot.querySelector(s);
+  }, states);
+  await page.waitForTimeout(600);
+  const zoom = () =>
+    page.evaluate(() => {
+      const cam = $('.cam[data-entity="camera.entrance"]');
+      const img = cam.querySelector("img");
+      const [p, v] = [img, cam].map((n) => n.getBoundingClientRect());
+      return {
+        k: Math.round(new DOMMatrix(getComputedStyle(img).transform).a * 100) / 100,
+        covered: p.left <= v.left + 0.5 && p.right >= v.right - 0.5 && p.top <= v.top + 0.5 && p.bottom >= v.bottom - 0.5,
+        badge: $(".unzoom")?.textContent || "",
+        opened: window.opened.length,
+      };
+    });
+  const box = () => page.locator('.cam[data-entity="camera.entrance"]').boundingBox();
+  await page.locator('.cam[data-entity="camera.entrance"]').scrollIntoViewIfNeeded();
+  const r = await box();
+  const [cx, cy] = [r.x + r.width / 2, r.y + r.height / 2];
+  await page.mouse.dblclick(cx, cy);
+  await page.waitForTimeout(350);
+  assert.deepEqual(await zoom(), { k: 2.5, covered: true, badge: "2.5×", opened: 0 });
+  // The badge stands on the picture's top right corner
+  const b = await page.locator(".unzoom").boundingBox();
+  assert.ok(Math.abs(r.x + r.width - 8 - (b.x + b.width)) < 1 && Math.abs(b.y - r.y - 8) < 1, JSON.stringify({ r, b }));
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 900, cy, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(350);
+  assert.deepEqual(await zoom(), { k: 2.5, covered: true, badge: "2.5×", opened: 0 });
+  // Something moves: the cameras are drawn again, the zoom stays
+  const old = await page.evaluateHandle(() => $('.cam[data-entity="camera.entrance"]'));
+  await page.evaluate((s) => window.set({ "binary_sensor.entrance_motion": { ...s, state: s.state === "on" ? "off" : "on", last_updated: "2030-01-01T00:00:00Z" } }), states["binary_sensor.entrance_motion"]);
+  await page.waitForTimeout(50);
+  assert.equal(await old.evaluate((n) => n.isConnected), false, "drawn again");
+  assert.deepEqual(await zoom(), { k: 2.5, covered: true, badge: "2.5×", opened: 0 });
+  await page.locator(".unzoom").click();
+  assert.deepEqual(await zoom(), { k: 1, covered: true, badge: "", opened: 0 });
+  // One tap: the camera's dialog, once no second one came; at once from the keyboard
+  await page.mouse.click(cx, cy);
+  assert.equal((await zoom()).opened, 0);
+  await page.waitForTimeout(350);
+  assert.equal((await zoom()).opened, 1);
+  await page.evaluate(() => $('.cam[data-entity="camera.entrance"]').click());
+  assert.equal((await zoom()).opened, 2);
+  await page.close();
+});

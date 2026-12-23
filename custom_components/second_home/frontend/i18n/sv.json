@@ -67,6 +67,7 @@
   "no_answer": "Inget svar",
   "motion": "Rörelse",
   "no_picture": "Ingen bild",
+  "zoom_reset": "Tillbaka till hela bilden",
   "next_stay": "Nästa vistelse",
   "no_stay": "Ingen vistelse planerad. Lägg till en eller välj en kalender i alternativen: huset gör sig redo för den.",
   "until": "till {day}",

@@ -67,6 +67,7 @@
   "no_answer": "Sem resposta",
   "motion": "Movimento",
   "no_picture": "Sem imagem",
+  "zoom_reset": "Voltar à imagem completa",
   "next_stay": "Próxima estadia",
   "no_stay": "Nenhuma estadia prevista. Adicione uma ou escolha um calendário nas opções: a casa prepara-se para ela.",
   "until": "até {day}",
