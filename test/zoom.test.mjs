@@ -80,6 +80,13 @@ test("camera zoom: double tap, drag, tap, kept when the cameras are drawn again"
   assert.deepEqual(await zoom(), { k: 2.5, covered: true, badge: "2.5×", opened: 0 });
   await page.locator(".unzoom").click();
   assert.deepEqual(await zoom(), { k: 1, covered: true, badge: "", opened: 0 });
+  // Drawn again between the two taps: still a double tap
+  await page.mouse.click(cx, cy);
+  await page.evaluate((s) => window.set({ "binary_sensor.entrance_motion": { ...s, last_updated: "2030-01-02T00:00:00Z" } }), states["binary_sensor.entrance_motion"]);
+  await page.mouse.click(cx, cy);
+  await page.waitForTimeout(350);
+  assert.deepEqual(await zoom(), { k: 2.5, covered: true, badge: "2.5×", opened: 0 });
+  await page.locator(".unzoom").click();
   // One tap: the camera's dialog, once no second one came; at once from the keyboard
   await page.mouse.click(cx, cy);
   assert.equal((await zoom()).opened, 0);

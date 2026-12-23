@@ -94,6 +94,7 @@ export class SecondHome extends HTMLElement {
     clearTimeout(this._armTimer);
     this._fold?.detach();
     this._fold = null;
+    for (const view of this._zooms.values()) clearTimeout(view.wait);
     this._zooms.clear();
   }
 

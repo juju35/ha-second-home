@@ -17,7 +17,8 @@ function hmScroller(el) {
 }
 
 class HmCameraZoom {
-  // `view` ({ k, cx, cy }) is the panel's: it outlives the elements, drawn again when something moves. `tap()`: a single
+  // `view` ({ k, cx, cy, wait }) is the panel's: it outlives the elements, drawn again when something moves, and holds
+  // the tap that waits for a second one (which may land on the picture drawn again). `tap()`: a single
   // tap; `label`: what the zoom level's button does; `number(k)`: the level, written
   constructor(tile, view, { tap, label, number }) {
     this._tile = tile;
@@ -58,18 +59,18 @@ class HmCameraZoom {
     if (!ev.detail) return;
     ev.stopPropagation();
     if (this.moved) return;
-    if (this._wait) {
+    if (this.view.wait) {
       this._gesture();
       this.toggle(ev.clientX, ev.clientY);
     } else
-      this._wait = setTimeout(() => {
-        this._wait = null;
+      this.view.wait = setTimeout(() => {
+        this.view.wait = null;
         this._tap();
       }, HM_DOUBLE_TAP_MS);
   }
   _gesture() {
-    clearTimeout(this._wait);
-    this._wait = null;
+    clearTimeout(this.view.wait);
+    this.view.wait = null;
   }
   // The zoom level, over the image: a button beside the camera's own, not inside it
   _changed(k) {
