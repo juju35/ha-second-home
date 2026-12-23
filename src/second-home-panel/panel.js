@@ -25,6 +25,7 @@ export class SecondHome extends HTMLElement {
     this._filter = "all";
     this._month = 0;
     this._camera = "";
+    this._first = ""; // the camera shown first
     this._zooms = new Map(); // camera -> its zoom, kept while its picture is drawn again
     this._armed = "";
     this._toast = "";
@@ -194,8 +195,8 @@ export class SecondHome extends HTMLElement {
       form: this._form,
       filter: this._filter,
       month: this._month,
-      // The one zoomed in on stays big, whatever moves elsewhere
-      camera: this._camera || [...this._zooms].find(([, v]) => v.k > 1)?.[0] || "",
+      // Zoomed in on one, the cameras keep their places, whatever moves elsewhere
+      camera: this._camera || ([...this._zooms.values()].some((v) => v.k > 1) && this._first) || "",
       now,
     };
   }
@@ -251,7 +252,9 @@ export class SecondHome extends HTMLElement {
   }
   /** The big pictures of the cameras can be zoomed in on; the zoom of one that is not big any more is forgotten. */
   _zoomable() {
-    const big = [...(this.shadowRoot.querySelectorAll?.('.cam[data-action="more"]') || [])].filter((el) => el.querySelector("img"));
+    const cams = [...(this.shadowRoot.querySelectorAll?.('.cam[data-action="more"]') || [])];
+    this._first = cams[0]?.dataset.entity || "";
+    const big = cams.filter((el) => el.querySelector("img"));
     for (const id of this._zooms.keys()) if (!big.some((el) => el.dataset.entity === id)) this._zooms.delete(id);
     for (const el of big) {
       if (el.zoom) continue;

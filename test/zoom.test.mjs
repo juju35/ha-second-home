@@ -106,5 +106,13 @@ test("camera zoom: double tap, drag, tap, kept when the cameras are drawn again"
     await page.waitForTimeout(350);
     assert.deepEqual(await zoom(), { k: 1, covered: true, badge: "", opened: n });
   }
+  // The second of two cameras zoomed in on: drawn again, each keeps its place
+  const order = () => page.evaluate(() => [...document.querySelector("second-home-panel").shadowRoot.querySelectorAll(".cam")].map((n) => n.dataset.entity));
+  const places = await order();
+  const t = await page.locator('.cam[data-entity="camera.terrace"]').boundingBox();
+  await page.mouse.dblclick(t.x + t.width / 2, t.y + t.height / 2);
+  await page.waitForTimeout(350);
+  await page.evaluate((s) => window.set({ "binary_sensor.entrance_motion": { ...s, state: "off", last_updated: "2030-01-03T00:00:00Z" } }), states["binary_sensor.entrance_motion"]);
+  assert.deepEqual(await order(), places);
   await page.close();
 });
