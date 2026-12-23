@@ -114,5 +114,23 @@ test("camera zoom: double tap, drag, tap, kept when the cameras are drawn again"
   await page.waitForTimeout(350);
   await page.evaluate((s) => window.set({ "binary_sensor.entrance_motion": { ...s, state: "off", last_updated: "2030-01-03T00:00:00Z" } }), states["binary_sensor.entrance_motion"]);
   assert.deepEqual(await order(), places);
+  // Their names (#149): gone a while after the last touch on the cameras, back with the next one, or left out
+  const names = () => page.evaluate(() => { const b = getComputedStyle($(".cam b")); return b.display === "none" ? "none" : b.opacity; });
+  await page.evaluate(() => {
+    const el = document.querySelector("second-home-panel");
+    window.names = (camera_names) => { el._inv = { ...el._inv, settings: { ...el._inv.settings, camera_names } }; el._render(true); };
+    window.names("auto");
+  });
+  await page.mouse.move(2, 2);
+  await page.waitForTimeout(5500);
+  assert.equal(await names(), "0");
+  await page.mouse.move(t.x + 20, t.y + 20);
+  await page.waitForTimeout(400);
+  assert.equal(await names(), "1");
+  await page.evaluate(() => window.names("off"));
+  assert.equal(await names(), "none");
+  await page.evaluate(() => window.names("on"));
+  await page.waitForTimeout(400);
+  assert.equal(await names(), "1");
   await page.close();
 });

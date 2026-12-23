@@ -127,7 +127,7 @@ export const inventory = {
     { at: at(-9, 21, 40), kind: "internet_lost", minutes: 6 },
     { at: at(-7, 14, 20), kind: "visit", name: "Neighbour", minutes: 10 },
   ],
-  settings: { name: "Mountain chalet", style: "chalet", rooms: {}, admin_only: false, illustration_theme: "auto", badge: true, notify: ["mobile_app_phone"], keep: 8, target: 19.5, frost: 5, humidity: 75, water_delay: 30, hot_water_before: 5, auto_heat: true, auto_water: true, auto_hot_water: true, auto_alarm: true, auto_lights: true },
+  settings: { name: "Mountain chalet", style: "chalet", rooms: {}, admin_only: false, illustration_theme: "auto", camera_names: "on", badge: true, notify: ["mobile_app_phone"], keep: 8, target: 19.5, frost: 5, humidity: 75, water_delay: 30, hot_water_before: 5, auto_heat: true, auto_water: true, auto_hot_water: true, auto_alarm: true, auto_lights: true },
   sensor: "sensor.second_home_attention",
   phones: ["mobile_app_phone", "mobile_app_tablet"],
 };

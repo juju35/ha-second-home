@@ -25,8 +25,10 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     AUTOS,
+    CAMERA_NAMES,
     CONF_ADMIN_ONLY,
     CONF_BADGE,
+    CONF_CAMERA_NAMES,
     CONF_FROST,
     CONF_HOT_WATER_BEFORE,
     CONF_HUMIDITY,
@@ -178,6 +180,7 @@ def _between(low: float, high: float) -> vol.All:
         vol.Optional(CONF_ADMIN_ONLY): bool,
         vol.Optional(CONF_BADGE): bool,
         vol.Optional(CONF_ILLUSTRATION_THEME): vol.In(THEMES),
+        vol.Optional(CONF_CAMERA_NAMES): vol.In(CAMERA_NAMES),
         vol.Optional(CONF_NOTIFY): [vol.All(str, vol.Match(r"^mobile_app_\w+$"))],
         vol.Optional(CONF_KEEP): _between(5, 16),
         vol.Optional(CONF_TARGET): _between(15, 25),

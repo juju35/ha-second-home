@@ -12,6 +12,7 @@ const HM_DRAW = { overview: hmOverview, arrival: hmArrival, rooms: hmRoomsTab, e
 const HM_MINUTE = 60000;
 const HM_FETCH_MS = 15 * HM_MINUTE;
 const HM_CAMERA_MS = 10000;
+const HM_NAMES_MS = 5000; // the names over the cameras, once nobody touches them
 
 export class SecondHome extends HTMLElement {
   constructor() {
@@ -39,6 +40,7 @@ export class SecondHome extends HTMLElement {
     };
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
+    for (const type of ["pointerdown", "pointermove", "keydown", "focusin"]) this.shadowRoot.addEventListener(type, (ev) => this._names(ev));
   }
 
   set hass(hass) {
@@ -90,6 +92,8 @@ export class SecondHome extends HTMLElement {
     if (this._inv) this._render(true);
   }
   disconnectedCallback() {
+    clearTimeout(this._namesTimer);
+    this._namesTimer = null;
     document.removeEventListener("visibilitychange", this._seen);
     for (const timer of [this._timer, this._minute, this._cameras]) clearInterval(timer);
     clearTimeout(this._armTimer);
@@ -153,6 +157,22 @@ export class SecondHome extends HTMLElement {
     this._stats = { ...(lows && used ? {} : this._stats), ...lows, ...used };
     this._forecast = forecast?.response?.[roles.weather]?.forecast || this._forecast;
     this._render();
+  }
+  /** The names over the cameras (juju35/ha-camera#149): `auto`, they fade out until the cameras are touched again. `ev`:
+   *  what the user did; none: the panel was drawn. */
+  _names(ev) {
+    const mode = this._inv?.settings.camera_names;
+    this.toggleAttribute?.("no-names", mode === "off");
+    if (mode !== "auto") {
+      clearTimeout(this._namesTimer);
+      this._namesTimer = null;
+      this.removeAttribute?.("names-out");
+      return;
+    }
+    if (ev ? !ev.composedPath().some((n) => n.classList?.contains?.("cams")) : this._namesTimer) return;
+    this.removeAttribute?.("names-out");
+    clearTimeout(this._namesTimer);
+    this._namesTimer = setTimeout(() => this.setAttribute?.("names-out", ""), HM_NAMES_MS);
   }
   /** The pictures of the cameras, taken again while they are looked at. */
   _look() {
@@ -249,6 +269,7 @@ export class SecondHome extends HTMLElement {
     this._blocks = blocks;
     this._arm();
     this._zoomable();
+    this._names();
   }
   /** The big pictures of the cameras can be zoomed in on; the zoom of one that is not big any more is forgotten. */
   _zoomable() {
@@ -438,6 +459,8 @@ export class SecondHome extends HTMLElement {
         return this._save({ notify: flip(s.notify, d.value) });
       case "theme":
         return this._save({ illustration_theme: d.value });
+      case "names":
+        return this._save({ camera_names: d.value });
       case "flag":
         return this._save({ [d.key]: !s[d.key] });
       case "step":

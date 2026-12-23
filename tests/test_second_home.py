@@ -433,6 +433,9 @@ async def test_commands(hass: HomeAssistant, house, hass_ws_client, hass_read_on
     panel = hass.data[frontend.DATA_PANELS][PANEL_PATH]
     assert (panel.sidebar_title, panel.require_admin) == ("Hut", True)
     assert not (await ask(type="second_home/update_settings", style="igloo"))["success"]
+    assert not (await ask(type="second_home/update_settings", camera_names="maybe"))["success"]
+    answer = await ask(type="second_home/update_settings", camera_names="auto")
+    assert answer["result"]["settings"]["camera_names"] == "auto"
     reader = await hass_ws_client(hass, hass_read_only_access_token)
     assert not (await ask(reader, type="second_home/update_settings", keep=10))["success"]
 

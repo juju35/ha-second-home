@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-23
+
+### Features
+- Settings, **Names on the cameras**: shown (default), gone after 5 s, or hidden. Gone, they come back as soon as the cameras are touched, by a finger, the mouse or the keyboard. A motion stays shown whatever the choice (juju35/ha-camera#149).
+
 ## 1.1.0 - 2026-12-23
 
 ### Features
