@@ -390,6 +390,8 @@ export class SecondHome extends HTMLElement {
         return;
       }
       case "more":
+        // The camera opened in its dialog: the whole picture behind it (the element may have been drawn again since)
+        for (const cam of this.shadowRoot.querySelectorAll?.(".cam[zoomed]") || []) if (cam.dataset.entity === d.entity) cam.zoom?.reset();
         this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: d.entity }, bubbles: true, composed: true }));
         return;
       case "camera":

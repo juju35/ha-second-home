@@ -55,7 +55,7 @@ Home Assistant integration that adds a panel for your **second home** to the sid
 ### Overview
 
 - **The house, cut open**: a floor of Home Assistant gives a level, an area gives a room, and the room's name gives its furniture. Each room shows its temperature, its radiator, its shutters, an open window or a leak. When someone lives there, the shutters open, the lamps and the fire are lit, the water runs in the cellar. Six looks: chalet, seaside, country, modern, apartment and cabin; by night with a dark theme
-- **Security**: the alarm, the front door, the smoke and leak detectors, and the cameras; the one that sees something move comes first. Zoom in on the big picture with two fingers (or a trackpad pinch), or double-tap a point for 2.5×, up to 5×; one finger or the mouse then moves it, and the zoom level at the top right goes back to the whole picture
+- **Security**: the alarm, the front door, the smoke and leak detectors, and the cameras; the one that sees something move comes first. Zoom in on the big picture with two fingers (or a trackpad pinch), or double-tap a point for 2.5×, up to 5×; one finger or the mouse then moves it, and the zoom level at the top right goes back to the whole picture, as does opening the camera
 - **Next stay**: when, until when, and the preheating with the hour it starts
 - **Ready for arrival**: the internet, the leaks, the pipes, the fridge, the water main, the hot water and the warmth of the house
 

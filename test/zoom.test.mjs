@@ -94,5 +94,17 @@ test("camera zoom: double tap, drag, tap, kept when the cameras are drawn again"
   assert.equal((await zoom()).opened, 1);
   await page.evaluate(() => $('.cam[data-entity="camera.entrance"]').click());
   assert.equal((await zoom()).opened, 2);
+  // Opened while zoomed in, by a tap then from the keyboard: the whole picture behind the dialog
+  for (const [n, open] of [
+    [3, () => page.mouse.click(cx, cy)],
+    [4, () => page.evaluate(() => $('.cam[data-entity="camera.entrance"]').click())],
+  ]) {
+    await page.mouse.dblclick(cx, cy);
+    await page.waitForTimeout(350);
+    assert.equal((await zoom()).k, 2.5);
+    await open();
+    await page.waitForTimeout(350);
+    assert.deepEqual(await zoom(), { k: 1, covered: true, badge: "", opened: n });
+  }
   await page.close();
 });
