@@ -203,6 +203,7 @@ The panel's **Settings** tab, for administrators:
 | The five switches | off | What the integration [does by itself](#what-it-can-do-by-itself) |
 | Alerts on these phones | none | The phones with the Home Assistant app |
 | Pictures | follows the theme | Always day, or always night |
+| Names on the cameras | shown | Shown, gone after 5 s until the cameras are touched again, or hidden; a motion stays shown |
 | Count in the sidebar | on | The number of things to see to, red with an alert |
 | Administrators only | off | Hides the panel from the other users |
 

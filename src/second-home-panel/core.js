@@ -9,7 +9,7 @@
  * English is built in; the other languages are loaded on demand from /second_home/i18n/<lang>.json.
  */
 
-export const SECOND_HOME_VERSION = "1.1.0";
+export const SECOND_HOME_VERSION = "1.2.0";
 export const HM_TABS = ["overview", "arrival", "rooms", "events", "visits", "settings"];
 export const HM_ACCENT = "#2f62b5";
 
@@ -260,6 +260,10 @@ export const HM_EN = {
   theme_auto: "Like the theme",
   theme_day: "Day",
   theme_night: "Night",
+  set_names: "Names on the cameras",
+  names_on: "Shown",
+  names_auto: "Gone after 5 s",
+  names_off: "Hidden",
   set_admin: "Administrators only",
   set_entities: "Areas and entities",
   set_admin_only: "Only an administrator can change the settings.",

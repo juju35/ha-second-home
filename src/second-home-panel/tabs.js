@@ -424,6 +424,7 @@ export const hmSettings = (c, b) => {
   const panel = [
     row(hmTe("set_notify"), "", phones.length ? `<span class="acts">${phones.join("")}</span>` : hmTe("set_no_phone")),
     row(hmTe("set_picture"), `<span class="acts">${["auto", "day", "night"].map((t) => hmBtn(hmT(`theme_${t}`), "", { action: "theme", value: t }, { on: s.illustration_theme === t })).join("")}</span>`),
+    r.cameras.length ? row(hmTe("set_names"), `<span class="acts">${["on", "auto", "off"].map((v) => hmBtn(hmT(`names_${v}`), "", { action: "names", value: v }, { on: (s.camera_names || "on") === v })).join("")}</span>`) : "",
     row(hmTe("set_badge"), flag("badge")),
     row(hmTe("set_admin"), flag("admin_only")),
   ];

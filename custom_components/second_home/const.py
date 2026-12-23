@@ -1,7 +1,7 @@
 """Constants for the Second Home integration."""
 
 DOMAIN = "second_home"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /second_home, so the frontend's panel
 # route never shadows the files)
@@ -30,6 +30,7 @@ CONF_STYLE = "style"
 CONF_ROOMS = "rooms"
 CONF_ADMIN_ONLY = "admin_only"
 CONF_ILLUSTRATION_THEME = "illustration_theme"
+CONF_CAMERA_NAMES = "camera_names"
 CONF_BADGE = "badge"
 CONF_NOTIFY = "notify"
 CONF_KEEP = "keep"
@@ -46,12 +47,15 @@ CONF_AUTO_ALARM = "auto_alarm"
 CONF_AUTO_LIGHTS = "auto_lights"
 AUTOS = (CONF_AUTO_HEAT, CONF_AUTO_WATER, CONF_AUTO_HOT_WATER, CONF_AUTO_ALARM, CONF_AUTO_LIGHTS)
 THEMES = ("auto", "day", "night")
+# The names on the pictures of the cameras: shown, gone after a few seconds, or left out
+CAMERA_NAMES = ("on", "auto", "off")
 DEFAULTS = {
     CONF_NAME: "Second home",
     CONF_STYLE: "chalet",
     CONF_ROOMS: {},
     CONF_ADMIN_ONLY: False,
     CONF_ILLUSTRATION_THEME: "auto",
+    CONF_CAMERA_NAMES: "on",
     CONF_BADGE: True,
     CONF_NOTIFY: [],
     CONF_KEEP: 8,
