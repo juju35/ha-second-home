@@ -62,6 +62,16 @@ test("camera zoom: double tap, drag, tap, kept when the cameras are drawn again"
   await page.mouse.up();
   await page.waitForTimeout(350);
   assert.deepEqual(await zoom(), { k: 2.5, covered: true, badge: "2.5×", opened: 0 });
+  // Pressed near the edge, let go outside: back over the picture, no button held, it does not follow the mouse
+  const shift = () => page.evaluate(() => $('.cam[data-entity="camera.entrance"] img').style.transform);
+  await page.mouse.move(r.x + 3, cy);
+  await page.mouse.down();
+  await page.mouse.move(r.x - 12, cy);
+  await page.mouse.up();
+  const still = await shift();
+  await page.mouse.move(cx, cy);
+  await page.mouse.move(cx + 80, cy, { steps: 4 });
+  assert.equal(await shift(), still);
   // Something moves: the cameras are drawn again, the zoom stays
   const old = await page.evaluateHandle(() => $('.cam[data-entity="camera.entrance"]'));
   await page.evaluate((s) => window.set({ "binary_sensor.entrance_motion": { ...s, state: s.state === "on" ? "off" : "on", last_updated: "2030-01-01T00:00:00Z" } }), states["binary_sensor.entrance_motion"]);
