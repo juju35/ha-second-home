@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 - 2026-12-23
+
+### Fixes
+- **Security**: with **Administrators only**, the other users are refused the panel's data and actions too (stays, events, settings). The panel was hidden from them, but a signed-in user could still ask for what it shows.
+
 ## 1.2.0 - 2026-12-23
 
 ### Features
