@@ -284,7 +284,7 @@ The panel is made of ES modules in `src/second-home-panel/` (the drawings in `ar
 
 1. Set the version in `custom_components/second_home/manifest.json`, `custom_components/second_home/const.py`, `src/second-home-panel/core.js` (`SECOND_HOME_VERSION`), `package.json` and `package-lock.json` (`npm install`)
 2. Add a `## <version> - <date>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-second-home/blob/main/CHANGELOG.md)
-3. Merge a `feat` or `fix` pull request: the **Release** workflow builds `second_home.zip`, creates the tag and the GitHub release with the changelog sections as notes
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`): it builds `second_home.zip`, creates the tag and the GitHub release with the changelog sections as notes
 
 ## Translations
 
