@@ -634,6 +634,24 @@ async def test_a_service_that_refuses_its_data_is_said(hass: HomeAssistant, hous
     assert "failed" in {t["kind"] for t in manager.tasks}
 
 
+async def test_administrators_only(hass: HomeAssistant, house, calls, hass_ws_client, hass_read_only_access_token):
+    entry = await _setup(hass, house, {"admin_only": True})
+    reader, admin = await hass_ws_client(hass, hass_read_only_access_token), await hass_ws_client(hass)
+    now = dt_util.utcnow()
+    stay = {"kind": "visit", "start": now.isoformat(), "end": (now + timedelta(hours=1)).isoformat()}
+    for command in (
+        {"type": "second_home/inventory"},
+        {"type": "second_home/act", "action": "leave"},
+        {"type": "second_home/save_stay", **stay},
+        {"type": "second_home/remove_stay", "stay_id": "x"},
+    ):
+        await reader.send_json_auto_id(command)
+        assert (await reader.receive_json())["error"]["code"] == "unauthorized", command
+    assert entry.runtime_data.stays == []
+    await admin.send_json_auto_id({"type": "second_home/inventory"})
+    assert (await admin.receive_json())["success"]
+
+
 async def test_a_read_only_user_only_looks(
     hass: HomeAssistant, house, calls, hass_ws_client, hass_read_only_access_token
 ):

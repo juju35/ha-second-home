@@ -87,9 +87,14 @@ def async_register_commands(hass: HomeAssistant) -> None:
 
 
 def _found(connection: websocket_api.ActiveConnection, msg: dict, manager: SecondHomeManager | None) -> bool:
+    """The home is set up, and the user may see it: hiding the panel alone would leave its data readable."""
     if manager is None:
         connection.send_error(msg["id"], "not_found", "Second Home is not set up")
-    return manager is not None
+        return False
+    if settings_of(manager.entry)[CONF_ADMIN_ONLY] and not connection.user.is_admin:
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "For administrators only")
+        return False
+    return True
 
 
 def _may_act(connection: websocket_api.ActiveConnection, msg: dict, manager: SecondHomeManager) -> bool:
