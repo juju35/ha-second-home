@@ -9,7 +9,7 @@ import { hmRecAt, hmRecClips, hmRecCopied, hmRecDays, hmRecReady } from "./recor
 export const HM_REC_SPEEDS = [0.5, 1, 1.5, 2, 4];
 export const HM_REC_ZOOMS = [1, 1.5, 2, 3, 4];
 export const HM_REC_REFRESH_MS = 60000;
-const HM_REC_DAY = 86400;
+export const HM_REC_DAY = 86400;
 const HM_REC_FAVS = 'second_home_recordings';
 
 export const HM_REC_STYLE = `
@@ -74,20 +74,81 @@ export function hmRecLength(s) {
   const m = Math.floor((v % 3600) / 60);
   return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(v % 60).padStart(2, '0')}`;
 }
-const hmRecToday = (offset = 0) => {
+export const hmRecToday = (offset = 0) => {
   const d = new Date();
   d.setDate(d.getDate() + offset);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-export class HmRecordings extends HTMLElement {
+/** What the two players share: the addresses of the media, the hours, the days, and the parts drawn only on a change. */
+export class HmRecordingsBase extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
+    this._urls = new Map();
+  }
+
+  // ── The player ──
+  // The address of a media, signed by Home Assistant; asked again after a while
+  async _url(id) {
+    const hit = this._urls.get(id);
+    if (hit && hit.until > Date.now()) return hit.url;
+    const { url } = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: id });
+    const full = this._hass.hassUrl ? this._hass.hassUrl(url) : url;
+    this._urls.set(id, { url: full, until: Date.now() + 3600000 });
+    return full;
+  }
+
+  // ── Drawing ──
+  _q(sel) {
+    return this.shadowRoot.querySelector(sel);
+  }
+
+  // A part drawn again only when it changes: a click or a scroll on it is never lost
+  _set(sel, html) {
+    if (this._drawn[sel] === html) return false;
+    this._drawn[sel] = html;
+    this._q(sel).innerHTML = html;
+    return true;
+  }
+
+  // An hour, as the user's profile writes them (12 or 24 hours), else as the language does
+  _clock(s, seconds) {
+    const format = this._hass?.locale?.time_format;
+    return hmRecClock(this._lang, s, seconds, format === '12' ? true : format === '24' ? false : undefined);
+  }
+
+  _dayName(day) {
+    if (day === hmRecToday()) return this._t('rec_today');
+    if (day === hmRecToday(-1)) return this._t('rec_yesterday');
+    const name = new Date(`${day}T12:00:00`).toLocaleDateString(this._lang, { weekday: 'long', day: 'numeric', month: 'long' });
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+
+  _hours() {
+    return [0, 6, 12, 18, 24].map((h) => `<span>${hmEsc(this._clock(h * 3600))}</span>`).join('');
+  }
+
+  // The days (the latest first): previous, the list, next
+  _dayBar(days, day) {
+    if (!days.length) return '';
+    const t = (k) => hmEsc(this._t(k));
+    const at = days.indexOf(day);
+    const step = (by, icon, key) => {
+      const to = days[at + by];
+      return `<button class="rnd" data-act="day" data-day="${to || ''}" title="${t(key)}" aria-label="${t(key)}"${at < 0 || !to ? ' disabled' : ''}><ha-icon icon="${icon}"></ha-icon></button>`;
+    };
+    const options = days.map((d) => `<option value="${d}"${d === day ? ' selected' : ''}>${hmEsc(this._dayName(d))}</option>`).join('');
+    return `${step(1, 'mdi:chevron-left', 'rec_prev_day')}<select aria-label="${t('rec_day')}">${options}</select>${step(-1, 'mdi:chevron-right', 'rec_next_day')}`;
+  }
+}
+
+export class HmRecordings extends HmRecordingsBase {
+  constructor() {
+    super();
     this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
     this._sources = [];
     this._options = {};
-    this._urls = new Map();
     this._speed = 1;
     this._zoom = { k: 1, x: 0, y: 0 };
     this._favs = [];
@@ -149,6 +210,12 @@ export class HmRecordings extends HTMLElement {
     });
   }
 
+  // One camera, at a moment of a day (from the view of them all)
+  open({ key, day, at }) {
+    this._want = { day, at };
+    this._pick(key);
+  }
+
   _source() {
     return this._sources.find((s) => s.key === this._key);
   }
@@ -181,6 +248,7 @@ export class HmRecordings extends HTMLElement {
       if (source !== this._source()) return;
       this._days = days;
       this._error = '';
+      if (this._want) this._day = this._want.day;
       if (!days.some((d) => d.day === this._day)) this._day = days[0]?.day || null;
       await this._loadClips();
     } catch (err) {
@@ -201,6 +269,10 @@ export class HmRecordings extends HTMLElement {
     const clips = day ? await hmRecClips(this._hass, source, day) : [];
     if (source !== this._source() || (day && day.day !== this._day)) return;
     this._clips = clips;
+    const want = this._want;
+    this._want = null;
+    const hit = want && hmRecAt(clips, want.at);
+    if (hit) this._show(hit.clip, hit.offset, false);
     // The latest one, waiting for its play button
     if (!this._clip && clips.length && !this._favsOn) this._show(clips.at(-1), 0, false);
   }
@@ -252,17 +324,6 @@ export class HmRecordings extends HTMLElement {
     this._favs = this._isFav(c) ? this._favs.filter((f) => f.id !== c.id) : [...this._favs, { id: c.id, day: c.day, start: c.start, end: c.end, image: c.image, title: c.title || this._source()?.title || '' }];
     this._hass.callWS({ type: 'frontend/set_user_data', key: HM_REC_FAVS, value: this._favs }).catch(() => {});
     this._draw();
-  }
-
-  // ── The player ──
-  // The address of a media, signed by Home Assistant; asked again after a while
-  async _url(id) {
-    const hit = this._urls.get(id);
-    if (hit && hit.until > Date.now()) return hit.url;
-    const { url } = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: id });
-    const full = this._hass.hassUrl ? this._hass.hassUrl(url) : url;
-    this._urls.set(id, { url: full, until: Date.now() + 3600000 });
-    return full;
   }
 
   _show(clip, offset = 0, play = this._options.autoplay !== false) {
@@ -400,11 +461,6 @@ export class HmRecordings extends HTMLElement {
     else this._video.webkitEnterFullscreen?.(); // iPhone: the video alone
   }
 
-  // ── Drawing ──
-  _q(sel) {
-    return this.shadowRoot.querySelector(sel);
-  }
-
   _build() {
     this._frame = true;
     const t = (k) => hmEsc(this._t(k));
@@ -474,42 +530,17 @@ export class HmRecordings extends HTMLElement {
     };
   }
 
-  // A part drawn again only when it changes: a click or a scroll on it is never lost
-  _set(sel, html) {
-    if (this._drawn[sel] === html) return false;
-    this._drawn[sel] = html;
-    this._q(sel).innerHTML = html;
-    return true;
-  }
-
-  // An hour, as the user's profile writes them (12 or 24 hours), else as the language does
-  _clock(s, seconds) {
-    const format = this._hass?.locale?.time_format;
-    return hmRecClock(this._lang, s, seconds, format === '12' ? true : format === '24' ? false : undefined);
-  }
-
-  _dayName(day) {
-    if (day === hmRecToday()) return this._t('rec_today');
-    if (day === hmRecToday(-1)) return this._t('rec_yesterday');
-    const name = new Date(`${day}T12:00:00`).toLocaleDateString(this._lang, { weekday: 'long', day: 'numeric', month: 'long' });
-    return name.charAt(0).toUpperCase() + name.slice(1);
-  }
-
   _draw() {
     if (!this._frame) return;
     const t = (k, v) => hmEsc(this._t(k, v));
     const days = this._days || [];
-    const at = days.findIndex((d) => d.day === this._day);
-    const step = (by, icon, key) => {
-      const to = days[at + by];
-      return `<button class="rnd" data-act="day" data-day="${to?.day || ''}" title="${t(key)}" aria-label="${t(key)}"${at < 0 || !to ? ' disabled' : ''}><ha-icon icon="${icon}"></ha-icon></button>`;
-    };
     this._set(
       '.bar',
-      (days.length
-        ? `${step(1, 'mdi:chevron-left', 'rec_prev_day')}<select aria-label="${t('rec_day')}">${days.map((d) => `<option value="${d.day}"${d.day === this._day ? ' selected' : ''}>${hmEsc(this._dayName(d.day))}</option>`).join('')}</select>${step(-1, 'mdi:chevron-right', 'rec_next_day')}`
-        : '') +
-        (this._sources.length > 1 ? this._sources.map((s) => `<button class="chip${s.key === this._key ? ' on' : ''}" data-act="cam" data-key="${hmEsc(s.key)}" aria-pressed="${s.key === this._key}">${hmEsc(s.title)}</button>`).join('') : '') +
+      this._dayBar(
+        days.map((d) => d.day),
+        this._day,
+      ) +
+        (this._sources.length > 1 ? `<button class="chip" data-act="all" aria-pressed="false">${t('rec_all')}</button>${this._sources.map((s) => `<button class="chip${s.key === this._key ? ' on' : ''}" data-act="cam" data-key="${hmEsc(s.key)}" aria-pressed="${s.key === this._key}">${hmEsc(s.title)}</button>`).join('')}` : '') +
         (this._favs.length || this._favsOn ? `<button class="chip favs${this._favsOn ? ' on' : ''}" data-act="favs" aria-pressed="${!!this._favsOn}"><ha-icon icon="mdi:star"></ha-icon>${t('rec_favs')}</button>` : ''),
     );
     const list = this._list();
@@ -521,7 +552,7 @@ export class HmRecordings extends HTMLElement {
     if (ribbon) {
       const pct = (s) => ((s / HM_REC_DAY) * 100).toFixed(3);
       this._set('.day', `${list.map((c) => `<i class="${c.id === this._clip?.id ? 'sel' : ''}" style="left:${pct(c.start)}%;width:${pct(Math.min(HM_REC_DAY, c.end ?? c.start) - c.start)}%"></i>`).join('')}<b hidden></b>`);
-      this._set('.hours', [0, 6, 12, 18, 24].map((h) => `<span>${hmEsc(this._clock(h * 3600))}</span>`).join(''));
+      this._set('.hours', this._hours());
     }
     const strip = none
       ? `<div class="none">${this._error ? t('rec_error', { e: this._error }) : this._asking || (this._day && !this._clips) ? t('rec_loading') : this._favsOn ? t('rec_no_favs') : t(days.length ? 'rec_none' : 'rec_no_days')}</div>`
@@ -647,6 +678,9 @@ export class HmRecordings extends HTMLElement {
         this._favsOn = false;
         if (el.dataset.key !== this._key) this._pick(el.dataset.key);
         else this._draw();
+        break;
+      case 'all':
+        this.dispatchEvent(new CustomEvent('hm-recordings-all', { bubbles: true, composed: true }));
         break;
       case 'favs':
         this._favsOn = !this._favsOn;

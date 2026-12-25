@@ -274,6 +274,8 @@
   "rec_copying": "Másolás a kameráról…",
   "rec_failed": "A felvétel nem játszható le",
   "rec_none": "Nincs felvétel",
+  "rec_all": "Minden kamera",
+  "rec_no_moment": "Ekkor nincs felvétel",
   "rec_error": "A felvételek nem érhetők el: {e}",
   "rec_folder": "Felvételek mappája",
   "set_recordings_admin_only": "Felvételek csak rendszergazdáknak",

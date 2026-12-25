@@ -53,6 +53,7 @@ export const shots = [
   { file: "panel-alerts", tab: "overview", width: 1280, scene: "alerts" },
   { file: "panel-stay", tab: "overview", width: 1280, scene: "stay" },
   { file: "panel-recordings", tab: "overview", width: 390, scene: "recordings", open: ".rech", clip: ".recs" },
+  { file: "panel-recordings-all", tab: "overview", width: 390, scene: "recordings", open: ".rech", next: 'hm-recordings [data-act="all"]', clip: ".recs" },
   { file: "panel-phone", tab: "overview", width: 390 },
 ].flatMap((s) => [
   { ...s, theme: "light" },
@@ -112,8 +113,10 @@ async function open(s) {
   if (s.open) {
     // Without scrolling to it: the top bar would fold
     await page.setViewportSize({ width: s.width, height: 4000 });
-    await page.locator(s.open).evaluate((el) => el.click());
-    await page.waitForTimeout(600);
+    for (const target of [s.open, s.next].filter(Boolean)) {
+      await page.locator(target).evaluate((el) => el.click());
+      await page.waitForTimeout(600);
+    }
   }
   // The SVG animations stopped on one picture (animations: "disabled" only covers the CSS ones)
   await page.evaluate(() => {

@@ -274,6 +274,8 @@
   "rec_copying": "Kopierar från kameran…",
   "rec_failed": "Inspelningen kunde inte spelas upp",
   "rec_none": "Ingen inspelning",
+  "rec_all": "Alla kameror",
+  "rec_no_moment": "Ingen inspelning vid den här tidpunkten",
   "rec_error": "Inspelningar otillgängliga: {e}",
   "rec_folder": "Mapp för inspelningar",
   "set_recordings_admin_only": "Inspelningar endast för administratörer",

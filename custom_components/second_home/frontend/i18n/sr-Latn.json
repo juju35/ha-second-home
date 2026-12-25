@@ -274,6 +274,8 @@
   "rec_copying": "Kopiranje sa kamere…",
   "rec_failed": "Snimak nije mogao da se pusti",
   "rec_none": "Nema snimaka",
+  "rec_all": "Sve kamere",
+  "rec_no_moment": "Nema snimka u ovom trenutku",
   "rec_error": "Snimci nisu dostupni: {e}",
   "rec_folder": "Fascikla snimaka",
   "set_recordings_admin_only": "Snimci samo za administratore",

@@ -274,6 +274,8 @@
   "rec_copying": "Kopiranje s kamere…",
   "rec_failed": "Tega posnetka ni mogoče predvajati",
   "rec_none": "Ni posnetkov",
+  "rec_all": "Vse kamere",
+  "rec_no_moment": "Ob tem času ni posnetka",
   "rec_error": "Posnetki niso na voljo: {e}",
   "rec_folder": "Mapa posnetkov",
   "set_recordings_admin_only": "Posnetki samo za skrbnike",
