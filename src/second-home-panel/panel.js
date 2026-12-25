@@ -175,11 +175,14 @@ export class SecondHome extends HTMLElement {
     clearTimeout(this._namesTimer);
     this._namesTimer = setTimeout(() => this.setAttribute?.("names-out", ""), HM_NAMES_MS);
   }
-  /** The pictures of the cameras, taken again while they are looked at. */
+  /** The pictures of the cameras, taken again while they are looked at: not the ones scrolled out of the screen, nor one
+   *  still on its way (a slow link to the house), which another request would only delay (juju35/ha-security-panel#33). */
   _look() {
     if (document.hidden || this._tab !== "overview") return;
     for (const img of this.shadowRoot.querySelectorAll?.("img[data-cam]") || []) {
       const src = img.dataset.cam;
+      const { top, bottom } = img.getBoundingClientRect();
+      if (!img.complete || bottom <= 0 || top >= innerHeight) continue;
       if (src.startsWith("/api/")) img.src = `${src}${src.includes("?") ? "&" : "?"}_=${Date.now()}`;
     }
   }
