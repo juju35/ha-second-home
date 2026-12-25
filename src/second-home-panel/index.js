@@ -20,5 +20,5 @@ import "./panel.js";
 export { SECOND_HOME_VERSION, HM_EN, hmDegrees, hmEsc, hmMinutes, hmNum, hmWhen } from "./core.js";
 export { hmFit, hmHouseSvg } from "./house.js";
 export { hmCameras, hmLows, hmMonth, hmPast, hmUsed } from "./model.js";
-export { hmRecAt, hmRecClips, hmRecConf, hmRecDayOf, hmRecDays, hmRecPath, hmRecSources, hmRecTapo, hmRecTimes } from "./recordings-source.js";
+export { hmRecAt, hmRecClips, hmRecConf, hmRecCopied, hmRecDayOf, hmRecDays, hmRecPath, hmRecReady, hmRecSources, hmRecTapo, hmRecTimes } from "./recordings-source.js";
 export { SecondHome } from "./panel.js";
