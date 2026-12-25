@@ -3,7 +3,7 @@
 ## 1.3.1 - 2026-12-25
 
 ### Fixes
-- **Pictures of the cameras**: only the ones on screen are asked for every 10 seconds, and never again while the previous one is on its way, to spare a slow link to the house (juju35/ha-security-panel#33).
+- **Pictures of the cameras**: only the ones on screen are asked for every 10 seconds, and never again while the previous one is on its way, to spare a slow link to the house. One that comes back on screen, by a scroll or with the page, is asked for at once if it is older than that (juju35/ha-security-panel#33).
 
 ## 1.3.0 - 2026-12-25
 

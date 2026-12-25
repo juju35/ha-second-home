@@ -155,9 +155,19 @@ test("the pictures of the cameras: asked again on screen only, one at a time (ju
     document.body.append(el);
     await new Promise((r) => setTimeout(r, 300));
     el._look();
-    return [...el.shadowRoot.querySelectorAll("img")].filter((i) => i.src.includes("_=")).map((i) => i.dataset.cam);
+    const again = () => [...el.shadowRoot.querySelectorAll("img")].filter((i) => i.src.includes("_=")).map((i) => i.dataset.cam);
+    const first = again();
+    // Scrolled to: asked at once, but only when it missed a round
+    const below = el.shadowRoot.querySelector('[data-cam="/api/below"]');
+    scrollTo(0, 3000);
+    await new Promise((r) => setTimeout(r, 400));
+    const fresh = again();
+    below.at -= 20000;
+    scrollTo(0, 2150);
+    await new Promise((r) => setTimeout(r, 400));
+    return [first, fresh, again()];
   });
   for (const route of held) await route.abort();
   await page.close();
-  assert.deepEqual(asked, ["/api/seen"]);
+  assert.deepEqual(asked, [["/api/seen"], ["/api/seen"], ["/api/seen", "/api/below"]]);
 });

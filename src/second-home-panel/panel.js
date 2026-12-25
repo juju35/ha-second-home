@@ -38,6 +38,14 @@ export class SecondHome extends HTMLElement {
       if (document.hidden) return;
       if (Date.now() - this._fetched >= HM_FETCH_MS) this._fetch();
       this._render();
+      this._look(true);
+    };
+    // A camera scrolled back on screen: its picture is not left old until the next round
+    this._scrolled = () => {
+      this._scroll ??= setTimeout(() => {
+        this._scroll = null;
+        this._look(true);
+      }, 200);
     };
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
@@ -88,6 +96,7 @@ export class SecondHome extends HTMLElement {
     if (wrapper?.localName === "ha-panel-custom") wrapper.style.backgroundColor = "transparent";
     this._timer = setInterval(() => this._fetch(), HM_FETCH_MS);
     document.addEventListener("visibilitychange", this._seen);
+    document.addEventListener("scroll", this._scrolled, { capture: true, passive: true });
     this._minute = setInterval(() => document.hidden || this._render(), HM_MINUTE);
     this._cameras = setInterval(() => this._look(), HM_CAMERA_MS);
     if (this._inv) this._render(true);
@@ -96,6 +105,9 @@ export class SecondHome extends HTMLElement {
     clearTimeout(this._namesTimer);
     this._namesTimer = null;
     document.removeEventListener("visibilitychange", this._seen);
+    document.removeEventListener("scroll", this._scrolled, { capture: true });
+    clearTimeout(this._scroll);
+    this._scroll = null;
     for (const timer of [this._timer, this._minute, this._cameras]) clearInterval(timer);
     clearTimeout(this._armTimer);
     this._fold?.detach();
@@ -176,14 +188,19 @@ export class SecondHome extends HTMLElement {
     this._namesTimer = setTimeout(() => this.setAttribute?.("names-out", ""), HM_NAMES_MS);
   }
   /** The pictures of the cameras, taken again while they are looked at: not the ones scrolled out of the screen, nor one
-   *  still on its way (a slow link to the house), which another request would only delay (juju35/ha-security-panel#33). */
-  _look() {
+   *  still on its way (a slow link to the house), which another request would only delay (juju35/ha-security-panel#33).
+   *  `late`: only the ones that missed a round. */
+  _look(late = false) {
     if (document.hidden || this._tab !== "overview") return;
     for (const img of this.shadowRoot.querySelectorAll?.("img[data-cam]") || []) {
       const src = img.dataset.cam;
+      const now = Date.now();
+      img.at ??= now; // drawn since the last round
+      if (late && now - img.at < HM_CAMERA_MS) continue;
       const { top, bottom } = img.getBoundingClientRect();
       if (!img.complete || bottom <= 0 || top >= innerHeight) continue;
-      if (src.startsWith("/api/")) img.src = `${src}${src.includes("?") ? "&" : "?"}_=${Date.now()}`;
+      img.at = now;
+      if (src.startsWith("/api/")) img.src = `${src}${src.includes("?") ? "&" : "?"}_=${now}`;
     }
   }
 
