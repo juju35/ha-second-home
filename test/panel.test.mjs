@@ -251,3 +251,15 @@ test("recordings for administrators only: no card for the others", async () => {
   assert.doesNotMatch(html(await open("overview", makeHass({ user: { is_admin: false } }, inv))), /data-recs/);
   assert.match(html(await open("settings", makeHass({}, inv))), /data-key="recordings_admin_only"/);
 });
+
+test("at night, the walls and the rooms without light are dark, the lit windows are not", () => {
+  const floors = [{ under: false, rooms: [{ type: "bedroom", on: false }, { type: "living", on: true }] }];
+  const draw = (style, night) => hm.hmHouseSvg({ floors, style, night, lived: night, u: "t", label: "" }).svg;
+  for (const style of ["chalet", "coastal", "country", "modern", "apartment", "cabin"]) {
+    assert.equal(draw(style, true).split('fill="#101a3a" opacity=".55"').length, 2, `${style}: one dark room`);
+    assert.doesNotMatch(draw(style, false), /#101a3a/, `${style}: day`);
+  }
+  assert.match(draw("apartment", false), /#e4d5b8/);
+  assert.doesNotMatch(draw("apartment", true), /#e4d5b8/, "the stone");
+  assert.match(draw("apartment", true), /#ffe2a0/, "a lit window");
+});
