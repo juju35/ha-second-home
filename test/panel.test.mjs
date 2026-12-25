@@ -251,3 +251,11 @@ test("recordings for administrators only: no card for the others", async () => {
   assert.doesNotMatch(html(await open("overview", makeHass({ user: { is_admin: false } }, inv))), /data-recs/);
   assert.match(html(await open("settings", makeHass({}, inv))), /data-key="recordings_admin_only"/);
 });
+
+test("with a dark theme, the whole house is darkened, not only its sky", () => {
+  const draw = (style, night) => hm.hmHouseSvg({ floors: [{ rooms: [{ type: "living", on: true }] }], style, night, u: "t", label: "" }).svg;
+  for (const style of ["chalet", "coastal", "country", "modern", "apartment", "cabin"]) {
+    assert.match(draw(style, true), /^<svg [^>]*style="filter:brightness/, style);
+    assert.doesNotMatch(draw(style, false), /filter:/, style);
+  }
+});
