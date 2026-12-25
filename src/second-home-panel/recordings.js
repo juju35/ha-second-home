@@ -88,6 +88,23 @@ export class HmRecordingsBase extends HTMLElement {
     this._urls = new Map();
   }
 
+  connectedCallback() {
+    this._timer ??= setInterval(() => this._refresh(), HM_REC_REFRESH_MS);
+    this._start();
+  }
+
+  // Moved in the page in one go (a panel drawn again), the videos go on; gone for good, they are let go
+  disconnectedCallback() {
+    queueMicrotask(() => {
+      if (this.isConnected) return;
+      clearInterval(this._timer);
+      this._timer = undefined;
+      this._leave();
+      this._days = null;
+      this._frame = false;
+    });
+  }
+
   // ── The player ──
   // The address of a media, signed by Home Assistant; asked again after a while
   async _url(id) {
@@ -190,24 +207,11 @@ export class HmRecordings extends HmRecordingsBase {
     else this._pause();
   }
 
-  connectedCallback() {
-    this._timer ??= setInterval(() => this._refresh(), HM_REC_REFRESH_MS);
-    this._start();
-  }
-
-  // Moved in the page in one go, the video goes on; gone for good, it is let go
-  disconnectedCallback() {
-    queueMicrotask(() => {
-      if (this.isConnected) return;
-      clearInterval(this._timer);
-      this._timer = undefined;
-      this._io?.disconnect();
-      this._io = undefined;
-      this._stop();
-      this._clip = null;
-      this._days = null;
-      this._frame = false;
-    });
+  _leave() {
+    this._io?.disconnect();
+    this._io = undefined;
+    this._stop();
+    this._clip = null;
   }
 
   // One camera, at a moment of a day (from the view of them all)

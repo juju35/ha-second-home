@@ -3,7 +3,7 @@
 // the day. Only the cameras that filmed at that moment play, without their sound until asked; while playing, a moment
 // nobody filmed is skipped. Nothing plays, and no video is loaded, before a tap.
 import { hmEsc } from "./core.js";
-import { HM_REC_DAY, HM_REC_REFRESH_MS, HM_REC_SPEEDS, HM_REC_STYLE, HmRecordingsBase, hmRecToday } from "./recordings.js";
+import { HM_REC_DAY, HM_REC_SPEEDS, HM_REC_STYLE, HmRecordingsBase, hmRecToday } from "./recordings.js";
 import { hmRecClips, hmRecCopied, hmRecDays, hmRecReady } from "./recordings-source.js";
 
 const HM_ALL_TICK_MS = 250;
@@ -79,7 +79,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
     const sig = JSON.stringify([sources, lang]);
     if (sig === this._setup) return;
     this._setup = sig;
-    this._letGo();
+    this._leave();
     Object.assign(this, { _sources: sources, _lang: lang, _t: t, _frame: false, _days: null });
     this._start();
   }
@@ -90,21 +90,8 @@ export class HmRecordingsAll extends HmRecordingsBase {
     if (first) this._start();
   }
 
-  connectedCallback() {
-    this._timer ??= setInterval(() => this._refresh(), HM_REC_REFRESH_MS);
-    this._start();
-  }
-
-  disconnectedCallback() {
-    clearInterval(this._timer);
-    this._timer = undefined;
-    this._letGo();
-    this._frame = false;
-    this._days = null;
-  }
-
   // The videos let go: their downloads stop
-  _letGo() {
+  _leave() {
     this._run(false);
     this._loaded = false;
     for (const cam of this._cams.values()) this._drop(cam);
@@ -126,11 +113,21 @@ export class HmRecordingsAll extends HmRecordingsBase {
     this._load();
   }
 
-  // The days of every camera, then the recordings of the one shown; a camera whose folder cannot be read has none
+  // The days of every camera, then the recordings of the one shown; a camera whose folder cannot be read has none; when none
+  // can be read, the error is said
   async _load(quiet) {
     const setup = this._setup;
-    const read = new Map(await Promise.all(this._sources.map(async (s) => [s.key, await hmRecDays(this._hass, s).catch(() => [])])));
+    const errors = [];
+    const days = async (s) => {
+      const list = await hmRecDays(this._hass, s).catch((err) => {
+        errors.push(String(err?.message || err));
+        return [];
+      });
+      return [s.key, list];
+    };
+    const read = new Map(await Promise.all(this._sources.map(days)));
     if (setup !== this._setup || !this._frame) return;
+    this._error = errors.length === this._sources.length ? errors[0] : '';
     this._byCam = read;
     this._days = [...new Set([...read.values()].flat().map((d) => d.day))].sort().reverse();
     if (!this._days.includes(this._day)) this._day = this._days[0] || null;
@@ -184,7 +181,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
     if (on) {
       this._loaded = true;
       this._last = Date.now();
-      this._waiting = 0;
+      this._waitAgain();
       this._ticking = setInterval(() => this._tick(), HM_ALL_TICK_MS);
     }
   }
@@ -198,9 +195,12 @@ export class HmRecordingsAll extends HmRecordingsBase {
       return;
     }
     // A video that loads holds the others back, for a while
-    const slow = [...this._cams.values()].filter((c) => c.clip && !c.failed && c.video.readyState < 3 && !c.video.ended);
-    this._waiting = slow.length ? this._waiting || now : 0;
-    this._held = slow.length > 0 && now - this._waiting < (slow.some((c) => c.copying) ? HM_ALL_COPY_MS : HM_ALL_WAIT_MS);
+    this._held = false;
+    for (const c of this._cams.values()) {
+      const slow = c.clip && !c.failed && c.video.readyState < 3 && !c.video.ended;
+      c.since = slow ? c.since || now : 0;
+      if (slow && now - c.since < (c.copying ? HM_ALL_COPY_MS : HM_ALL_WAIT_MS)) this._held = true;
+    }
     if (!this._held) this._at += passed * this._speed;
     const lists = [...this._cams.values()].map((c) => c.clips);
     if (!lists.some((clips) => hmRecOn(clips, this._at))) {
@@ -225,8 +225,12 @@ export class HmRecordingsAll extends HmRecordingsBase {
   _seek(at) {
     this._at = Math.max(0, Math.min(HM_REC_DAY - 1, at));
     this._loaded = true;
-    this._waiting = 0;
+    this._waitAgain();
     this._sync();
+  }
+
+  _waitAgain() {
+    for (const cam of this._cams.values()) cam.since = 0;
   }
 
   // Each picture on the recording of the moment, or empty
@@ -266,7 +270,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
 
   _put(cam, clip) {
     this._drop(cam);
-    Object.assign(cam, { clip, failed: false, asked: false, copying: false });
+    Object.assign(cam, { clip, failed: false, asked: false, copying: false, since: 0 });
     cam.el.classList.toggle('on', !!clip);
     cam.video.removeAttribute('poster');
     if (!clip) return;
@@ -353,7 +357,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
     const any = [...this._cams.values()].some((c) => c.clips.length);
     for (const sel of ['.stage', '.lanes', '.hours']) this._q(sel).hidden = !any;
     this._q('.none').hidden = any;
-    this._q('.none').textContent = this._t(this._loading || !this._days ? 'rec_loading' : days.length ? 'rec_none' : 'rec_no_days');
+    this._q('.none').textContent = this._error ? this._t('rec_error', { e: this._error }) : this._t(this._loading || !this._days ? 'rec_loading' : days.length ? 'rec_none' : 'rec_no_days');
     const pct = (s) => ((s / HM_REC_DAY) * 100).toFixed(3);
     const line = ({ source, clips }) => `<span>${hmEsc(source.title)}</span><div data-key="${hmEsc(source.key)}">${clips.map((c, i) => `<i style="left:${pct(c.start)}%;width:${pct(Math.min(HM_REC_DAY, hmRecEnd(c, clips[i + 1])) - c.start)}%"></i>`).join('')}</div>`;
     this._set('.lanes', `${[...this._cams.values()].map(line).join('')}<div class="cursor"><b></b></div>`);
