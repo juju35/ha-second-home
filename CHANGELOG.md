@@ -3,7 +3,7 @@
 ## 1.3.3 - 2026-12-26
 
 ### Fixes
-- **The whole house is at night with a dark theme**, for the six types of house: the walls, the roof, the garden, the street and the rooms without a light on are dark too. Only the sky and what is behind the house were. The lit rooms, windows and lamps stand out.
+- **The whole house is at night with a dark theme**, for the six types of house: the walls, the roof, the street and the rooms are darkened with the sky, as in the House tab of System Hub. Only the sky and what is behind the house were.
 
 ## 1.3.2 - 2026-12-25
 

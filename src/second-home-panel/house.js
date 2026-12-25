@@ -6,14 +6,6 @@ import { HA_SHELL, HA_STYLE, haFir, haMountains } from "./art-shells.js";
 
 const HM_ROOMS_A_LEVEL = 4;
 const HM_ROOM_H = 126;
-/** Colors as they are at night, towards the dark blue of the sky; what gives light (lit windows, lamps) keeps its own. */
-const hmNight = (markup) =>
-  markup.replace(/"#([0-9a-f]{6}|[0-9a-f]{3})"/gi, (own, hex) => {
-    if (/^(ffe|fff3|fffd)/i.test(hex) && hex.length === 6) return own;
-    const full = hex.length === 3 ? hex.replace(/./g, "$&$&") : hex;
-    const mix = [16, 26, 58].map((to, k) => Math.round(Number.parseInt(full.slice(k * 2, k * 2 + 2), 16) * 0.42 + to * 0.58));
-    return `"#${mix.map((v) => v.toString(16).padStart(2, "0")).join("")}"`;
-  });
 /**
  * The drawing and where its rooms are. `floors`: from top to bottom, `{ under, rooms: [{ type, on, heat, … }] }`; `lived`:
  * lights outside, smoke, dusk; `night`: the sky of the dark theme; `u`: the prefix of its ids, one per drawing of the page.
@@ -38,35 +30,34 @@ export const hmHouseSvg = ({ floors: levels, lived = false, night = false, style
   let g = "";
   let ground = 0;
   const places = [];
-  const dusk = lived && !night;
-  const dim = night ? hmNight : (markup) => markup;
+  const dusk = lived || night;
   floors.forEach((fl) => {
     if (fl.under && !ground) ground = y + 2;
     const h = fl.under ? rh - 14 : rh, n = fl.rooms.length, iw = (bw - wall * 2 - 7 * (n - 1)) / n;
-    g += dim(`<rect x="${x0}" y="${y}" width="${bw}" height="${h + slab}" fill="${fl.under ? "#4e4945" : ST.beam || `url(#${u}b)`}"/>`);
+    g += `<rect x="${x0}" y="${y}" width="${bw}" height="${h + slab}" fill="${fl.under ? "#4e4945" : ST.beam || `url(#${u}b)`}"/>`;
     fl.rooms.forEach((room, k) => {
       const t = room.type;
       const on = !!room.on;
       haWarm(room.heat ?? null);
       const x = haR(x0 + wall + k * (iw + 7)), W = haR(iw);
-      g += `<svg x="${x}" y="${y + slab}" width="${W}" height="${h - slab + 1}" viewBox="0 0 ${W} ${h - slab + 1}" overflow="hidden">${t === "cellar" ? "" : `<rect width="${W}" height="${h}" fill="url(#${u}${t === "bathroom" ? "wb" : t === "kitchen" ? "wk" : "w"})"/>${t === "bathroom" || !ST.boards ? "" : Array.from({ length: Math.ceil(W / 15) }, (_, a) => `<path d="M${a * 15 + 7} 0V${h - slab - 9}" stroke="#a97a4d" stroke-opacity=".28" stroke-width=".9"/>`).join("")}<rect y="${h - slab - 8}" width="${W}" height="10" fill="#9a6a40"/><path d="M0 ${h - slab - 7.500}H${W}" stroke="#d0a071" stroke-width="1.200"/><path d="M0 ${h - slab - 3}H${W}" stroke="#7a4c29" stroke-width=".8"/>`}<g>${(HA_ROOM[t] || HA_ROOM.bedroom)(W, h - slab + 1, on, { water, tv: ST.tv })}</g><rect width="${W}" height="10" fill="url(#${u}sh)"/>${on ? "" : `<rect width="${W}" height="${h}" ${night ? 'fill="#101a3a" opacity=".55"' : 'fill="#27466f" opacity=".13"'}/>`}</svg>`;
+      g += `<svg x="${x}" y="${y + slab}" width="${W}" height="${h - slab + 1}" viewBox="0 0 ${W} ${h - slab + 1}" overflow="hidden">${t === "cellar" ? "" : `<rect width="${W}" height="${h}" fill="url(#${u}${t === "bathroom" ? "wb" : t === "kitchen" ? "wk" : "w"})"/>${t === "bathroom" || !ST.boards ? "" : Array.from({ length: Math.ceil(W / 15) }, (_, a) => `<path d="M${a * 15 + 7} 0V${h - slab - 9}" stroke="#a97a4d" stroke-opacity=".28" stroke-width=".9"/>`).join("")}<rect y="${h - slab - 8}" width="${W}" height="10" fill="#9a6a40"/><path d="M0 ${h - slab - 7.500}H${W}" stroke="#d0a071" stroke-width="1.200"/><path d="M0 ${h - slab - 3}H${W}" stroke="#7a4c29" stroke-width=".8"/>`}<g>${(HA_ROOM[t] || HA_ROOM.bedroom)(W, h - slab + 1, on, { water, tv: ST.tv })}</g><rect width="${W}" height="10" fill="url(#${u}sh)"/>${on ? "" : `<rect width="${W}" height="${h}" fill="#27466f" opacity=".13"/>`}</svg>`;
       places.push({ room, x, y: y + slab + ST.sky, w: W, h: h - slab });
     });
     // Beam ends and the slab's grain.
-    if (!fl.under && ST.boards) g += dim(`<path d="M${x0} ${y + 3.500}H${X1}M${x0} ${y + 7.500}H${X1}" stroke="#5b3a22" stroke-opacity=".45" stroke-width=".9"/>${Array.from({ length: 9 }, (_, a) => `<rect x="${haR(x0 + 12 + (a * (bw - 34)) / 8)}" y="${y + 1.500}" width="9" height="8" rx="1" fill="#7a4c29"/><path d="M${haR(x0 + 14 + (a * (bw - 34)) / 8)} ${y + 5.500}h5" stroke="#b98253" stroke-width=".9"/>`).join("")}`);
+    if (!fl.under && ST.boards) g += `<path d="M${x0} ${y + 3.500}H${X1}M${x0} ${y + 7.500}H${X1}" stroke="#5b3a22" stroke-opacity=".45" stroke-width=".9"/>${Array.from({ length: 9 }, (_, a) => `<rect x="${haR(x0 + 12 + (a * (bw - 34)) / 8)}" y="${y + 1.500}" width="9" height="8" rx="1" fill="#7a4c29"/><path d="M${haR(x0 + 14 + (a * (bw - 34)) / 8)} ${y + 5.500}h5" stroke="#b98253" stroke-width=".9"/>`).join("")}`;
     y += h;
   });
-  g += dim(`<rect x="${x0}" y="${y}" width="${bw}" height="${slab}" fill="${ground ? "#4e4945" : ST.beam || "#6b4226"}"/>`);
+  g += `<rect x="${x0}" y="${y}" width="${bw}" height="${slab}" fill="${ground ? "#4e4945" : ST.beam || "#6b4226"}"/>`;
   const G = ground || y + slab, H = y + slab + (ground ? 22 : ST.foot);
   // Attic: the frame, the insulation and what is stored there.
   const a0 = top + 2, ap = 74, slope = (a0 - ap) / (c - x0);
-  const attic = `<path d="M${x0 + 6} ${a0}L${c} ${ap}L${X1 - 6} ${a0}Z" fill="url(#${u}w)"/>${night ? `<path d="M${x0 + 6} ${a0}L${c} ${ap}L${X1 - 6} ${a0}Z" fill="#101a3a" opacity=".58"/>` : ""}<path d="M${x0 + 30} ${a0}L${c} ${ap + 14}L${X1 - 30} ${a0}" fill="none" stroke="#e8c26a" stroke-width="9"/><path d="M${x0 + 30} ${a0}L${c} ${ap + 14}L${X1 - 30} ${a0}" fill="none" stroke="#f6dd97" stroke-width="9" stroke-dasharray="3 5"/>
+  const attic = `<path d="M${x0 + 6} ${a0}L${c} ${ap}L${X1 - 6} ${a0}Z" fill="url(#${u}w)"/><path d="M${x0 + 30} ${a0}L${c} ${ap + 14}L${X1 - 30} ${a0}" fill="none" stroke="#e8c26a" stroke-width="9"/><path d="M${x0 + 30} ${a0}L${c} ${ap + 14}L${X1 - 30} ${a0}" fill="none" stroke="#f6dd97" stroke-width="9" stroke-dasharray="3 5"/>
 <circle cx="${c}" cy="${ap + 55}" r="17" fill="#6b4226"/><circle cx="${c}" cy="${ap + 55}" r="13" fill="${on ? "#5f7fb0" : "#cfe3f2"}"/><path d="M${c - 13} ${ap + 55}H${c + 13}M${c} ${ap + 42}V${ap + 68}" stroke="#6b4226" stroke-width="2"/>
 <path d="M${c - 74} ${a0}V${a0 - 66 * slope * 1.35}M${c + 74} ${a0}V${a0 - 66 * slope * 1.35}" stroke="#7a4c29" stroke-width="7"/><path d="M${c - 102} ${a0 - 54}H${c + 102}" stroke="#8d5a32" stroke-width="7"/><path d="M${c - 74} ${a0 - 20}L${c - 44} ${a0 - 52}M${c + 74} ${a0 - 20}L${c + 44} ${a0 - 52}" stroke="#7a4c29" stroke-width="5"/>
 <g transform="translate(${c - 136} ${a0})"><rect x="0" y="-22" width="34" height="22" fill="#c69a64"/><path d="M0 -14H34M17 -22V-14" stroke="#93683a"/><rect x="6" y="-36" width="24" height="14" fill="#d9b07c"/><path d="M18 -36V-28" stroke="#93683a" stroke-width="3"/></g>
 <g transform="translate(${c - 52} ${a0})"><path d="M0 0V-14Q0 -22 9 -22H31Q40 -22 40 -14V0Z" fill="#7d3f2a"/><path d="M0 -12H40M10 -22V0M30 -22V0" stroke="#c9a24a" stroke-width="2"/><rect x="17" y="-14" width="6" height="6" fill="#e6c25a"/></g>
 <g transform="translate(${c + 22} ${a0})"><path d="M0 0L7 -46Q9 -51 11 -46L5 0ZM10 0L20 -46Q23 -50 24 -45L15 0Z" fill="#c8483c"/><path d="M4 -20L8 -20M14 -20L19 -20" stroke="#20262f" stroke-width="4"/><path d="M29 0L34 -42M36 0L38 -42" stroke="#59616c" stroke-width="1.800"/><circle cx="29.500" cy="-5" r="3.500" fill="none" stroke="#59616c"/><circle cx="36.300" cy="-5" r="3.500" fill="none" stroke="#59616c"/></g>
-<g transform="translate(${c + 92} ${a0})"><path d="M0 -4H44Q52 -4 52 -12" stroke="#8d5a32" stroke-width="3.500" fill="none"/><path d="M2 -14H42" stroke="#b98253" stroke-width="4.500"/><path d="M8 -4V-13M34 -4V-13" stroke="#8d5a32" stroke-width="3"/></g>${on || night ? "" : `<path d="M${x0 + 6} ${a0}L${c} ${ap}L${X1 - 6} ${a0}Z" fill="#27466f" opacity=".12"/>`}`;
+<g transform="translate(${c + 92} ${a0})"><path d="M0 -4H44Q52 -4 52 -12" stroke="#8d5a32" stroke-width="3.500" fill="none"/><path d="M2 -14H42" stroke="#b98253" stroke-width="4.500"/><path d="M8 -4V-13M34 -4V-13" stroke="#8d5a32" stroke-width="3"/></g>${on ? "" : `<path d="M${x0 + 6} ${a0}L${c} ${ap}L${X1 - 6} ${a0}Z" fill="#27466f" opacity=".12"/>`}`;
   const L = [30, top + 14], Rr = [w - 30, top + 14], A = [c, 44];
   const roof = `<path d="M${L[0]} ${L[1]}L${A[0]} ${A[1]}L${Rr[0]} ${Rr[1]}L${Rr[0] - 12} ${Rr[1] + 15}L${A[0]} ${A[1] + 27}L${L[0] + 12} ${L[1] + 15}Z" fill="url(#${u}r)"/><path d="M${L[0] + 6} ${L[1] + 7}L${A[0]} ${A[1] + 12}L${Rr[0] - 6} ${Rr[1] + 7}" fill="none" stroke="#3f2816" stroke-width="1.300"/><path d="M${L[0] + 9} ${L[1] + 11}L${A[0]} ${A[1] + 19}L${Rr[0] - 9} ${Rr[1] + 11}" fill="none" stroke="#a06b3e" stroke-width="1.200"/>
 ${Array.from({ length: 13 }, (_, n) => { const t = (n + 0.5) / 13; return [t, -t].map((s) => { const x = c + s * (c - 46), yy = A[1] + 27 + Math.abs(s) * (L[1] + 15 - A[1] - 27); return `<path d="M${haR(x - 7)} ${haR(yy + Math.sign(s) * -3.500)}Q${haR(x)} ${haR(yy + 9)} ${haR(x + 7)} ${haR(yy + Math.sign(s) * 3.500)}Z" fill="#5b3a22"/>`; }).join(""); }).join("")}
@@ -82,11 +73,11 @@ ${Array.from({ length: 13 }, (_, n) => { const t = (n + 0.5) / 13; return [t, -t
   const snow = `<path d="M0 ${G - 12}Q${x0 * 0.5} ${G - 24} ${x0 - 4} ${G - 7}V${G + 8}H0ZM${X1 + 4} ${G - 7}Q${w - x0 * 0.45} ${G - 24} ${w} ${G - 12}V${G + 8}H${X1 + 4}Z" fill="#fff"/><path d="M0 ${G + 6}Q${x0 * 0.5} ${G + 2} ${x0} ${G + 7}M${X1} ${G + 7}Q${w - x0 * 0.5} ${G + 2} ${w} ${G + 6}" stroke="#c3d6ea" stroke-width="3" fill="none"/>${ground ? "" : `<path d="M0 ${G - 4}H${w}V${H}H0Z" fill="#fff"/>`}`;
   const q = haRng(5), flakes = Array.from({ length: 70 }, () => `<circle cx="${haR(q() * w)}" cy="${haR(q() * (G - 30))}" r="${haR(0.9 + q() * 1.500)}" fill="#fff" opacity="${haR(0.65 + q() * 0.35)}"/>`);
   const S = night ? ["#0c1430", "#35466f"] : dusk ? ["#2a3d6b", "#e8b48a"] : ST.air;
-  const veil = 0.32;
+  const veil = night ? 0.62 : 0.32;
   const sh = style === "chalet" ? null : HA_SHELL[style]({ w, x0, X1, c, top, G, H, on, u, ground });
-  const svg = `<svg viewBox="0 ${-ST.sky} ${w} ${H + ST.sky}" class="cut" role="img" aria-label="${label}"><defs>${haLg(`${u}s`, ...S)}${haLg(`${u}w`, ...ST.paper)}${haLg(`${u}wb`, "#eef5f8", "#dcebf1")}${haLg(`${u}wk`, "#f6eedc", "#ecdcc0")}${dim(`${haLg(`${u}b`, "#a06b3e", "#7a4c29", 1)}${haLg(`${u}r`, "#8d5a32", "#5b3a22")}${haLg(`${u}e`, "#8d755d", "#6f5a46")}`)}<linearGradient id="${u}sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1a0e" stop-opacity=".38"/><stop offset="1" stop-color="#2b1a0e" stop-opacity="0"/></linearGradient>${haRad("GLOW", "#ffd56b", "#ffd56b", 0.62)}${haRad("FIRE", "#ff9a3c", "#ff9a3c", 0.55)}</defs>
-<rect y="${-ST.sky}" width="${w}" height="${H + ST.sky}" fill="url(#${u}s)"/>${sh ? `${dim(sh.back)}${dusk ? `<rect y="${-ST.sky}" width="${w}" height="${G + ST.sky}" fill="#101a3a" opacity="${veil}"/>` : ""}${dim(soil + (sh.behind || ""))}${g}${dim(sh.front)}` : `${dim(haMountains(G))}${dusk ? `<rect y="-40" width="${w}" height="${G + 40}" fill="#101a3a" opacity="${veil}"/>` : ""}${dim(`<path d="M0 ${G - 30}Q${w * 0.25} ${G - 48} ${w * 0.5} ${G - 34}T${w} ${G - 36}V${G + 8}H0Z" fill="#eef4fa"/>${haFir(22, G - 18, 1.35)}${haFir(w - 22, G - 20, 1.5)}${haFir(66, G - 26, 0.9)}${haFir(w - 68, G - 26, 0.85)}${haFir(4, G - 4, 1)}
-${soil}${chim}${attic}`)}${g}${dim(roof + drift + snow + out + lamp)}${flakes.filter((f) => { const x = +f.match(/cx="([\d.]+)/)[1], yy = +f.match(/cy="([\d.]+)/)[1]; return x < x0 - 6 || x > X1 + 6 || yy < 40 + Math.abs(x - c) * 0.5 - 26; }).join("")}`}</svg>`;
+  const svg = `<svg viewBox="0 ${-ST.sky} ${w} ${H + ST.sky}" class="cut"${night ? ' style="filter:brightness(.66) saturate(.9)"' : ""} role="img" aria-label="${label}"><defs>${haLg(`${u}s`, ...S)}${haLg(`${u}w`, ...ST.paper)}${haLg(`${u}wb`, "#eef5f8", "#dcebf1")}${haLg(`${u}wk`, "#f6eedc", "#ecdcc0")}${haLg(`${u}b`, "#a06b3e", "#7a4c29", 1)}${haLg(`${u}r`, "#8d5a32", "#5b3a22")}${haLg(`${u}e`, "#8d755d", "#6f5a46")}<linearGradient id="${u}sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1a0e" stop-opacity=".38"/><stop offset="1" stop-color="#2b1a0e" stop-opacity="0"/></linearGradient>${haRad("GLOW", "#ffd56b", "#ffd56b", 0.62)}${haRad("FIRE", "#ff9a3c", "#ff9a3c", 0.55)}</defs>
+<rect y="${-ST.sky}" width="${w}" height="${H + ST.sky}" fill="url(#${u}s)"/>${sh ? `${sh.back}${dusk ? `<rect y="${-ST.sky}" width="${w}" height="${G + ST.sky}" fill="#101a3a" opacity="${veil}"/>` : ""}${soil}${sh.behind || ""}${g}${sh.front}` : `${haMountains(G)}${dusk ? `<rect y="-40" width="${w}" height="${G + 40}" fill="#101a3a" opacity="${veil}"/>` : ""}<path d="M0 ${G - 30}Q${w * 0.25} ${G - 48} ${w * 0.5} ${G - 34}T${w} ${G - 36}V${G + 8}H0Z" fill="#eef4fa"/>${haFir(22, G - 18, 1.35)}${haFir(w - 22, G - 20, 1.5)}${haFir(66, G - 26, 0.9)}${haFir(w - 68, G - 26, 0.85)}${haFir(4, G - 4, 1)}
+${soil}${chim}${attic}${g}${roof}${drift}${snow}${out}${lamp}${flakes.filter((f) => { const x = +f.match(/cx="([\d.]+)/)[1], yy = +f.match(/cy="([\d.]+)/)[1]; return x < x0 - 6 || x > X1 + 6 || yy < 40 + Math.abs(x - c) * 0.5 - 26; }).join("")}`}</svg>`;
   const drawn = ST.map ? ST.map.reduce((a, [from, to]) => a.replaceAll(from, to), svg) : svg;
   const height = H + ST.sky;
   return {
