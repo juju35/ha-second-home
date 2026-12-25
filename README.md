@@ -206,6 +206,7 @@ The panel's **Settings** tab, for administrators:
 | Pictures | follows the theme | Always day, or always night |
 | Names on the cameras | shown | Shown, gone after 5 s until the cameras are touched again, or hidden; a motion stays shown |
 | Recordings folder | none | One per camera, but for the ones of Tapo Cameras: where its recordings are in Home Assistant's media (`/media/entrance`, or a `media-source://…` address). A folder per day (`2026-12-23`), files named after their start, and their end when they say it (`10-15-00_10-16-02.mp4`); a picture with the same start is the thumbnail |
+| Recordings for administrators only | off | The other users don't have the recordings in the panel. It hides them, it is not an access right: Home Assistant's media browser still lists them for every user, unless the option of the same name is on for the camera in Tapo Cameras (ha-tapo, 1.6.2 or newer) |
 | Count in the sidebar | on | The number of things to see to, red with an alert |
 | Administrators only | off | Hides the panel from the other users, and refuses them its data. The sensors stay readable, like any entity |
 

@@ -275,5 +275,7 @@
   "rec_failed": "Cet enregistrement n'a pas pu être lu",
   "rec_none": "Aucun enregistrement",
   "rec_error": "Enregistrements indisponibles : {e}",
-  "rec_folder": "Dossier des enregistrements"
+  "rec_folder": "Dossier des enregistrements",
+  "set_recordings_admin_only": "Enregistrements réservés aux administrateurs",
+  "recordings_admin_text": "Le navigateur de médias de Home Assistant les propose toujours à tous les utilisateurs."
 }

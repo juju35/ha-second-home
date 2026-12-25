@@ -275,5 +275,7 @@
   "rec_failed": "Tega posnetka ni mogoče predvajati",
   "rec_none": "Ni posnetkov",
   "rec_error": "Posnetki niso na voljo: {e}",
-  "rec_folder": "Mapa posnetkov"
+  "rec_folder": "Mapa posnetkov",
+  "set_recordings_admin_only": "Posnetki samo za skrbnike",
+  "recordings_admin_text": "Brskalnik medijev Home Assistanta jih še vedno prikazuje vsem uporabnikom."
 }

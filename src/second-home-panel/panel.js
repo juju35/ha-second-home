@@ -194,6 +194,7 @@ export class SecondHome extends HTMLElement {
   /** Where they are: the folders of the settings, else the SD cards of Tapo Cameras. */
   _recSources() {
     const hass = this._hass;
+    if (this._inv.settings.recordings_admin_only && !hass.user?.is_admin) return [];
     const set = this._inv.settings.recordings || {};
     const cams = this._inv.roles.cameras.map((id) => ({ key: id, name: hass.states[id]?.attributes?.friendly_name || id, recordings: hmRecConf(set[id]) || hmRecTapo(hass, id) }));
     return hmRecSources(hass, cams, () => this._render());

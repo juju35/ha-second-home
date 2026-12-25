@@ -275,5 +275,7 @@
   "rec_failed": "Šo ierakstu neizdevās atskaņot",
   "rec_none": "Nav ierakstu",
   "rec_error": "Ieraksti nav pieejami: {e}",
-  "rec_folder": "Ierakstu mape"
+  "rec_folder": "Ierakstu mape",
+  "set_recordings_admin_only": "Ieraksti tikai administratoriem",
+  "recordings_admin_text": "Home Assistant multivides pārlūks tos joprojām rāda visiem lietotājiem."
 }

@@ -440,6 +440,8 @@ async def test_commands(hass: HomeAssistant, house, hass_ws_client, hass_read_on
     answer = await ask(type="second_home/update_settings", recordings=folders)
     assert answer["result"]["settings"]["recordings"] == {"camera.a": "/media/a"}
     assert not (await ask(type="second_home/update_settings", recordings={"light.a": "/media/a"}))["success"]
+    answer = await ask(type="second_home/update_settings", recordings_admin_only=True)
+    assert answer["result"]["settings"]["recordings_admin_only"] is True
     reader = await hass_ws_client(hass, hass_read_only_access_token)
     assert not (await ask(reader, type="second_home/update_settings", keep=10))["success"]
 

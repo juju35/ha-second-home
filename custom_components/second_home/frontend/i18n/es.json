@@ -275,5 +275,7 @@
   "rec_failed": "No se pudo reproducir esta grabación",
   "rec_none": "Ninguna grabación",
   "rec_error": "Grabaciones no disponibles: {e}",
-  "rec_folder": "Carpeta de las grabaciones"
+  "rec_folder": "Carpeta de las grabaciones",
+  "set_recordings_admin_only": "Grabaciones solo para administradores",
+  "recordings_admin_text": "El navegador multimedia de Home Assistant las sigue mostrando a todos los usuarios."
 }

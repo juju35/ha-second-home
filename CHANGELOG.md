@@ -2,6 +2,9 @@
 
 ## 1.2.2 - 2026-12-25
 
+### Features
+- Settings, **Recordings for administrators only** (off by default): the other users don't have the recordings of the cameras in the panel.
+
 ### Fixes
 - **Recordings of Tapo Cameras** (ha-tapo) that could never start in some browsers: the player is given a recording once it is copied from the camera, which takes 25 s or so for 1:40, instead of waiting on a silent address. *Copying from the camera…* says so meanwhile, and a copy cut by a time limit on the way is asked for again.
 

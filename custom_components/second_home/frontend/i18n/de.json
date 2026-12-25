@@ -275,5 +275,7 @@
   "rec_failed": "Diese Aufnahme konnte nicht abgespielt werden",
   "rec_none": "Keine Aufnahme",
   "rec_error": "Aufnahmen nicht verfügbar: {e}",
-  "rec_folder": "Ordner der Aufnahmen"
+  "rec_folder": "Ordner der Aufnahmen",
+  "set_recordings_admin_only": "Aufnahmen nur für Administratoren",
+  "recordings_admin_text": "Der Medienbrowser von Home Assistant zeigt sie weiterhin allen Benutzern."
 }

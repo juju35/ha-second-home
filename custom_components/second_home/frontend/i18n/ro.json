@@ -275,5 +275,7 @@
   "rec_failed": "Această înregistrare nu a putut fi redată",
   "rec_none": "Nicio înregistrare",
   "rec_error": "Înregistrări indisponibile: {e}",
-  "rec_folder": "Dosarul înregistrărilor"
+  "rec_folder": "Dosarul înregistrărilor",
+  "set_recordings_admin_only": "Înregistrări doar pentru administratori",
+  "recordings_admin_text": "Browserul media din Home Assistant le afișează în continuare tuturor utilizatorilor."
 }

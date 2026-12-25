@@ -275,5 +275,7 @@
   "rec_failed": "A felvétel nem játszható le",
   "rec_none": "Nincs felvétel",
   "rec_error": "A felvételek nem érhetők el: {e}",
-  "rec_folder": "Felvételek mappája"
+  "rec_folder": "Felvételek mappája",
+  "set_recordings_admin_only": "Felvételek csak rendszergazdáknak",
+  "recordings_admin_text": "A Home Assistant médiaböngészője továbbra is minden felhasználónak megmutatja őket."
 }

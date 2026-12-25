@@ -292,6 +292,8 @@ export const HM_EN = {
   rec_none: "No recording",
   rec_error: "Recordings unavailable: {e}",
   rec_folder: "Recordings folder",
+  set_recordings_admin_only: "Recordings for administrators only",
+  recordings_admin_text: "Home Assistant's media browser still lists them for every user.",
 };
 
 /** HTML-escaped text, for every value written into the panel. */
