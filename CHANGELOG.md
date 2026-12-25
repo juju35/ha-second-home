@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-12-25
 
 ### Features
 - **All cameras** in the Recordings card, with two cameras or more that have some: a picture per camera at the same moment, with one clock, one play button and a line per camera over the day. A moment nobody filmed is skipped, and a tap on a picture opens that camera alone at that moment.
