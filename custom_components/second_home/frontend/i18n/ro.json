@@ -274,6 +274,8 @@
   "rec_copying": "Se copiază de pe cameră…",
   "rec_failed": "Această înregistrare nu a putut fi redată",
   "rec_none": "Nicio înregistrare",
+  "rec_all": "Toate camerele",
+  "rec_no_moment": "Nicio înregistrare în acest moment",
   "rec_error": "Înregistrări indisponibile: {e}",
   "rec_folder": "Dosarul înregistrărilor",
   "set_recordings_admin_only": "Înregistrări doar pentru administratori",

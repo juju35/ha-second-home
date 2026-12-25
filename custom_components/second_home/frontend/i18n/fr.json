@@ -274,6 +274,8 @@
   "rec_copying": "Copie depuis la caméra…",
   "rec_failed": "Cet enregistrement n'a pas pu être lu",
   "rec_none": "Aucun enregistrement",
+  "rec_all": "Toutes les caméras",
+  "rec_no_moment": "Aucun enregistrement à ce moment",
   "rec_error": "Enregistrements indisponibles : {e}",
   "rec_folder": "Dossier des enregistrements",
   "set_recordings_admin_only": "Enregistrements réservés aux administrateurs",

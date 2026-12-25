@@ -274,6 +274,8 @@
   "rec_copying": "Copia dalla telecamera…",
   "rec_failed": "Impossibile riprodurre questa registrazione",
   "rec_none": "Nessuna registrazione",
+  "rec_all": "Tutte le telecamere",
+  "rec_no_moment": "Nessuna registrazione in questo momento",
   "rec_error": "Registrazioni non disponibili: {e}",
   "rec_folder": "Cartella delle registrazioni",
   "set_recordings_admin_only": "Registrazioni solo per gli amministratori",

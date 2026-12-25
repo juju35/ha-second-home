@@ -274,6 +274,8 @@
   "rec_copying": "Kopiëren van de camera…",
   "rec_failed": "Deze opname kon niet worden afgespeeld",
   "rec_none": "Geen opname",
+  "rec_all": "Alle camera’s",
+  "rec_no_moment": "Geen opname op dit moment",
   "rec_error": "Opnamen niet beschikbaar: {e}",
   "rec_folder": "Map van de opnamen",
   "set_recordings_admin_only": "Opnames alleen voor beheerders",

@@ -274,6 +274,8 @@
   "rec_copying": "Kopē no kameras…",
   "rec_failed": "Šo ierakstu neizdevās atskaņot",
   "rec_none": "Nav ierakstu",
+  "rec_all": "Visas kameras",
+  "rec_no_moment": "Šajā brīdī nav ieraksta",
   "rec_error": "Ieraksti nav pieejami: {e}",
   "rec_folder": "Ierakstu mape",
   "set_recordings_admin_only": "Ieraksti tikai administratoriem",

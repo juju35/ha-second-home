@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **All cameras** in the Recordings card, with two cameras or more that have some: a picture per camera at the same moment, with one clock, one play button and a line per camera over the day. A moment nobody filmed is skipped, and a tap on a picture opens that camera alone at that moment.
+
+### Fixes
+- **Safari**: the page stays where it is when the panel is drawn again, after a button for instance, instead of going back to its top.
+
 ## 1.2.2 - 2026-12-25
 
 ### Features

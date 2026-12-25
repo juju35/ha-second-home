@@ -274,6 +274,8 @@
   "rec_copying": "Kopíruje sa z kamery…",
   "rec_failed": "Tento záznam sa nepodarilo prehrať",
   "rec_none": "Žiadny záznam",
+  "rec_all": "Všetky kamery",
+  "rec_no_moment": "V tomto čase nie je žiadna nahrávka",
   "rec_error": "Záznamy nedostupné: {e}",
   "rec_folder": "Priečinok záznamov",
   "set_recordings_admin_only": "Nahrávky iba pre správcov",

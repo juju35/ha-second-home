@@ -199,7 +199,7 @@ export class SecondHome extends HTMLElement {
     const cams = this._inv.roles.cameras.map((id) => ({ key: id, name: hass.states[id]?.attributes?.friendly_name || id, recordings: hmRecConf(set[id]) || hmRecTapo(hass, id) }));
     return hmRecSources(hass, cams, () => this._render());
   }
-  /** Their card, under the security: a line, unfolded into the timeline (hm-recordings). It is kept from one drawing to
+  /** Their card, under the security: a line, unfolded into the timeline (hm-recordings), or every camera at the same moment (hm-recordings-all). It is kept from one drawing to
       the next, so that a recording goes on playing; nothing is asked before it is unfolded. */
   _recordings() {
     const place = this.shadowRoot.querySelector("[data-recs]");
@@ -219,17 +219,31 @@ export class SecondHome extends HTMLElement {
     head.setAttribute("aria-expanded", String(!!this._recOpen));
     if (!this._recOpen) {
       this._rec?.remove();
-      this._rec = null;
+      this._recAll?.remove();
+      this._rec = this._recAll = null;
       return;
     }
     if (!this._rec) {
       this._rec = document.createElement("hm-recordings");
       // Live: Home Assistant's own dialog of the camera, which plays it
       this._rec.addEventListener("hm-recordings-live", (ev) => this._act({ action: "more", entity: ev.detail.key }));
-      this._recBox.appendChild(this._rec);
+      this._rec.addEventListener("hm-recordings-all", () => this._showRecordings(true));
+      this._recAll = document.createElement("hm-recordings-all");
+      this._recAll.addEventListener("hm-recordings-camera", (ev) => {
+        this._showRecordings(false);
+        this._rec.open(ev.detail);
+      });
     }
-    this._rec.setup({ sources: this._recSources(), lang: hmLang(this._hass), t: hmT });
-    this._rec.hass = this._hass;
+    const sources = this._recSources();
+    const [shown, other] = this._allRec && sources.length > 1 ? [this._recAll, this._rec] : [this._rec, this._recAll];
+    other.remove();
+    if (shown.parentNode !== this._recBox) this._recBox.appendChild(shown);
+    shown.setup({ sources, lang: hmLang(this._hass), t: hmT });
+    shown.hass = this._hass;
+  }
+  _showRecordings(all) {
+    this._allRec = all;
+    this._recordings();
   }
   _context() {
     const { roles, levels, settings } = this._inv;
@@ -307,6 +321,7 @@ export class SecondHome extends HTMLElement {
       <nav class="tabs" role="tablist">${nav}</nav><main><div class="stack">${body}</div>${this._toast ? `<div class="toast" role="alert">${hmTe(this._toast)}</div>` : ""}</main>`;
     // The folded bar copies the status pill: drawn again with it
     const stale = !!this.hasAttribute?.("pf-folded") && this._blocks.get("status") !== blocks.get("status");
+    const top = globalThis.scrollY;
     if (full || stale || layout !== this._layout) this._drawAll(layout, blocks, tone);
     else for (const [id, html] of blocks) if (this._blocks.get(id) !== html) this._fill(id, html);
     this._blocks = blocks;
@@ -314,6 +329,8 @@ export class SecondHome extends HTMLElement {
     this._zoomable();
     this._names();
     this._recordings();
+    // Drawn whole again, Safari goes back to the top of the page
+    if (globalThis.scrollY !== top) scrollTo(0, top);
   }
   /** The big pictures of the cameras can be zoomed in on; the zoom of one that is not big any more is forgotten. */
   _zoomable() {

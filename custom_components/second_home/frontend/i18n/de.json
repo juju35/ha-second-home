@@ -274,6 +274,8 @@
   "rec_copying": "Wird von der Kamera kopiert…",
   "rec_failed": "Diese Aufnahme konnte nicht abgespielt werden",
   "rec_none": "Keine Aufnahme",
+  "rec_all": "Alle Kameras",
+  "rec_no_moment": "Keine Aufnahme zu dieser Zeit",
   "rec_error": "Aufnahmen nicht verfügbar: {e}",
   "rec_folder": "Ordner der Aufnahmen",
   "set_recordings_admin_only": "Aufnahmen nur für Administratoren",

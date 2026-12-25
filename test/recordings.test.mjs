@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hm } from "./load.mjs";
 
-const { hmRecDayOf, hmRecTimes, hmRecPath, hmRecConf, hmRecTapo, hmRecDays, hmRecClips, hmRecAt, hmRecSources, hmRecCopied, hmRecReady } = hm;
+const { hmRecDayOf, hmRecTimes, hmRecPath, hmRecConf, hmRecTapo, hmRecDays, hmRecClips, hmRecAt, hmRecSources, hmRecCopied, hmRecReady, hmRecOn, hmRecNext } = hm;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const hms = (h, m, s = 0) => h * 3600 + m * 60 + s;
 
@@ -122,4 +122,13 @@ test("Tapo Cameras: a recording is given to the player once copied, asked for ag
   assert.equal(asked, 3);
   await assert.rejects(ready(["cut", 206], AbortSignal.abort()), "another one chosen meanwhile");
   assert.equal(asked, 1);
+});
+
+test("every camera: the recording going on at a moment, and the next one when nobody films", () => {
+  const door = [{ id: "a", start: 100, end: 200 }, { id: "b", start: 300, end: null }, { id: "c", start: 330, end: null, length: 10 }];
+  const on = (at) => hmRecOn(door, at)?.id ?? null;
+  assert.deepEqual([50, 100, 199, 200, 300, 329, 330, 339, 341].map(on), [null, "a", "a", null, "b", "b", "c", "c", null]);
+  assert.equal(hmRecOn([], 5), null);
+  assert.equal(hmRecNext([door, [{ start: 250, end: 260 }]], 200), 250);
+  assert.equal(hmRecNext([door, []], 330), null);
 });
