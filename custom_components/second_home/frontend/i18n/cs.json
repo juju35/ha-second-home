@@ -275,5 +275,7 @@
   "rec_failed": "Tento záznam nelze přehrát",
   "rec_none": "Žádný záznam",
   "rec_error": "Záznamy nedostupné: {e}",
-  "rec_folder": "Složka záznamů"
+  "rec_folder": "Složka záznamů",
+  "set_recordings_admin_only": "Nahrávky pouze pro správce",
+  "recordings_admin_text": "Prohlížeč médií Home Assistant je nadále zobrazuje všem uživatelům."
 }

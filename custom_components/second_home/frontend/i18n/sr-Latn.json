@@ -275,5 +275,7 @@
   "rec_failed": "Snimak nije mogao da se pusti",
   "rec_none": "Nema snimaka",
   "rec_error": "Snimci nisu dostupni: {e}",
-  "rec_folder": "Fascikla snimaka"
+  "rec_folder": "Fascikla snimaka",
+  "set_recordings_admin_only": "Snimci samo za administratore",
+  "recordings_admin_text": "Pregledač medija Home Assistant-a ih i dalje prikazuje svim korisnicima."
 }

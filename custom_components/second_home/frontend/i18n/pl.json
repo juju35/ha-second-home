@@ -275,5 +275,7 @@
   "rec_failed": "Nie udało się odtworzyć tego nagrania",
   "rec_none": "Brak nagrań",
   "rec_error": "Nagrania niedostępne: {e}",
-  "rec_folder": "Folder nagrań"
+  "rec_folder": "Folder nagrań",
+  "set_recordings_admin_only": "Nagrania tylko dla administratorów",
+  "recordings_admin_text": "Przeglądarka multimediów Home Assistant nadal pokazuje je wszystkim użytkownikom."
 }

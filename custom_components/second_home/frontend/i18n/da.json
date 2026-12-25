@@ -275,5 +275,7 @@
   "rec_failed": "Optagelsen kunne ikke afspilles",
   "rec_none": "Ingen optagelse",
   "rec_error": "Optagelser utilgængelige: {e}",
-  "rec_folder": "Mappe til optagelser"
+  "rec_folder": "Mappe til optagelser",
+  "set_recordings_admin_only": "Optagelser kun for administratorer",
+  "recordings_admin_text": "Home Assistants mediebrowser viser dem stadig for alle brugere."
 }

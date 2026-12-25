@@ -275,5 +275,7 @@
   "rec_failed": "Deze opname kon niet worden afgespeeld",
   "rec_none": "Geen opname",
   "rec_error": "Opnamen niet beschikbaar: {e}",
-  "rec_folder": "Map van de opnamen"
+  "rec_folder": "Map van de opnamen",
+  "set_recordings_admin_only": "Opnames alleen voor beheerders",
+  "recordings_admin_text": "De mediabrowser van Home Assistant toont ze nog steeds aan alle gebruikers."
 }

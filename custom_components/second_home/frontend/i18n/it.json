@@ -275,5 +275,7 @@
   "rec_failed": "Impossibile riprodurre questa registrazione",
   "rec_none": "Nessuna registrazione",
   "rec_error": "Registrazioni non disponibili: {e}",
-  "rec_folder": "Cartella delle registrazioni"
+  "rec_folder": "Cartella delle registrazioni",
+  "set_recordings_admin_only": "Registrazioni solo per gli amministratori",
+  "recordings_admin_text": "Il browser multimediale di Home Assistant le mostra comunque a tutti gli utenti."
 }

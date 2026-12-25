@@ -275,5 +275,7 @@
   "rec_failed": "Não foi possível reproduzir esta gravação",
   "rec_none": "Nenhuma gravação",
   "rec_error": "Gravações indisponíveis: {e}",
-  "rec_folder": "Pasta das gravações"
+  "rec_folder": "Pasta das gravações",
+  "set_recordings_admin_only": "Gravações apenas para administradores",
+  "recordings_admin_text": "O navegador multimédia do Home Assistant continua a mostrá-las a todos os utilizadores."
 }

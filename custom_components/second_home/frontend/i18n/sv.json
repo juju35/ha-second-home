@@ -275,5 +275,7 @@
   "rec_failed": "Inspelningen kunde inte spelas upp",
   "rec_none": "Ingen inspelning",
   "rec_error": "Inspelningar otillgängliga: {e}",
-  "rec_folder": "Mapp för inspelningar"
+  "rec_folder": "Mapp för inspelningar",
+  "set_recordings_admin_only": "Inspelningar endast för administratörer",
+  "recordings_admin_text": "Home Assistants mediebläddrare visar dem fortfarande för alla användare."
 }

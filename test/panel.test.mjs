@@ -243,3 +243,11 @@ test("recordings: a card for the cameras that have a folder, set in the settings
   const sent = el._hass.sent.findLast((m) => m.type === "second_home/update_settings");
   assert.deepEqual(sent.recordings, { "camera.entrance": "/media/entrance", "camera.terrace": "/media/terrace" });
 });
+
+test("recordings for administrators only: no card for the others", async () => {
+  const settings = { ...inventory.settings, recordings: { "camera.entrance": "/media/entrance" }, recordings_admin_only: true };
+  const inv = { ...inventory, settings };
+  assert.match(html(await open("overview", makeHass({}, inv))), /data-recs/);
+  assert.doesNotMatch(html(await open("overview", makeHass({ user: { is_admin: false } }, inv))), /data-recs/);
+  assert.match(html(await open("settings", makeHass({}, inv))), /data-key="recordings_admin_only"/);
+});

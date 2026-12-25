@@ -275,5 +275,7 @@
   "rec_failed": "Не вдалося відтворити цей запис",
   "rec_none": "Немає записів",
   "rec_error": "Записи недоступні: {e}",
-  "rec_folder": "Папка записів"
+  "rec_folder": "Папка записів",
+  "set_recordings_admin_only": "Записи лише для адміністраторів",
+  "recordings_admin_text": "Медіабраузер Home Assistant і далі показує їх усім користувачам."
 }
