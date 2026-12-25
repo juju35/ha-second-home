@@ -321,6 +321,7 @@ export class SecondHome extends HTMLElement {
       <nav class="tabs" role="tablist">${nav}</nav><main><div class="stack">${body}</div>${this._toast ? `<div class="toast" role="alert">${hmTe(this._toast)}</div>` : ""}</main>`;
     // The folded bar copies the status pill: drawn again with it
     const stale = !!this.hasAttribute?.("pf-folded") && this._blocks.get("status") !== blocks.get("status");
+    const top = globalThis.scrollY;
     if (full || stale || layout !== this._layout) this._drawAll(layout, blocks, tone);
     else for (const [id, html] of blocks) if (this._blocks.get(id) !== html) this._fill(id, html);
     this._blocks = blocks;
@@ -328,6 +329,8 @@ export class SecondHome extends HTMLElement {
     this._zoomable();
     this._names();
     this._recordings();
+    // Drawn whole again, Safari goes back to the top of the page
+    if (globalThis.scrollY !== top) scrollTo(0, top);
   }
   /** The big pictures of the cameras can be zoomed in on; the zoom of one that is not big any more is forgotten. */
   _zoomable() {
