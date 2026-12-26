@@ -5,6 +5,7 @@
 ### Features
 - **28 room pictures** in the house of the overview, in place of the former furnished rooms: living room, lounge, home cinema, gym, baby's room, guest room, laundry, workshop, attic… each with its own look by night.
 - **juju35 house**, a new look with its attic, now the default one for a new second home. A look picked before stays.
+- **Attic**: the area of an attic is drawn under the roof of the juju35 house, the country house and the chalet, with its label and its state, and as a room over every floor in the other houses, whatever its floor in Home Assistant.
 - **Rooms and illustrations**, in Settings: how each room was understood, and a window to pick another picture for it, in place of the list of ten types. A type picked before stays.
 - **Cabin** is now called **Mobile home**.
 

@@ -149,6 +149,21 @@ test("each house draws, its ids its own, the same twice", () => {
   }
 });
 
+test("an attic is under the roof of a house open there, else a room over every floor", async () => {
+  for (const [style, loft] of Object.entries({ juju35: true, country: true, chalet: true, coastal: false, modern: false, apartment: false, cabin: false })) {
+    const inv = structuredClone(inventory);
+    inv.settings.style = style;
+    const { temperature } = inv.levels[1].rooms[0];
+    inv.levels[1].rooms.push({ ...inv.levels[1].rooms[0], id: "attic", name: "Attic", type: "attic", told: "attic" });
+    assert.ok(temperature);
+    const tags = [...html(await open("overview", makeHass({}, inv))).matchAll(/<button class="rtag" style="([^"]*)"[^>]*title="([^"]*)"/g)];
+    assert.equal(tags.length, 7, style);
+    assert.equal(tags[0][2], "Attic", style);
+    assert.equal(/translateX/.test(tags[0][1]), loft, style);
+    assert.equal(tags.filter(([, at]) => /translateX/.test(at)).length, loft ? 1 : 0, style);
+  }
+});
+
 test("the month, the past stays, the lows and the meters", () => {
   const { days } = hm.hmMonth(inventory, NOW, 0, 1);
   assert.equal(days.length % 7, 0);

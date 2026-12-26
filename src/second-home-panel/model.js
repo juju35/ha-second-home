@@ -44,7 +44,11 @@ export const hmFit = (rooms, urgent) => {
 /** The levels as the drawing wants them: at most four rooms each, those that need attention first. */
 export const hmFloors = (c, levels) => {
   const lived = c.inv.mode === "occupied";
-  return levels.map((l) => ({
+  // An attic is over every floor; the houses open under their roof draw it there
+  const all = levels.flatMap((l) => l.rooms);
+  const attic = all.length > 1 && all.find((r) => r.type === "attic");
+  const rest = levels.map((l) => ({ under: l.under, rooms: l.rooms.filter((r) => r !== attic) })).filter((l) => l.rooms.length);
+  return [...(attic ? [{ under: false, rooms: [attic] }] : []), ...rest].map((l) => ({
     under: l.under,
     rooms: hmFit(l.rooms, (r) => (r.wet || r.alarm ? 1000 : 0) + (r.t === null ? -50 : -r.t)).map((r) => (r.type === "more" ? r : { ...r, on: r.lit || (r.open ?? lived) })),
   }));

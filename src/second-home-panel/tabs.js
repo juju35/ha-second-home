@@ -50,9 +50,9 @@ const hmCutaway = (c, levels) => {
   const rooms = floors.flatMap((f) => f.rooms);
   const crowd = Math.max(...floors.map((f) => f.rooms.length));
   const tags = places
-    .map(({ left, top, width, height }, n) => {
+    .map(({ left, top, width, height, loft }, n) => {
       const room = rooms[n];
-      const at = `left:${left.toFixed(2)}%;top:${top.toFixed(2)}%;`;
+      const at = loft ? `left:50%;top:${(top + height * loft).toFixed(2)}%;transform:translateX(-50%);margin:0;` : `left:${left.toFixed(2)}%;top:${top.toFixed(2)}%;`;
       if (room.type === "more") return `<button class="rmore" data-goto="rooms" style="${at}width:${width.toFixed(2)}%;height:${height.toFixed(2)}%"><b>+${room.n}</b>${hmTe("more_rooms")}</button>`;
       const id = room.temperature;
       return `<button class="rtag" style="${at}max-width:${width.toFixed(2)}%"${id ? ` data-action="more" data-entity="${hmEsc(id)}"` : ' data-goto="rooms"'} title="${hmEsc(room.name)}"><span class="rn">${hmEsc(room.name)}</span>${room.t === null ? "" : `<b class="t-${hmTone(c, room.t)}">${hmEsc(hmFmt(hass, hmFahrenheit(hass) ? (room.t * 9) / 5 + 32 : room.t))}°</b>`}<span class="rc">${hmChipsHtml(room)}</span></button>`;
