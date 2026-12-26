@@ -280,5 +280,12 @@
   "rec_error": "Optagelser utilgængelige: {e}",
   "rec_folder": "Mappe til optagelser",
   "set_recordings_admin_only": "Optagelser kun for administratorer",
-  "recordings_admin_text": "Home Assistants mediebrowser viser dem stadig for alle brugere."
+  "recordings_admin_text": "Home Assistants mediebrowser viser dem stadig for alle brugere.",
+  "frigate_player": "Afspiller",
+  "frigate_player_hint": "Automatisk: Home Assistants afspiller, Frigates understream til SD; Frigate: altid Frigates go2rtc",
+  "frigate_auto": "Automatisk",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD-stream",
+  "frigate_sd_hint": "Frigates go2rtc-stream til SD; {camera} er kameraets navn"
 }

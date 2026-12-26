@@ -280,5 +280,12 @@
   "rec_error": "Снимци нису доступни: {e}",
   "rec_folder": "Фасцикла снимака",
   "set_recordings_admin_only": "Снимци само за администраторе",
-  "recordings_admin_text": "Прегледач медија Home Assistant-а их и даље приказује свим корисницима."
+  "recordings_admin_text": "Прегледач медија Home Assistant-а их и даље приказује свим корисницима.",
+  "frigate_player": "Плејер",
+  "frigate_player_hint": "Аутоматски: плејер Home Assistant, подток Frigate за SD; Frigate: увек go2rtc из Frigate",
+  "frigate_auto": "Аутоматски",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD ток",
+  "frigate_sd_hint": "go2rtc ток из Frigate за SD; {camera} је назив камере"
 }

@@ -280,5 +280,12 @@
   "rec_error": "Ieraksti nav pieejami: {e}",
   "rec_folder": "Ierakstu mape",
   "set_recordings_admin_only": "Ieraksti tikai administratoriem",
-  "recordings_admin_text": "Home Assistant multivides pārlūks tos joprojām rāda visiem lietotājiem."
+  "recordings_admin_text": "Home Assistant multivides pārlūks tos joprojām rāda visiem lietotājiem.",
+  "frigate_player": "Atskaņotājs",
+  "frigate_player_hint": "Automātiski: Home Assistant atskaņotājs, Frigate apakšplūsma SD; Frigate: vienmēr Frigate go2rtc",
+  "frigate_auto": "Automātiski",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD plūsma",
+  "frigate_sd_hint": "Frigate go2rtc plūsma SD; {camera} ir kameras nosaukums"
 }

@@ -280,5 +280,12 @@
   "rec_error": "Posnetki niso na voljo: {e}",
   "rec_folder": "Mapa posnetkov",
   "set_recordings_admin_only": "Posnetki samo za skrbnike",
-  "recordings_admin_text": "Brskalnik medijev Home Assistanta jih še vedno prikazuje vsem uporabnikom."
+  "recordings_admin_text": "Brskalnik medijev Home Assistanta jih še vedno prikazuje vsem uporabnikom.",
+  "frigate_player": "Predvajalnik",
+  "frigate_player_hint": "Samodejno: predvajalnik Home Assistant, podtok Frigate za SD; Frigate: vedno go2rtc Frigate",
+  "frigate_auto": "Samodejno",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Tok SD",
+  "frigate_sd_hint": "Tok go2rtc Frigate za SD; {camera} je ime kamere"
 }

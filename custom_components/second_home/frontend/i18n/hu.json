@@ -280,5 +280,12 @@
   "rec_error": "A felvételek nem érhetők el: {e}",
   "rec_folder": "Felvételek mappája",
   "set_recordings_admin_only": "Felvételek csak rendszergazdáknak",
-  "recordings_admin_text": "A Home Assistant médiaböngészője továbbra is minden felhasználónak megmutatja őket."
+  "recordings_admin_text": "A Home Assistant médiaböngészője továbbra is minden felhasználónak megmutatja őket.",
+  "frigate_player": "Lejátszó",
+  "frigate_player_hint": "Automatikus: a Home Assistant lejátszója, SD-hez a Frigate alfolyama; Frigate: mindig a Frigate go2rtc-je",
+  "frigate_auto": "Automatikus",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD folyam",
+  "frigate_sd_hint": "A Frigate go2rtc-folyama SD-hez; {camera} a kamera neve"
 }

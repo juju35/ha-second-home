@@ -280,5 +280,12 @@
   "rec_error": "Opnamen niet beschikbaar: {e}",
   "rec_folder": "Map van de opnamen",
   "set_recordings_admin_only": "Opnames alleen voor beheerders",
-  "recordings_admin_text": "De mediabrowser van Home Assistant toont ze nog steeds aan alle gebruikers."
+  "recordings_admin_text": "De mediabrowser van Home Assistant toont ze nog steeds aan alle gebruikers.",
+  "frigate_player": "Speler",
+  "frigate_player_hint": "Automatisch: speler van Home Assistant, substream van Frigate voor SD; Frigate: altijd go2rtc van Frigate",
+  "frigate_auto": "Automatisch",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD-stream",
+  "frigate_sd_hint": "go2rtc-stream van Frigate voor SD; {camera} is de cameranaam"
 }

@@ -29,6 +29,8 @@ from .const import (
     CONF_ADMIN_ONLY,
     CONF_BADGE,
     CONF_CAMERA_NAMES,
+    CONF_FRIGATE_PLAYER,
+    CONF_FRIGATE_SD_STREAM,
     CONF_FROST,
     CONF_HOT_WATER_BEFORE,
     CONF_HUMIDITY,
@@ -42,8 +44,10 @@ from .const import (
     CONF_STYLE,
     CONF_TARGET,
     CONF_WATER_DELAY,
+    DEFAULT_FRIGATE_SD_STREAM,
     DEFAULTS,
     DOMAIN,
+    FRIGATE_PLAYERS,
     PANEL_ICON,
     PANEL_PATH,
     PANEL_TITLE,
@@ -194,6 +198,11 @@ def _between(low: float, high: float) -> vol.All:
             lambda folders: {camera: folder for camera, folder in folders.items() if folder},
         ),
         vol.Optional(CONF_RECORDINGS_ADMIN): bool,
+        vol.Optional(CONF_FRIGATE_PLAYER): vol.In(FRIGATE_PLAYERS),
+        # Emptied: back to the default
+        vol.Optional(CONF_FRIGATE_SD_STREAM): vol.All(
+            str, vol.Length(max=100), lambda stream: stream.strip() or DEFAULT_FRIGATE_SD_STREAM
+        ),
         vol.Optional(CONF_NOTIFY): [vol.All(str, vol.Match(r"^mobile_app_\w+$"))],
         vol.Optional(CONF_KEEP): _between(5, 16),
         vol.Optional(CONF_TARGET): _between(15, 25),

@@ -1,7 +1,7 @@
 """Constants for the Second Home integration."""
 
 DOMAIN = "second_home"
-VERSION = "1.3.4"
+VERSION = "1.4.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /second_home, so the frontend's panel
 # route never shadows the files)
@@ -33,6 +33,8 @@ CONF_ILLUSTRATION_THEME = "illustration_theme"
 CONF_CAMERA_NAMES = "camera_names"
 CONF_RECORDINGS = "recordings"
 CONF_RECORDINGS_ADMIN = "recordings_admin_only"
+CONF_FRIGATE_PLAYER = "frigate_player"
+CONF_FRIGATE_SD_STREAM = "frigate_sd_stream"
 CONF_BADGE = "badge"
 CONF_NOTIFY = "notify"
 CONF_KEEP = "keep"
@@ -51,6 +53,9 @@ AUTOS = (CONF_AUTO_HEAT, CONF_AUTO_WATER, CONF_AUTO_HOT_WATER, CONF_AUTO_ALARM, 
 THEMES = ("auto", "day", "night")
 # The names on the pictures of the cameras: shown, gone after a few seconds, or left out
 CAMERA_NAMES = ("on", "auto", "off")
+# What the Live button of the Frigate cameras plays (src/second-home-panel/camera-frigate.js)
+FRIGATE_PLAYERS = ("auto", "frigate", "home_assistant")
+DEFAULT_FRIGATE_SD_STREAM = "{camera}_sub"
 DEFAULTS = {
     CONF_NAME: "Second home",
     CONF_STYLE: "chalet",
@@ -60,6 +65,8 @@ DEFAULTS = {
     CONF_CAMERA_NAMES: "on",
     CONF_RECORDINGS: {},
     CONF_RECORDINGS_ADMIN: False,
+    CONF_FRIGATE_PLAYER: "auto",
+    CONF_FRIGATE_SD_STREAM: DEFAULT_FRIGATE_SD_STREAM,
     CONF_BADGE: True,
     CONF_NOTIFY: [],
     CONF_KEEP: 8,

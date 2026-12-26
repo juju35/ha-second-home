@@ -280,5 +280,12 @@
   "rec_error": "Enregistrements indisponibles : {e}",
   "rec_folder": "Dossier des enregistrements",
   "set_recordings_admin_only": "Enregistrements réservés aux administrateurs",
-  "recordings_admin_text": "Le navigateur de médias de Home Assistant les propose toujours à tous les utilisateurs."
+  "recordings_admin_text": "Le navigateur de médias de Home Assistant les propose toujours à tous les utilisateurs.",
+  "frigate_player": "Lecteur",
+  "frigate_player_hint": "Automatique : lecteur de Home Assistant, sous-flux Frigate en SD ; Frigate : toujours le go2rtc de Frigate",
+  "frigate_auto": "Automatique",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Flux SD",
+  "frigate_sd_hint": "Flux go2rtc de Frigate lu en SD ; {camera} est le nom de la caméra"
 }

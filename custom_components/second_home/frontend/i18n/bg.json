@@ -280,5 +280,12 @@
   "rec_error": "Записите не са налични: {e}",
   "rec_folder": "Папка със записите",
   "set_recordings_admin_only": "Записи само за администратори",
-  "recordings_admin_text": "Медийният браузър на Home Assistant продължава да ги показва на всички потребители."
+  "recordings_admin_text": "Медийният браузър на Home Assistant продължава да ги показва на всички потребители.",
+  "frigate_player": "Плейър",
+  "frigate_player_hint": "Автоматично: плейърът на Home Assistant, подпотокът на Frigate за SD; Frigate: винаги go2rtc на Frigate",
+  "frigate_auto": "Автоматично",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD поток",
+  "frigate_sd_hint": "go2rtc поток на Frigate за SD; {camera} е името на камерата"
 }

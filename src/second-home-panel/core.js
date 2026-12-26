@@ -9,7 +9,7 @@
  * English is built in; the other languages are loaded on demand from /second_home/i18n/<lang>.json.
  */
 
-export const SECOND_HOME_VERSION = "1.3.4";
+export const SECOND_HOME_VERSION = "1.4.0";
 export const HM_TABS = ["overview", "arrival", "rooms", "events", "visits", "settings"];
 export const HM_ACCENT = "#2f62b5";
 
@@ -297,6 +297,13 @@ export const HM_EN = {
   rec_folder: "Recordings folder",
   set_recordings_admin_only: "Recordings for administrators only",
   recordings_admin_text: "Home Assistant's media browser still lists them for every user.",
+  frigate_player: "Player",
+  frigate_player_hint: "Automatic: Home Assistant's player, Frigate's sub-stream for SD; Frigate: always Frigate's go2rtc",
+  frigate_auto: "Automatic",
+  frigate_frigate: "Frigate (go2rtc)",
+  frigate_home_assistant: "Home Assistant",
+  frigate_sd: "SD stream",
+  frigate_sd_hint: "Frigate go2rtc stream played in SD; {camera} is the camera name",
 };
 
 /** HTML-escaped text, for every value written into the panel. */

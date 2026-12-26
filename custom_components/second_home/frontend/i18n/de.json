@@ -280,5 +280,12 @@
   "rec_error": "Aufnahmen nicht verfügbar: {e}",
   "rec_folder": "Ordner der Aufnahmen",
   "set_recordings_admin_only": "Aufnahmen nur für Administratoren",
-  "recordings_admin_text": "Der Medienbrowser von Home Assistant zeigt sie weiterhin allen Benutzern."
+  "recordings_admin_text": "Der Medienbrowser von Home Assistant zeigt sie weiterhin allen Benutzern.",
+  "frigate_player": "Player",
+  "frigate_player_hint": "Automatisch: Player von Home Assistant, Frigate-Substream für SD; Frigate: immer go2rtc von Frigate",
+  "frigate_auto": "Automatisch",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD-Stream",
+  "frigate_sd_hint": "go2rtc-Stream von Frigate für SD; {camera} ist der Kameraname"
 }

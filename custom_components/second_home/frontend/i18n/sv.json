@@ -280,5 +280,12 @@
   "rec_error": "Inspelningar otillgängliga: {e}",
   "rec_folder": "Mapp för inspelningar",
   "set_recordings_admin_only": "Inspelningar endast för administratörer",
-  "recordings_admin_text": "Home Assistants mediebläddrare visar dem fortfarande för alla användare."
+  "recordings_admin_text": "Home Assistants mediebläddrare visar dem fortfarande för alla användare.",
+  "frigate_player": "Spelare",
+  "frigate_player_hint": "Automatisk: Home Assistants spelare, Frigates underström för SD; Frigate: alltid Frigates go2rtc",
+  "frigate_auto": "Automatisk",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD-ström",
+  "frigate_sd_hint": "Frigates go2rtc-ström för SD; {camera} är kamerans namn"
 }

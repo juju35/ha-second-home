@@ -156,6 +156,28 @@ async def test_levels_rooms_and_roles(hass: HomeAssistant, house):
     assert found["main"]["temperature"] == "sensor.salon_temperature"
 
 
+async def test_a_frigate_camera_stands_for_the_one_it_reads(hass: HomeAssistant, house):
+    """The native camera leaves the list: the only one of its area, else the one with its name; Birdseye is none."""
+    registry = er.async_get(hass)
+    for name, area in (
+        ("terrace_frigate", "Terrace"),
+        ("salon_left", "Living room"),
+        ("birdseye", None),
+        ("lonely", "Cellar"),
+    ):
+        registry.async_get_or_create("camera", "frigate", name, suggested_object_id=name)
+        registry.async_update_entity(f"camera.{name}", area_id=area and house[area])
+        hass.states.async_set(f"camera.{name}", "recording", {"friendly_name": name.replace("_", " ").capitalize()})
+    _add(hass, "camera.left", "idle", house["Living room"], friendly_name="Salon left")
+    _add(hass, "camera.right", "idle", house["Living room"])
+    roles = async_inventory(hass, house["options"])["roles"]
+    assert roles["cameras"] == ["camera.lonely", "camera.right", "camera.salon_left", "camera.terrace_frigate"]
+    assert roles["camera_native"] == {
+        "camera.salon_left": "camera.left",
+        "camera.terrace_frigate": "camera.terrace",
+    }
+
+
 async def test_options_override_what_is_found(hass: HomeAssistant, house):
     _add(hass, "sensor.tank", 60, unit_of_measurement="%")
     chosen = {
@@ -446,6 +468,12 @@ async def test_commands(hass: HomeAssistant, house, hass_ws_client, hass_read_on
     assert not (await ask(type="second_home/update_settings", recordings={"light.a": "/media/a"}))["success"]
     answer = await ask(type="second_home/update_settings", recordings_admin_only=True)
     assert answer["result"]["settings"]["recordings_admin_only"] is True
+    assert not (await ask(type="second_home/update_settings", frigate_player="vlc"))["success"]
+    answer = await ask(type="second_home/update_settings", frigate_player="frigate", frigate_sd_stream=" {camera}_low ")
+    assert answer["result"]["settings"]["frigate_player"] == "frigate"
+    assert answer["result"]["settings"]["frigate_sd_stream"] == "{camera}_low"
+    answer = await ask(type="second_home/update_settings", frigate_sd_stream=" ")
+    assert answer["result"]["settings"]["frigate_sd_stream"] == "{camera}_sub"
     reader = await hass_ws_client(hass, hass_read_only_access_token)
     assert not (await ask(reader, type="second_home/update_settings", keep=10))["success"]
 
