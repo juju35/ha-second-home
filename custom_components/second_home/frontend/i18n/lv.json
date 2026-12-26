@@ -287,5 +287,6 @@
   "frigate_frigate": "Frigate (go2rtc)",
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "SD plūsma",
-  "frigate_sd_hint": "Frigate go2rtc plūsma SD; {camera} ir kameras nosaukums"
+  "frigate_sd_hint": "Frigate go2rtc plūsma SD; {camera} ir kameras nosaukums",
+  "frigate_down": "Frigate nav pieejams"
 }

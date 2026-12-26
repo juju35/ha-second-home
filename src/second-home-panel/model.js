@@ -1,4 +1,5 @@
 // ── What the tabs read, worked out from the inventory and the states ──
+import { hmSeen } from "./camera-frigate.js";
 import { hmCelsius, hmIsOn, hmMidnight, hmNum, hmUnit, hmValid } from "./core.js";
 import { hmFit } from "./house.js";
 
@@ -83,7 +84,11 @@ export const hmBeforeLeaving = (c, levels) => {
 /** The camera shown big: the one picked, else the one that sees something move, else the first. */
 export const hmCameras = (c) => {
   const { cameras, camera_motion: motion = {} } = c.inv.roles;
-  const moving = (id) => !!motion[id] && c.hass.states[motion[id]]?.state === "on";
+  // The sensor of the camera shown: Frigate's is gone with it
+  const moving = (id) => {
+    const sensor = motion[hmSeen(c.hass, c.inv.roles, id)] || motion[id];
+    return !!sensor && c.hass.states[sensor]?.state === "on";
+  };
   const big = cameras.includes(c.camera) ? c.camera : cameras.find(moving) || cameras[0];
   return [big, ...cameras.filter((id) => id !== big)].filter(Boolean).map((id) => ({ id, moving: moving(id) }));
 };

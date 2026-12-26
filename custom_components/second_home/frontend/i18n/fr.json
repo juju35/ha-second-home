@@ -287,5 +287,6 @@
   "frigate_frigate": "Frigate (go2rtc)",
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Flux SD",
-  "frigate_sd_hint": "Flux go2rtc de Frigate lu en SD ; {camera} est le nom de la caméra"
+  "frigate_sd_hint": "Flux go2rtc de Frigate lu en SD ; {camera} est le nom de la caméra",
+  "frigate_down": "Frigate indisponible"
 }

@@ -287,5 +287,6 @@
   "frigate_frigate": "Frigate (go2rtc)",
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "SD folyam",
-  "frigate_sd_hint": "A Frigate go2rtc-folyama SD-hez; {camera} a kamera neve"
+  "frigate_sd_hint": "A Frigate go2rtc-folyama SD-hez; {camera} a kamera neve",
+  "frigate_down": "A Frigate nem elérhető"
 }

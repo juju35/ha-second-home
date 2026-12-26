@@ -287,5 +287,6 @@
   "frigate_frigate": "Frigate (go2rtc)",
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "SD-ström",
-  "frigate_sd_hint": "Frigates go2rtc-ström för SD; {camera} är kamerans namn"
+  "frigate_sd_hint": "Frigates go2rtc-ström för SD; {camera} är kamerans namn",
+  "frigate_down": "Frigate inte tillgänglig"
 }
