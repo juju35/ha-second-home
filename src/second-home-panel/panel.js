@@ -374,7 +374,8 @@ export class SecondHome extends HTMLElement {
       recordings: this._tab === "overview" && this._recSources().length > 0,
       month: this._month,
       live: this._live,
-      plays: this._plays,
+      // Of the player in place: not of the one stopped, or of another camera, before the new one is made
+      plays: this._plays && this._player?.entity === this._live,
       // Zoomed in on one, or one played live, the cameras keep their places, whatever moves elsewhere
       camera: this._camera || (this._live && this._first) || ([...this._zooms.values()].some((v) => v.k > 1) && this._first) || "",
       now,
