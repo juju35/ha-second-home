@@ -149,6 +149,22 @@ test("Live: in the picture, kept while the page is drawn again, stopped with its
   await page.clock.runFor(16000);
   await page.waitForFunction(() => window.opened.length);
   assert.deepEqual(await page.evaluate(() => [window.opened, window.open_, !!$("hm-frigate-player")]), [["camera.entrance"], 0, false]);
+  // Frigate goes down while it is watched: the native camera's picture at once
+  await page.evaluate(() => $(".live").click());
+  await page.waitForFunction(() => window.open_ === 1);
+  const fell = await page.evaluate(() => {
+    const { hass, inv } = { hass: el._hass, inv: el._inv };
+    el._inv = { ...inv, roles: { ...inv.roles, camera_native: { "camera.entrance": "camera.tapo" } } };
+    el.hass = { ...hass, entities: { "camera.entrance": { platform: "frigate" } }, states: { ...hass.states, "camera.tapo": hass.states["camera.terrace"], "camera.entrance": { entity_id: "camera.entrance", state: "unavailable", attributes: {} } } };
+    el._render(true);
+    const cam = $('.cam[data-entity="camera.entrance"]');
+    const out = [!!cam.querySelector("img"), !!$("hm-frigate-player"), window.open_];
+    el._inv = inv;
+    el.hass = hass;
+    el._render(true);
+    return out;
+  });
+  assert.deepEqual(fell, [true, false, 0]);
   // Frigate down: the native camera's picture, with its dialog, or a word where there is none
   const down = await page.evaluate(async () => {
     const off = (id) => ({ entity_id: id, state: "unavailable", attributes: { friendly_name: id } });
@@ -176,4 +192,14 @@ test("Live: in the picture, kept while the page is drawn again, stopped with its
     [["camera.tapo", "/media/tapo"], ["camera.terrace", ""]],
   ]);
   await page.close();
+});
+
+test("Frigate down: the native camera's motion counts; listed too, it is not shown twice", () => {
+  const states = { "camera.f": { state: "unavailable" }, "camera.n": { state: "idle" }, "binary_sensor.f": { state: "unavailable" }, "binary_sensor.n": { state: "on" } };
+  const roles = { cameras: ["camera.a", "camera.f"], camera_native: { "camera.f": "camera.n" }, camera_motion: { "camera.f": "binary_sensor.f", "camera.n": "binary_sensor.n" } };
+  const c = { hass: { states }, inv: { roles }, camera: "" };
+  assert.deepEqual(hm.hmCameras(c).map((x) => [x.id, x.moving]), [["camera.f", true], ["camera.a", false]]);
+  states["camera.f"].state = "idle";
+  assert.equal(hm.hmCameras(c)[0].id, "camera.a");
+  assert.equal(hm.hmSeen({ states: { ...states, "camera.f": { state: "unavailable" } } }, { ...roles, cameras: ["camera.f", "camera.n"] }, "camera.f"), "camera.f");
 });

@@ -108,7 +108,7 @@ const hmSecurity = (c) => {
       const s = states[seen];
       const src = s?.attributes?.entity_picture;
       const down = !hmValid(states[id]) && hmIsFrigate(c.hass, id);
-      const live = c.live === id && hmValid(s);
+      const live = c.live === id && hmValid(states[id]);
       const over = n === 3 && cams.length > 4 ? `<span class="cmore">+${cams.length - 4}</span>` : "";
       return `<button class="cam" data-action="${n === 0 || cams.length === 2 ? "more" : "camera"}" data-entity="${hmEsc(id)}" aria-label="${hmEsc(hmNameOf(c, id))}">${live ? `<span class="lv" data-live="${hmEsc(id)}"></span>` : hmValid(s) && src ? `<img data-cam="${hmEsc(src)}" src="${hmEsc(src)}" alt="">` : `<span class="nocam">${hmIcon("cctvOff", 26)}${hmTe(down ? "frigate_down" : "no_picture")}</span>`}${down && seen !== id ? `<i class="fdown">${hmIcon("alert", 14)}<span>${hmTe("frigate_down")}</span></i>` : ""}${moving ? `<i class="cmo">${hmTe("motion")}</i>` : ""}<b>${hmEsc(hmNameOf(c, id))}</b>${over}</button>`;
     })

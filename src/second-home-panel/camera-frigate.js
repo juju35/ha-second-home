@@ -14,7 +14,8 @@ export const hmIsFrigate = (hass, id) => {
 /** The camera whose picture is shown: itself, or the native one it reads while Frigate is unavailable. */
 export const hmSeen = (hass, roles, id) => {
   const native = roles.camera_native?.[id];
-  return native && !hmValid(hass.states[id]) && hmValid(hass.states[native]) ? native : id;
+  // Listed too, its picture is already there
+  return native && !roles.cameras?.includes(native) && !hmValid(hass.states[id]) && hmValid(hass.states[native]) ? native : id;
 };
 /** What the Live button of a camera plays: { path, stream }, or null without one. */
 export const hmFrigate = (hass, id, settings) => {

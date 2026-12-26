@@ -24,5 +24,5 @@ export { hmFit, hmHouseSvg } from "./house.js";
 export { hmCameras, hmLows, hmMonth, hmPast, hmUsed } from "./model.js";
 export { hmRecAt, hmRecClips, hmRecConf, hmRecCopied, hmRecDayOf, hmRecDays, hmRecPath, hmRecReady, hmRecSources, hmRecTapo, hmRecTimes } from "./recordings-source.js";
 export { hmRecEnd, hmRecNext, hmRecOn } from "./recordings-all.js";
-export { hmFrigate } from "./camera-frigate.js";
+export { hmFrigate, hmSeen } from "./camera-frigate.js";
 export { SecondHome } from "./panel.js";
