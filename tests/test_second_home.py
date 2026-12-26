@@ -1,7 +1,9 @@
 """Discovery, the rules, the plan before a stay, leaving, the visits, the commands and the flows."""
 
 import asyncio
+import json
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 import voluptuous as vol
@@ -16,7 +18,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
-from custom_components.second_home.const import AUTOS, DEFAULTS, DOMAIN, PANEL_PATH
+from custom_components.second_home.const import AUTOS, DEFAULTS, DOMAIN, PANEL_PATH, ROOM_TYPES
 from custom_components.second_home.diagnostics import async_get_config_entry_diagnostics
 from custom_components.second_home.discovery import async_inventory
 from custom_components.second_home.room_names import room_told
@@ -220,6 +222,8 @@ async def test_without_floor_or_area_everything_is_the_second_home(hass: HomeAss
         ("Σαλόνι", "living"),
         ("Łazienka", "bathroom"),
         ("Buanderie", "laundry"),
+        ("Práčovňa", "laundry"),
+        ("Pracovňa", "office"),
         ("Garage", "garage"),
         ("Chambre d'amis", "guest"),
         ("Flur", "corridor"),
@@ -234,6 +238,16 @@ def test_the_icon_tells_a_room_when_its_name_does_not():
     assert room_told("Xyz", "mdi:sofa") == "living"
     assert room_told("Bureau", "mdi:sofa") == "office"
     assert room_told("Chambre", "mdi:teddy-bear") == "kids"
+
+
+def test_the_name_of_a_picture_tells_it_in_every_language():
+    """But for the words two rooms share in a language, or with a room of another one."""
+    shared = {("workshop", "office"), ("lounge", "living")}
+    for file in (Path(__file__).parent.parent / "custom_components/second_home/frontend/i18n").glob("*.json"):
+        texts = json.loads(file.read_text(encoding="utf-8"))
+        for kind in ROOM_TYPES:
+            told = room_told(texts[f"il_{kind}"], None)
+            assert told == kind or (kind, told) in shared, (file.stem, texts[f"il_{kind}"], told)
 
 
 async def test_a_room_nothing_tells_is_a_living_room_until_picked(hass: HomeAssistant):

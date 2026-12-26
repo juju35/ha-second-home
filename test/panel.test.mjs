@@ -282,6 +282,15 @@ test("illustrations: the same as the integration's, each one drawn, by day and b
   }
 });
 
+test("a room shows the whole of its picture, narrow or wide: no piece of furniture is cut", () => {
+  // The lounge is 548 wide and needs 260 of height, the bedroom 628 and 284
+  for (const [type, wide, high] of [["lounge", 548, 260], ["bedroom", 628, 284]])
+    for (const w of [120, 182, 260, 400, 804]) {
+      const scale = Number(hm.hmRoomSvg({ type, on: true, w, h: 146, u: "t" }).match(/scale\(([\d.]+)\) translate/)[1]);
+      assert.ok(Math.abs(scale - Math.min(146 / high, w / wide)) < 0.001, `${type} ${w}: ${scale}`);
+    }
+});
+
 test("settings: each room with its picture and how it was found; one set back to automatic keeps the rest", async () => {
   const inv = structuredClone(inventory);
   inv.settings.rooms = { bedroom: { type: "guest", hidden: true } };
