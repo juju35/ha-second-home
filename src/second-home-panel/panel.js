@@ -691,8 +691,19 @@ export class SecondHome extends HTMLElement {
     await this._reload();
   }
   async _save(changes) {
-    const { settings } = await this._hass.callWS({ type: "second_home/update_settings", ...changes });
-    this._inv = { ...this._inv, settings };
+    // Kept at once: a second click, before the answer, starts from the first one
+    const before = this._inv.settings;
+    const mine = { ...before, ...changes };
+    this._inv = { ...this._inv, settings: mine };
+    try {
+      const { settings } = await this._hass.callWS({ type: "second_home/update_settings", ...changes });
+      // Changed again meanwhile: that answer is the one to wait for
+      if (this._inv.settings !== mine) return;
+      this._inv = { ...this._inv, settings };
+    } catch (err) {
+      if (this._inv.settings === mine) this._inv = { ...this._inv, settings: before };
+      throw err;
+    }
     await this._reload();
   }
 }

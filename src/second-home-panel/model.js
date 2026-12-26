@@ -95,10 +95,10 @@ export const hmPlaced = (c, levels) =>
     c.settings.room_order || [],
     (r) => ({ id: r.id, kind: r.type, loose: levels.some((l) => !l.id && l.rooms.includes(r)), basement: c.settings.rooms?.[r.id]?.basement }),
   );
-/** The levels as the drawing wants them: at most four rooms each, those that need attention first. */
+/** The levels as the drawing wants them, without the hidden rooms (left out once placed): at most four rooms each, those that need attention first. */
 export const hmFloors = (c, levels) => {
   const lived = c.inv.mode === "occupied";
-  return hmPlaced(c, levels).levels.map((l) => ({
+  return hmShown(hmPlaced(c, levels).levels).map((l) => ({
     under: l.under,
     rooms: hmFit(l.rooms, (r) => (r.wet || r.alarm ? 1000 : 0) + (r.t === null ? -50 : -r.t)).map((r) => (r.type === "more" ? r : { ...r, on: r.lit || (r.open ?? lived) })),
   }));

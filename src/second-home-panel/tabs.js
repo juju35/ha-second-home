@@ -43,9 +43,9 @@ const hmDrawn = ({ floors, ...look }) => {
   return hmLast;
 };
 const hmCutaway = (c, levels) => {
-  if (!levels.length) return hmCard("", "", hmEmpty("no_rooms"));
-  const { settings, inv, hass, night } = c;
   const floors = hmFloors(c, levels);
+  if (!floors.length) return hmCard("", "", hmEmpty("no_rooms"));
+  const { settings, inv, hass, night } = c;
   const { svg, ratio, places } = hmDrawn({ floors, lived: inv.mode === "occupied", night, style: settings.style, label: hmTe("house") });
   const rooms = floors.flatMap((f) => f.rooms);
   const crowd = Math.max(...floors.map((f) => f.rooms.length));
@@ -244,7 +244,7 @@ export const hmOverview = (c, b) => {
     hmValid(c.hass.states[r.power]) ? hmFig(hmT("power_now"), hmVal(c.hass, c.hass.states[r.power], 1)) : "",
     c.inv.mode === "occupied" ? "" : hmUsedFig(c, r.water, "water_used"),
   ]);
-  return `${b("tasks", hmTasks(c))}<div class="split"><div class="col">${b("house", hmCutaway(c, hmShown(levels)))}${b("figs", figs)}${b("security", hmSecurity(c))}${c.recordings ? '<div class="card recs" data-recs></div>' : ""}</div><div class="col">${b("gone", c.inv.mode === "occupied" ? hmLeave(c) : "")}${b("next", hmNext(c, levels, "next"))}${b("ready", c.inv.mode === "occupied" ? hmSupplies(c) : hmChecks(c, "ready_title", hmReady(c, levels)))}</div></div>`;
+  return `${b("tasks", hmTasks(c))}<div class="split"><div class="col">${b("house", hmCutaway(c, levels))}${b("figs", figs)}${b("security", hmSecurity(c))}${c.recordings ? '<div class="card recs" data-recs></div>' : ""}</div><div class="col">${b("gone", c.inv.mode === "occupied" ? hmLeave(c) : "")}${b("next", hmNext(c, levels, "next"))}${b("ready", c.inv.mode === "occupied" ? hmSupplies(c) : hmChecks(c, "ready_title", hmReady(c, levels)))}</div></div>`;
 };
 
 // ── Arrival ──

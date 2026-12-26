@@ -339,6 +339,26 @@ test("a cellar on no floor is in the basement; a room is put there or out of it,
   assert.ok(el._hass.sent.findLast((m) => m.room_order).room_order.indexOf(id) > 0);
 });
 
+test("two rooms hidden in a row, before the first answer: both stay; one refused is taken back", async () => {
+  const el = await open("settings");
+  const { callWS } = el._hass;
+  const sent = [];
+  let refuse = false;
+  el._hass.callWS = async (msg) => {
+    if (msg.type !== "second_home/update_settings") return callWS(msg);
+    sent.push(msg.rooms);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    if (refuse) throw new Error("no");
+    return { settings: { ...el._inv.settings, rooms: msg.rooms } };
+  };
+  await Promise.all([el._save({ rooms: el._room("kids", { hidden: true }) }), el._save({ rooms: el._room("kitchen", { hidden: true }) })]);
+  assert.deepEqual([sent[1].kids.hidden, sent[1].kitchen.hidden], [true, true]);
+  refuse = true;
+  const before = el._inv.settings;
+  await assert.rejects(el._save({ keep: 3 }));
+  assert.equal(el._inv.settings, before);
+});
+
 test("the window of the pictures: automatic first, then what the search leaves", () => {
   const kinds = (query, more = {}) => [...hm.hmPickHtml({ name: "<i>Den", told: null, pick: "", query, night: false, ...more }).matchAll(/data-pick="(\w*)" aria-pressed="(\w+)"/g)].map((m) => `${m[1]}:${m[2]}`);
   assert.equal(kinds("").length, 29);
