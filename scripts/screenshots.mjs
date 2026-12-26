@@ -54,6 +54,7 @@ export const shots = [
   { file: "panel-stay", tab: "overview", width: 1280, scene: "stay" },
   { file: "panel-recordings", tab: "overview", width: 390, scene: "recordings", open: ".rech", clip: ".recs" },
   { file: "panel-recordings-all", tab: "overview", width: 390, scene: "recordings", open: ".rech", next: 'hm-recordings [data-act="all"]', clip: ".recs" },
+  { file: "panel-settings-room", tab: "settings", width: 1280, open: '[data-action="pick"][data-id="bedroom"]', clip: ".picker" },
   { file: "panel-phone", tab: "overview", width: 390 },
 ].flatMap((s) => [
   { ...s, theme: "light" },

@@ -18,7 +18,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 
 from custom_components.second_home.const import AUTOS, DEFAULTS, DOMAIN, PANEL_PATH
 from custom_components.second_home.diagnostics import async_get_config_entry_diagnostics
-from custom_components.second_home.discovery import async_inventory, room_type
+from custom_components.second_home.discovery import async_inventory
+from custom_components.second_home.room_names import room_told
 from custom_components.second_home.rules import celsius, heating_time, learned
 
 ON = dict.fromkeys(AUTOS, True)
@@ -209,7 +210,7 @@ async def test_without_floor_or_area_everything_is_the_second_home(hass: HomeAss
         ("Toilettes", "toilet"),
         ("WC", "toilet"),
         ("Туалет", "toilet"),
-        ("Séjour", "living"),
+        ("Séjour", "lounge"),
         ("Küche", "kitchen"),
         ("Wohnzimmer", "living"),
         ("Badezimmer", "bathroom"),
@@ -218,13 +219,29 @@ async def test_without_floor_or_area_everything_is_the_second_home(hass: HomeAss
         ("Кухня", "kitchen"),
         ("Σαλόνι", "living"),
         ("Łazienka", "bathroom"),
-        ("Buanderie", "cellar"),
+        ("Buanderie", "laundry"),
         ("Garage", "garage"),
-        ("Xyz", "bedroom"),
+        ("Chambre d'amis", "guest"),
+        ("Flur", "corridor"),
+        ("Xyz", None),
     ],
 )
 def test_room_types_in_several_languages(name, kind):
-    assert room_type(name) == kind
+    assert room_told(name, None) == kind
+
+
+def test_the_icon_tells_a_room_when_its_name_does_not():
+    assert room_told("Xyz", "mdi:sofa") == "living"
+    assert room_told("Bureau", "mdi:sofa") == "office"
+    assert room_told("Chambre", "mdi:teddy-bear") == "kids"
+
+
+async def test_a_room_nothing_tells_is_a_living_room_until_picked(hass: HomeAssistant):
+    area = ar.async_get(hass).async_create("Xyz")
+    room = lambda options: async_inventory(hass, options)["levels"][0]["rooms"][0]  # noqa: E731
+    assert (room({})["type"], room({})["told"]) == ("living", None)
+    picked = room({"rooms": {area.id: {"type": "gym"}}})
+    assert (picked["type"], picked["told"]) == ("gym", None)
 
 
 def test_heating_time():

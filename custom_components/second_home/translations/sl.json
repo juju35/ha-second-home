@@ -88,12 +88,13 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "Hiša juju35",
         "chalet": "Gorska koča",
         "coastal": "Hiša ob morju",
         "country": "Podeželska hiša",
         "modern": "Sodobna vila",
         "apartment": "Stanovanje",
-        "cabin": "Mobilna hišica"
+        "cabin": "Mobilna hiša"
       }
     }
   },

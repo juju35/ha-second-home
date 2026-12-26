@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { alertInventory, alertStates, inventory, mockWS, NOW, states, stayInventory, stayStates } from "../scripts/mock-states.mjs";
 import { defined, hm } from "./load.mjs";
@@ -120,7 +121,7 @@ test("the settings are saved, the others kept", async () => {
   await click(el, { action: "hide", id: "kids" });
   const saved = el._hass.sent.filter((m) => m.type === "second_home/update_settings");
   assert.equal(saved[0].keep, 7.5);
-  assert.deepEqual(saved[1].rooms, { kids: { hidden: true } });
+  assert.deepEqual(saved[1].rooms, { bedroom: { type: "guest" }, kids: { hidden: true } });
   const guest = await open("settings", makeHass({ user: { is_admin: false } }));
   assert.match(words(guest), /Only an administrator/);
 });
@@ -136,7 +137,7 @@ test("at most four rooms a level, the coldest first", () => {
 
 test("each house draws, its ids its own, the same twice", () => {
   const floors = [{ rooms: ["bedroom", "kids", "office", "hall"].map((type) => ({ type, on: true })) }, { rooms: [{ type: "living" }, { type: "kitchen" }, { type: "more", n: 2 }] }, { under: true, rooms: [{ type: "garage" }, { type: "cellar" }] }];
-  for (const style of ["chalet", "coastal", "country", "modern", "apartment", "cabin", "unknown"]) {
+  for (const style of [...hm.HM_LOOKS, "unknown"]) {
     const draw = (u) => hm.hmHouseSvg({ floors, style, u, label: "x", lived: true, night: true });
     const { svg, places } = draw("a");
     assert.doesNotMatch(svg, bad, style);
@@ -253,9 +254,58 @@ test("recordings for administrators only: no card for the others", async () => {
 });
 
 test("with a dark theme, the whole house is darkened, not only its sky", () => {
+  const colours = (svg) => new Set(svg.match(/#[0-9a-f]{6}\b/gi));
+  const room = (night) => hm.hmRoomSvg({ type: "living", on: true, night, w: 260, h: 156, u: "t" });
+  const inside = colours(room(false) + room(true));
   const draw = (style, night) => hm.hmHouseSvg({ floors: [{ rooms: [{ type: "living", on: true }] }], style, night, u: "t", label: "" }).svg;
-  for (const style of ["chalet", "coastal", "country", "modern", "apartment", "cabin"]) {
-    assert.match(draw(style, true), /^<svg [^>]*style="filter:brightness/, style);
-    assert.doesNotMatch(draw(style, false), /filter:/, style);
+  for (const style of hm.HM_LOOKS) {
+    const [day, night] = [draw(style, false), draw(style, true)];
+    assert.notEqual(day, night, style);
+    // The house of the site has night colours of its own; the others are darkened, wall by wall
+    if (style === "juju35") continue;
+    const outside = [...colours(day)].filter((c) => !inside.has(c));
+    const kept = outside.filter((c) => colours(night).has(c));
+    assert.ok(outside.length > 10 && kept.length < outside.length / 4, `${style}: ${kept.length} of ${outside.length}`);
   }
+});
+
+test("illustrations: the same as the integration's, each one drawn, by day and by night, with an icon", () => {
+  const python = readFileSync(new URL("../custom_components/second_home/const.py", import.meta.url), "utf8");
+  const list = (name) => [...python.match(new RegExp(`${name} = \\(([^)]*)\\)`))[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  const kinds = Object.values(hm.HM_ILLUSTRATIONS).flat();
+  assert.deepEqual(list("ROOM_TYPES"), kinds);
+  assert.deepEqual(list("STYLES"), hm.HM_LOOKS);
+  for (const type of kinds) {
+    const [day, night] = [false, true].map((n) => hm.hmRoomSvg({ type, on: true, night: n, w: 260, h: 156, u: "t" }));
+    assert.notEqual(day, night, type);
+    assert.doesNotMatch(day + night, bad, type);
+  }
+});
+
+test("settings: each room with its picture and how it was found; one set back to automatic keeps the rest", async () => {
+  const inv = structuredClone(inventory);
+  inv.settings.rooms = { bedroom: { type: "guest", hidden: true } };
+  Object.assign(inv.levels[0].rooms[1], { name: "<b>Zblurg", type: "living", told: null });
+  const el = await open("settings", makeHass({}, inv));
+  const row = (id) => html(el).split('<div class="row ilr').find((r) => r.includes(`data-action="pick" data-id="${id}"`));
+  assert.match(row("bedroom"), /how chosen[\s\S]*Guest room[\s\S]*data-action="unpick" data-id="bedroom"/);
+  assert.match(row("bathroom"), /how auto/);
+  assert.doesNotMatch(row("bathroom"), /unpick/);
+  assert.match(row("kids"), /how unknown/);
+  assert.doesNotMatch(html(el), /<b>Zblurg/);
+  assert.deepEqual(el._drawnAs("kids", "gym"), { bedroom: { type: "guest", hidden: true }, kids: { type: "gym" } });
+  const saved = () => el._hass.sent.findLast((m) => m.type === "second_home/update_settings").rooms;
+  await click(el, { action: "unpick", id: "bedroom" });
+  assert.deepEqual(saved(), { bedroom: { hidden: true } });
+  el._inv.settings.rooms = { bedroom: { type: "guest", hidden: true }, kids: { type: "gym" } };
+  await click(el, { action: "unpick", id: "" });
+  assert.deepEqual(saved(), { bedroom: { hidden: true }, kids: {} });
+});
+
+test("the window of the pictures: automatic first, then what the search leaves", () => {
+  const kinds = (query, more = {}) => [...hm.hmPickHtml({ name: "<i>Den", told: null, pick: "", query, night: false, ...more }).matchAll(/data-pick="(\w*)" aria-pressed="(\w+)"/g)].map((m) => `${m[1]}:${m[2]}`);
+  assert.equal(kinds("").length, 29);
+  assert.deepEqual(kinds("BATHR"), [":true", "bathroom:false"]);
+  assert.deepEqual(kinds("bathr", { pick: "bathroom" }), [":false", "bathroom:true"]);
+  assert.doesNotMatch(hm.hmPickHtml({ name: "<i>Den", told: null, pick: "", query: "<zz>", night: false }), /<i>Den|<zz>/);
 });

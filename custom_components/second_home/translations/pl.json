@@ -88,12 +88,13 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "Dom juju35",
         "chalet": "Chata górska",
         "coastal": "Dom nad morzem",
         "country": "Dom na wsi",
         "modern": "Nowoczesna willa",
         "apartment": "Mieszkanie",
-        "cabin": "Domek letniskowy"
+        "cabin": "Domek mobilny"
       }
     }
   },

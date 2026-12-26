@@ -88,6 +88,7 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "Kuća juju35",
         "chalet": "Planinska kuća",
         "coastal": "Kuća kraj mora",
         "country": "Seoska kuća",

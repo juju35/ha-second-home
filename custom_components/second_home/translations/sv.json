@@ -88,12 +88,13 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "juju35-hus",
         "chalet": "Fjällstuga",
         "coastal": "Hus vid havet",
         "country": "Lanthus",
         "modern": "Modern villa",
         "apartment": "Lägenhet",
-        "cabin": "Husvagn"
+        "cabin": "Villavagn"
       }
     }
   },

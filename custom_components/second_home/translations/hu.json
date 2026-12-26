@@ -88,6 +88,7 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "juju35 ház",
         "chalet": "Hegyi faház",
         "coastal": "Tengerparti ház",
         "country": "Vidéki ház",

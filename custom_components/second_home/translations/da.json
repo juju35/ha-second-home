@@ -88,6 +88,7 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "juju35-hus",
         "chalet": "Bjerghytte",
         "coastal": "Hus ved havet",
         "country": "Landhus",

@@ -88,12 +88,13 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "juju35 māja",
         "chalet": "Kalnu māja",
         "coastal": "Māja pie jūras",
         "country": "Lauku māja",
         "modern": "Moderna villa",
         "apartment": "Dzīvoklis",
-        "cabin": "Pārvietojamā mājiņa"
+        "cabin": "Mobilā māja"
       }
     }
   },

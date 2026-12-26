@@ -88,6 +88,7 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "Casa juju35",
         "chalet": "Cabană de munte",
         "coastal": "Casă la mare",
         "country": "Casă la țară",

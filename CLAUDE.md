@@ -77,7 +77,8 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - `custom_components/second_home/discovery.py` gives the levels, the rooms and the role of each entity from the domains, the device classes and the names (22 languages, accents removed); the options override each role. `rules.py` holds the plan before a stay and the alerts (pure functions, no sentence: the panel and the notifications write them from `task_<kind>`), `manager.py` follows the mode, the stays and the events and acts on the house, `sensor.py` carries the tasks to the panel and the badge.
 - What the integration does by itself (heating, water, alarm, lights) stays **off by default**, each behind its own setting.
 - `src/second-home-badge/` is the sidebar's badge, loaded on every page: keep it small.
-- `src/second-home-panel/art-rooms.js` holds the furniture, `art-shells.js` the six houses, `house.js` puts them together (`hmHouseSvg`); each drawing gets its own prefix of ids (`u`).
+- `src/second-home-panel/rooms.js` holds the 28 pictures of the rooms (`rooms-site.js`, `rooms-indoors.js`, `rooms-outdoors.js`, over `house-kit.js` and `scenery.js`), `house-styles.js` the seven houses, `house.js` puts them together (`hmHouseSvg`, `hmRoomSvg`); each drawing gets its own prefix of ids (`u`). They come from the Climate tab of ha-smart-comfort, copied, not shared: a fix of a drawing is carried over by hand.
+- `custom_components/second_home/room_names.py` tells a room from its name or its icon (words copied from the House plan of ha-system-hub); `illustrations.js` is the window that corrects it, saved in `rooms[<area>].type`.
 - A tab returns its blocks through `b(id, html)`: only the blocks that changed are drawn again.
 - Tests evaluate the bundle (`test/load.mjs`), not a source file; mock data for the tests and the screenshots lives in `scripts/mock-states.mjs` (neutral names only).
 

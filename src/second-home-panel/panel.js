@@ -6,6 +6,7 @@ import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
 import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
+import { hmPicker, hmPickerKeep } from "./illustrations.js";
 import { hmFillAround, hmFrigate, hmSeen } from "./camera-frigate.js";
 import { hmRecConf, hmRecSources, hmRecTapo } from "./recordings-source.js";
 
@@ -449,8 +450,10 @@ export class SecondHome extends HTMLElement {
     const folded = !!this.hasAttribute?.("pf-folded");
     this._fold?.detach();
     this._layout = layout;
+    const putBack = hmPickerKeep(this.shadowRoot);
     // Each block in its place at once: the page keeps its height, and its scroll
     this.shadowRoot.innerHTML = layout.replace(/(<div class="[^"]*\bb" data-b="([\w-]+)">)<\/div>/g, (m, open, id) => (blocks.has(id) ? `${open}${blocks.get(id)}</div>` : m));
+    putBack(); // the window of the pictures stays open
     const menu = this.shadowRoot.querySelector("ha-menu-button");
     if (menu) {
       menu.hass = this._hass;
@@ -495,17 +498,17 @@ export class SecondHome extends HTMLElement {
     clearTimeout(this._armTimer);
     this._armed = "";
   }
-  /** The type of a room and the name of the house: saved as soon as they are given. */
+  /** The name of the house and the folders: saved as soon as they are given. */
   async _onChange(ev) {
     const el = ev.composedPath()[0];
-    const { room, setting, recordings, frigateSd } = el.dataset || {};
-    if (!room && !setting && !recordings && !frigateSd) return;
+    const { setting, recordings, frigateSd } = el.dataset || {};
+    if (!setting && !recordings && !frigateSd) return;
     el.blur();
     if (setting && !el.value.trim()) return;
     try {
       if (frigateSd) await this._save({ frigate_sd_stream: el.value.trim() });
       else if (recordings) await this._save({ recordings: { ...this._inv.settings.recordings, [recordings]: el.value.trim() } });
-      else await this._save(room ? { rooms: this._room(room, { type: el.value }) } : { [setting]: el.value.trim() });
+      else await this._save({ [setting]: el.value.trim() });
     } catch (_e) {
       this._toast = "failed";
       this._render(true);
@@ -514,6 +517,12 @@ export class SecondHome extends HTMLElement {
   _room(id, change) {
     const { rooms } = this._inv.settings;
     return { ...rooms, [id]: { ...rooms[id], ...change } };
+  }
+  /** The rooms of the settings with this one drawn as `type`, "" for automatic. */
+  _drawnAs(id, type) {
+    const { rooms } = this._inv.settings;
+    const { type: _, ...rest } = rooms[id] || {};
+    return { ...rooms, [id]: type ? { ...rest, type } : rest };
   }
   async _onClick(ev) {
     const el = ev.composedPath().find((n) => n instanceof Element && (n.dataset?.tab || n.dataset?.goto || n.dataset?.action));
@@ -542,8 +551,12 @@ export class SecondHome extends HTMLElement {
       this._disarm();
       this._render(true); // the button says what it does again
     }
+    await this._try(() => this._act(d, el));
+  }
+  /** What failed is said at the foot of the page, until something works. */
+  async _try(what) {
     try {
-      await this._act(d, el);
+      await what();
       if (this._toast) {
         this._toast = "";
         this._render(true);
@@ -617,6 +630,18 @@ export class SecondHome extends HTMLElement {
         await this._save({ rooms: this._room(d.id, { hidden: !now?.hidden }) });
         return;
       }
+      case "pick": {
+        const room = this._inv.levels.flatMap((l) => l.rooms).find((r) => r.id === d.id);
+        if (!room) return;
+        hmPicker(this.shadowRoot, { name: room.name, told: room.told, pick: s.rooms[d.id]?.type || "", night: this._night() }, async (type) => {
+          await this._try(() => this._save({ rooms: this._drawnAs(d.id, type) }));
+          // Drawn again meanwhile: the keyboard goes back to the button of the room
+          [...this.shadowRoot.querySelectorAll('[data-action="pick"]')].find((b) => b.dataset.id === d.id)?.focus({ preventScroll: true });
+        });
+        return;
+      }
+      case "unpick":
+        return this._save({ rooms: d.id ? this._drawnAs(d.id, "") : Object.fromEntries(Object.entries(s.rooms).map(([id, { type: _, ...rest }]) => [id, rest])) });
       case "look":
         return this._save({ style: d.value });
       case "phone":

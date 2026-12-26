@@ -1,8 +1,9 @@
 // ── What the tabs read, worked out from the inventory and the states ──
 import { hmSeen } from "./camera-frigate.js";
 import { hmCelsius, hmIsOn, hmMidnight, hmNum, hmUnit, hmValid } from "./core.js";
-import { hmFit } from "./house.js";
 
+/** How the type of a room was found: picked in the settings, told by its name or its icon, or neither. */
+export const hmHow = (c, room) => (c.settings.rooms?.[room.id]?.type ? "chosen" : room.told ? "auto" : "unknown");
 /** A room with what its sensors say. */
 export const hmRoom = (c, room) => {
   const { states } = c.hass;
@@ -33,6 +34,13 @@ export const hmColdest = (levels) =>
     .sort((a, b) => a.t - b.t);
 export const hmMean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 
+const HM_ROOMS_A_LEVEL = 4;
+/** At most four rooms a level: those that need attention first, the others behind « +3 ». */
+export const hmFit = (rooms, urgent) => {
+  if (rooms.length <= HM_ROOMS_A_LEVEL) return rooms;
+  const kept = new Set([...rooms].sort((a, b) => urgent(b) - urgent(a)).slice(0, HM_ROOMS_A_LEVEL - 1));
+  return [...rooms.filter((r) => kept.has(r)), { type: "more", n: rooms.length - kept.size }];
+};
 /** The levels as the drawing wants them: at most four rooms each, those that need attention first. */
 export const hmFloors = (c, levels) => {
   const lived = c.inv.mode === "occupied";
