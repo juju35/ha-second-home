@@ -11,6 +11,8 @@ const hmPane = (x, y, w, h, lit) => `<rect x="${x}" y="${y}" width="${w}" height
 
 // Each house seen from outside, 112 wide, standing on y = 0
 const HM_FRONT = {
+  juju35: (lit) =>
+    `<rect x="78" y="-70" width="11" height="24" fill="#b5533c"/><path d="M76 -72H91V-68H76Z" fill="#8a3b29"/><path d="M12 0V-34L56 -60L100 -34V0Z" fill="#3f6790"/><path d="M2 -30L56 -66L110 -30L105 -25L56 -56L7 -25Z" fill="#f0531f"/><path d="M66 -57L92 -40L88 -35L62 -52Z" fill="#1f4f9a" stroke="#9cc3ea" stroke-width="1"/><circle cx="56" cy="-42" r="5" fill="${lit ? "#ffe08a" : "#aeb8c5"}" stroke="#fff" stroke-width="1.4"/>${hmPane(20, -27, 18, 14, lit)}<rect x="48" y="-24" width="15" height="24" fill="#2f8f5b"/>${hmPane(74, -27, 18, 14, lit)}`,
   chalet: (lit) =>
     `<path d="M12 0V-34L56 -62L100 -34V0Z" fill="#a8703f"/>${[-28, -20, -12, -4].map((y) => `<path d="M12 ${y}H100" stroke="#875428"/>`).join("")}<rect x="78" y="-68" width="11" height="22" fill="#9b928a"/><path d="M75 -72H92V-67H75Z" fill="#fff"/><path d="M2 -32L56 -68L110 -32L105 -27L56 -58L7 -27Z" fill="#fff"/>${hmPane(24, -28, 20, 15, lit)}<rect x="66" y="-27" width="16" height="27" fill="#6b4226"/><circle cx="56" cy="-44" r="6" fill="${lit ? "#ffe08a" : "#f6e3b8"}" stroke="#6b4226" stroke-width="1.5"/>`,
   coastal: (lit) =>
@@ -24,7 +26,7 @@ const HM_FRONT = {
   cabin: (lit) =>
     `<rect x="12" y="-32" width="80" height="26" fill="#8fbdb2"/><path d="M12 -26H92M12 -19H92M12 -12H92" stroke="#74a498"/><path d="M6 -32L52 -44L98 -32V-28H6Z" fill="#f3f5f6"/>${hmPane(20, -26, 20, 12, lit)}<rect x="52" y="-27" width="12" height="21" fill="#f3f5f6"/>${hmPane(72, -26, 14, 12, lit)}<rect x="10" y="-6" width="84" height="3" fill="#8792a1"/><circle cx="50" cy="-3" r="4" fill="#2b313c"/><path d="M22 -3V0M80 -3V0" stroke="#8792a1" stroke-width="5"/>`,
 };
-const HM_GROUND = { chalet: ["#eef4fa", "#fff"], coastal: ["#e6d5a8", "#dcc68f"], country: ["#a9cf8a", "#7fb35f"], modern: ["#a9cf8a", "#7fb35f"], apartment: ["#c9cfd6", "#8b949f"], cabin: ["#e6d5a8", "#dcc68f"] };
+const HM_GROUND = { juju35: ["#a9cf8a", "#7fb35f"], chalet: ["#eef4fa", "#fff"], coastal: ["#e6d5a8", "#dcc68f"], country: ["#a9cf8a", "#7fb35f"], modern: ["#a9cf8a", "#7fb35f"], apartment: ["#c9cfd6", "#8b949f"], cabin: ["#e6d5a8", "#dcc68f"] };
 const hmBehind = (style, w) => {
   if (style === "chalet") return `${hmPeaks(w, 84)}${hmFir(168, 84, 0.72, true)}${hmFir(342, 84, 0.8, true)}${hmFir(376, 84, 0.55, true)}`;
   if (style === "coastal" || style === "cabin") return `<rect y="52" width="${w}" height="24" fill="#4a93c0"/><path d="M60 64V44L76 62Z" fill="#fff"/><path d="M54 65H78L74 70H58Z" fill="#c8483c"/>${hmPine(164, 84, 0.8)}${hmPine(354, 84, 0.95)}`;
@@ -36,19 +38,19 @@ const hmCar = (x, y) =>
 /** Where the car is: at the main home while the house is empty, on the road before a stay, at the second home during it. */
 export const hmBannerSvg = (style, mode, night) => {
   const u = "hmb";
-  const [far, near] = HM_GROUND[style] || HM_GROUND.chalet;
+  const [far, near] = HM_GROUND[style] || HM_GROUND.juju35;
   const car = { empty: 116, arriving: 210, occupied: 306 }[mode];
   const lit = mode === "occupied";
   return `<svg class="hm-scene" viewBox="0 0 784 90" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><defs>${hmHouseDefs(`${u}h`)}<linearGradient id="${u}m"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/></linearGradient><mask id="${u}k"><rect width="464" height="90" fill="url(#${u}m)"/></mask></defs><g${night ? ' style="filter:brightness(.6) saturate(.85)"' : ""}><g transform="translate(320 0)" mask="url(#${u}k)">${hmBehind(style, 464)}<path d="M0 76Q140 68 464 72V90H0Z" fill="${far}"/><rect y="82" width="464" height="8" fill="${near}"/></g>
-${hmHouse(`${u}h`, 8, 82, 0.09)}${hmTree(`${u}h`, 82, 82, 0.075)}<path d="M112 78H500" stroke="#7f8ea2" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round"/><g transform="translate(530 82)">${(HM_FRONT[style] || HM_FRONT.chalet)(lit)}</g>${style === "modern" || style === "country" ? hmTree(`${u}h`, 664, 82, 0.1) : ""}${hmCar(mode === "occupied" ? car + 140 : car, 82)}</g></svg>`;
+${hmHouse(`${u}h`, 8, 82, 0.09)}${hmTree(`${u}h`, 82, 82, 0.075)}<path d="M112 78H500" stroke="#7f8ea2" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round"/><g transform="translate(530 82)">${(HM_FRONT[style] || HM_FRONT.juju35)(lit)}</g>${["juju35", "modern", "country"].includes(style) ? hmTree(`${u}h`, 664, 82, 0.1) : ""}${hmCar(mode === "occupied" ? car + 140 : car, 82)}</g></svg>`;
 };
 
 /** One of the two homes in its landscape, for the card that compares them. */
 export const hmHomeSvg = (which, style, lit, night) => {
   const u = `hmp${which}`;
   const main = which === "main";
-  const [far, near] = main ? ["#c5dbb4", "#7fb35f"] : HM_GROUND[style] || HM_GROUND.chalet;
+  const [far, near] = main ? ["#c5dbb4", "#7fb35f"] : HM_GROUND[style] || HM_GROUND.juju35;
   const sky = night ? ["#14213d", "#2c4168"] : ["#c2d9ef", "#eef5fb"];
-  const front = (HM_FRONT[style] || HM_FRONT.chalet)(lit);
+  const front = (HM_FRONT[style] || HM_FRONT.juju35)(lit);
   return `<svg viewBox="0 0 300 96" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${u}s" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>${main ? hmHouseDefs(`${u}h`) : ""}</defs><rect width="300" height="96" fill="url(#${u}s)"/><g${night ? ' style="filter:brightness(.6) saturate(.85)"' : ""}>${main ? "" : `<g transform="translate(-52 4)">${hmBehind(style, 400)}</g>`}<path d="M0 80Q90 68 180 76T300 74V96H0Z" fill="${far}"/><rect y="88" width="300" height="8" fill="${near}"/>${main ? `${hmHouse(`${u}h`, 100, 88, 0.105)}${hmTree(`${u}h`, 72, 88, 0.09)}${hmTree(`${u}h`, 216, 88, 0.1)}` : `<g transform="translate(94 88)">${front}</g>`}</g></svg>`;
 };

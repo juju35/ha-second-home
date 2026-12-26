@@ -40,6 +40,7 @@ from .const import (
     CONF_NOTIFY,
     CONF_RECORDINGS,
     CONF_RECORDINGS_ADMIN,
+    CONF_ROOM_ORDER,
     CONF_ROOMS,
     CONF_STYLE,
     CONF_TARGET,
@@ -186,8 +187,14 @@ def _between(low: float, high: float) -> vol.All:
         vol.Optional(CONF_NAME): vol.All(str, vol.Length(min=1, max=60)),
         vol.Optional(CONF_STYLE): vol.In(STYLES),
         vol.Optional(CONF_ROOMS): {
-            str: {vol.Optional("type"): vol.In(ROOM_TYPES), vol.Optional("hidden"): bool},
+            str: {
+                vol.Optional("type"): vol.In(ROOM_TYPES),
+                vol.Optional("hidden"): bool,
+                # In the basement or not, against what goes by itself
+                vol.Optional("basement"): bool,
+            },
         },
+        vol.Optional(CONF_ROOM_ORDER): [str],
         vol.Optional(CONF_ADMIN_ONLY): bool,
         vol.Optional(CONF_BADGE): bool,
         vol.Optional(CONF_ILLUSTRATION_THEME): vol.In(THEMES),

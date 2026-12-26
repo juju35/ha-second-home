@@ -54,7 +54,7 @@ Home Assistant integration that adds a panel for your **second home** to the sid
 
 ### Overview
 
-- **The house, cut open**: a floor of Home Assistant gives a level, an area gives a room, and the room's name gives its furniture. Each room shows its temperature, its radiator, its shutters, an open window or a leak. When someone lives there, the shutters open, the lamps and the fire are lit, the water runs in the cellar. Six looks: chalet, seaside, country, modern, apartment and cabin; by night with a dark theme
+- **The house, cut open**: a floor of Home Assistant gives a level, an area gives a room, and the room's name, else its icon, gives its picture, among 28. Each room shows its temperature, its radiator, its shutters, an open window or a leak. When someone lives there, the shutters open and the lamps are lit. Seven looks: juju35 house, country, chalet, seaside, modern, apartment and mobile home; by night with a dark theme. An attic is drawn under the roof in the juju35 house, the country house and the chalet, and as a room over every floor in the others, whatever its floor.
 - **Security**: the alarm, the front door, the smoke and leak detectors, and the cameras; the one that sees something move comes first. Zoom in on the big picture with two fingers (or a trackpad pinch), or double-tap a point for 2.5×, up to 5×; one finger or the mouse then moves it, and the zoom level at the top right goes back to the whole picture, as does opening the camera
 - **Live** for the [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) cameras: a button on the big picture plays it there, muted, straight from Frigate through its integration; it stops with the same button, with the page hidden or once scrolled out of the screen. Without a picture, Home Assistant's dialog of the camera opens. A camera read by Frigate is listed once, with the recordings of its native camera, whose picture takes over with *Frigate unavailable* on it while Frigate is down
 - **Recordings** of the cameras, in a card under the security, folded until you open it: the day, its 24 hours with a block per recording (a tap plays that moment), and the recordings side by side; play / pause, position, speed, zoom, sound, a picture of the moment, download, fullscreen, **Live** (Home Assistant's dialog of the camera) and favourites kept with your Home Assistant user. Found by themselves with [Tapo Cameras](https://github.com/juju35/ha-tapo) and an SD card in the camera, else from the folder you give in the settings
@@ -170,10 +170,10 @@ The form asks four things, all of them kept under **Configure**:
 | Field | What it does |
 |---|---|
 | Name | The title of the panel |
-| Look of the house | Chalet, seaside, country, modern, apartment or cabin |
+| Look of the house | juju35 house, country, chalet, seaside, modern, apartment or mobile home |
 | Floors, areas of the second home | What belongs to it, when this Home Assistant also runs your main home; left empty, everything does |
 
-Nothing to write: each role is found from the domains, the device classes and the names, in any of the 22 languages of the panel. Give your devices an area, and your areas a floor; a floor below zero is drawn under the ground (chalet, seaside and country), a terrace or a garden is not a room.
+Nothing to write: each role is found from the domains, the device classes and the names, in any of the 22 languages of the panel. Give your devices an area, and your areas a floor; a floor below zero is drawn under the ground (juju35 house, country, chalet and seaside), a terrace or a garden is not a room.
 
 ### Entities by hand
 
@@ -195,8 +195,8 @@ The panel's **Settings** tab, for administrators:
 
 | Setting | Default | What it does |
 |---|---|---|
-| Name, look of the house | Second home, chalet | The title of the panel and its drawing |
-| Rooms | from the areas | The type of each room, shown or hidden; a hidden room is only left out of the drawing, it is still heated and watched. At most four are drawn on a level, the others are behind a *+3* |
+| Name, look of the house | Second home, juju35 house | The title of the panel and its drawing |
+| Rooms and illustrations | from the areas | What each room is drawn as: told by its name or its icon, or picked among the 28 pictures (for this panel only); in the basement or not (a cellar on no floor is by itself); its place on its floor, with the arrows; shown or hidden; a hidden room is only left out of the drawing, it is still heated and watched. At most four are drawn on a level, the others are behind a *+3* |
 | Keep the rooms at | 8 °C | The temperature set when you leave |
 | Frost alert under | 5 °C | The threshold of the alert, at least 1 °C below the temperature kept |
 | Humidity alert above | 75 % | The threshold of the damp rooms |
@@ -258,6 +258,7 @@ The panel of the sidebar, at `/second-home`.
 | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-events.png" alt="Events tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-events-dark.png" alt="Events tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-visits.png" alt="Visits tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-visits-dark.png" alt="Visits tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-settings.png" alt="Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-settings-dark.png" alt="Settings tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-settings-room.png" alt="Picking the picture of a room" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-settings-room-dark.png" alt="Picking the picture of a room, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-phone.png" alt="Overview tab on a phone" width="240"> | <img src="https://raw.githubusercontent.com/juju35/ha-second-home/main/screenshots/panel-phone-dark.png" alt="Overview tab on a phone, dark" width="240"> |
 
 ## How it works

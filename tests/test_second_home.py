@@ -1,7 +1,9 @@
 """Discovery, the rules, the plan before a stay, leaving, the visits, the commands and the flows."""
 
 import asyncio
+import json
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 import voluptuous as vol
@@ -16,9 +18,10 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
-from custom_components.second_home.const import AUTOS, DEFAULTS, DOMAIN, PANEL_PATH
+from custom_components.second_home.const import AUTOS, DEFAULTS, DOMAIN, PANEL_PATH, ROOM_TYPES
 from custom_components.second_home.diagnostics import async_get_config_entry_diagnostics
-from custom_components.second_home.discovery import async_inventory, room_type
+from custom_components.second_home.discovery import async_inventory
+from custom_components.second_home.room_names import room_told
 from custom_components.second_home.rules import celsius, heating_time, learned
 
 ON = dict.fromkeys(AUTOS, True)
@@ -209,7 +212,7 @@ async def test_without_floor_or_area_everything_is_the_second_home(hass: HomeAss
         ("Toilettes", "toilet"),
         ("WC", "toilet"),
         ("Туалет", "toilet"),
-        ("Séjour", "living"),
+        ("Séjour", "lounge"),
         ("Küche", "kitchen"),
         ("Wohnzimmer", "living"),
         ("Badezimmer", "bathroom"),
@@ -218,13 +221,44 @@ async def test_without_floor_or_area_everything_is_the_second_home(hass: HomeAss
         ("Кухня", "kitchen"),
         ("Σαλόνι", "living"),
         ("Łazienka", "bathroom"),
-        ("Buanderie", "cellar"),
+        ("Buanderie", "laundry"),
+        ("Práčovňa", "laundry"),
+        ("Pracovňa", "office"),
         ("Garage", "garage"),
-        ("Xyz", "bedroom"),
+        ("Chambre d'amis", "guest"),
+        ("Flur", "corridor"),
+        ("Xyz", None),
     ],
 )
 def test_room_types_in_several_languages(name, kind):
-    assert room_type(name) == kind
+    assert room_told(name, None) == kind
+
+
+def test_the_icon_tells_a_room_when_its_name_does_not():
+    assert room_told("Xyz", "mdi:sofa") == "living"
+    assert room_told("Bureau", "mdi:sofa") == "office"
+    assert room_told("Chambre", "mdi:teddy-bear") == "kids"
+    # A workshop in Portuguese, an office in Spanish
+    for language, kind in (("es", "office"), ("pt", "workshop"), ("pt-BR", "workshop")):
+        assert room_told("Oficina", None, language) == kind
+
+
+def test_the_name_of_a_picture_tells_it_in_every_language():
+    """But for the words two rooms share in a language, or with a room of another one."""
+    shared = {("lounge", "living")}
+    for file in (Path(__file__).parent.parent / "custom_components/second_home/frontend/i18n").glob("*.json"):
+        texts = json.loads(file.read_text(encoding="utf-8"))
+        for kind in ROOM_TYPES:
+            told = room_told(texts[f"il_{kind}"], None, file.stem)
+            assert told == kind or (kind, told) in shared, (file.stem, texts[f"il_{kind}"], told)
+
+
+async def test_a_room_nothing_tells_is_a_living_room_until_picked(hass: HomeAssistant):
+    area = ar.async_get(hass).async_create("Xyz")
+    room = lambda options: async_inventory(hass, options)["levels"][0]["rooms"][0]  # noqa: E731
+    assert (room({})["type"], room({})["told"]) == ("living", None)
+    picked = room({"rooms": {area.id: {"type": "gym"}}})
+    assert (picked["type"], picked["told"]) == ("gym", None)
 
 
 def test_heating_time():
@@ -458,6 +492,12 @@ async def test_commands(hass: HomeAssistant, house, hass_ws_client, hass_read_on
     assert saved["result"]["settings"]["keep"] == 9.5
     panel = hass.data[frontend.DATA_PANELS][PANEL_PATH]
     assert (panel.sidebar_title, panel.require_admin) == ("Hut", True)
+    placed = {house["Bedroom"]: {"basement": True, "hidden": True}}
+    order = [house["Bedroom"]]
+    saved = await ask(type="second_home/update_settings", rooms=placed, room_order=order)
+    assert (saved["result"]["settings"]["rooms"], saved["result"]["settings"]["room_order"]) == (placed, order)
+    deep = {house["Bedroom"]: {"basement": "deep"}}
+    assert not (await ask(type="second_home/update_settings", rooms=deep))["success"]
     assert not (await ask(type="second_home/update_settings", style="igloo"))["success"]
     assert not (await ask(type="second_home/update_settings", camera_names="maybe"))["success"]
     answer = await ask(type="second_home/update_settings", camera_names="auto")

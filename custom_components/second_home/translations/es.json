@@ -88,6 +88,7 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "Casa juju35",
         "chalet": "Chalet de montaña",
         "coastal": "Casa en la costa",
         "country": "Casa de campo",

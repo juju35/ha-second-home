@@ -71,7 +71,7 @@ const build = (table, tasks = []) =>
   );
 export const states = build(TABLE);
 
-const room = (id, name, type, more = {}) => ({ id, name, type, hidden: false, devices: 2, temperature: `sensor.${id}_temperature`, humidity: null, climates: [], covers: [], lights: [], leaks: [], smoke: [], windows: [], ...more });
+const room = (id, name, type, more = {}) => ({ id, name, type, told: type, hidden: false, devices: 2, temperature: `sensor.${id}_temperature`, humidity: null, climates: [], covers: [], lights: [], leaks: [], smoke: [], windows: [], ...more });
 const roles = {
   alarm: "alarm_control_panel.chalet",
   lock: "lock.front_door",
@@ -102,7 +102,7 @@ const stay = { id: "s1", kind: "stay", name: "", start: at(3, 18, 30), end: at(1
 const step = (kind, when, more = {}) => ({ kind, at: when, name: null, auto: true, done: false, ...more });
 export const inventory = {
   levels: [
-    { id: "up", name: "Upstairs", level: 1, under: false, rooms: [room("bedroom", "Bedroom", "bedroom", { humidity: "sensor.bedroom_humidity", climates: ["climate.bedroom"] }), room("kids", "Kids room", "kids", { climates: ["climate.kids"] }), room("bathroom", "Bathroom", "bathroom", { humidity: "sensor.bathroom_humidity", climates: ["climate.bathroom"] })] },
+    { id: "up", name: "Upstairs", level: 1, under: false, rooms: [room("bedroom", "Bedroom", "guest", { told: "bedroom", humidity: "sensor.bedroom_humidity", climates: ["climate.bedroom"] }), room("kids", "Kids room", "kids", { climates: ["climate.kids"] }), room("bathroom", "Bathroom", "bathroom", { humidity: "sensor.bathroom_humidity", climates: ["climate.bathroom"] })] },
     { id: "ground", name: "Ground floor", level: 0, under: false, rooms: [room("living", "Living room", "living", { temperature: "climate.living", humidity: "sensor.living_humidity", climates: ["climate.living"], covers: ["cover.living"], smoke: ["binary_sensor.smoke_down"] }), room("kitchen", "Kitchen", "kitchen", { leaks: ["binary_sensor.kitchen_leak"] })] },
     { id: "base", name: "Basement", level: -1, under: true, rooms: [room("cellar", "Cellar", "cellar", { humidity: "sensor.cellar_humidity", leaks: ["binary_sensor.cellar_leak"] })] },
   ],
@@ -127,7 +127,7 @@ export const inventory = {
     { at: at(-9, 21, 40), kind: "internet_lost", minutes: 6 },
     { at: at(-7, 14, 20), kind: "visit", name: "Neighbour", minutes: 10 },
   ],
-  settings: { name: "Mountain chalet", style: "chalet", rooms: {}, admin_only: false, illustration_theme: "auto", camera_names: "on", recordings: {}, badge: true, notify: ["mobile_app_phone"], keep: 8, target: 19.5, frost: 5, humidity: 75, water_delay: 30, hot_water_before: 5, auto_heat: true, auto_water: true, auto_hot_water: true, auto_alarm: true, auto_lights: true },
+  settings: { name: "Mountain chalet", style: "juju35", rooms: { bedroom: { type: "guest" } }, admin_only: false, illustration_theme: "auto", camera_names: "on", recordings: {}, badge: true, notify: ["mobile_app_phone"], keep: 8, target: 19.5, frost: 5, humidity: 75, water_delay: 30, hot_water_before: 5, auto_heat: true, auto_water: true, auto_hot_water: true, auto_alarm: true, auto_lights: true },
   sensor: "sensor.second_home_attention",
   phones: ["mobile_app_phone", "mobile_app_tablet"],
 };

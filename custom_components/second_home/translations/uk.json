@@ -88,6 +88,7 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "Будинок juju35",
         "chalet": "Шале",
         "coastal": "Будинок біля моря",
         "country": "Заміський будинок",

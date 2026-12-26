@@ -1,7 +1,7 @@
 """Constants for the Second Home integration."""
 
 DOMAIN = "second_home"
-VERSION = "1.4.1"
+VERSION = "1.5.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /second_home, so the frontend's panel
 # route never shadows the files)
@@ -13,8 +13,38 @@ PANEL_PATH = "second-home"
 PANEL_TITLE = "Second home"
 PANEL_ICON = "mdi:home-group"
 
-STYLES = ("chalet", "coastal", "country", "modern", "apartment", "cabin")
-ROOM_TYPES = ("bedroom", "kids", "bathroom", "toilet", "living", "kitchen", "office", "hall", "garage", "cellar")
+STYLES = ("juju35", "country", "chalet", "coastal", "modern", "apartment", "cabin")
+# What a room can be: a picture each (src/second-home-panel/illustrations.js)
+ROOM_TYPES = (
+    "living",
+    "lounge",
+    "kitchen",
+    "dining",
+    "office",
+    "games",
+    "cinema",
+    "gym",
+    "bedroom",
+    "baby",
+    "kids",
+    "teen",
+    "guest",
+    "bathroom",
+    "toilet",
+    "laundry",
+    "hall",
+    "corridor",
+    "garage",
+    "workshop",
+    "cellar",
+    "attic",
+    "facade",
+    "garden",
+    "pool",
+    "terrace",
+    "balcony",
+    "veranda",
+)
 
 # Empty: nobody there; arriving: the house gets ready for a stay; occupied: someone lives in it
 EMPTY, ARRIVING, OCCUPIED = "empty", "arriving", "occupied"
@@ -28,6 +58,8 @@ CONF_AREAS = "areas"
 CONF_NAME = "name"
 CONF_STYLE = "style"
 CONF_ROOMS = "rooms"
+# The areas in the order of the drawing, from the left
+CONF_ROOM_ORDER = "room_order"
 CONF_ADMIN_ONLY = "admin_only"
 CONF_ILLUSTRATION_THEME = "illustration_theme"
 CONF_CAMERA_NAMES = "camera_names"
@@ -58,8 +90,9 @@ FRIGATE_PLAYERS = ("auto", "frigate", "home_assistant")
 DEFAULT_FRIGATE_SD_STREAM = "{camera}_sub"
 DEFAULTS = {
     CONF_NAME: "Second home",
-    CONF_STYLE: "chalet",
+    CONF_STYLE: STYLES[0],
     CONF_ROOMS: {},
+    CONF_ROOM_ORDER: [],
     CONF_ADMIN_ONLY: False,
     CONF_ILLUSTRATION_THEME: "auto",
     CONF_CAMERA_NAMES: "on",

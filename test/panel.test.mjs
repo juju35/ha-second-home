@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { alertInventory, alertStates, inventory, mockWS, NOW, states, stayInventory, stayStates } from "../scripts/mock-states.mjs";
 import { defined, hm } from "./load.mjs";
@@ -120,7 +121,7 @@ test("the settings are saved, the others kept", async () => {
   await click(el, { action: "hide", id: "kids" });
   const saved = el._hass.sent.filter((m) => m.type === "second_home/update_settings");
   assert.equal(saved[0].keep, 7.5);
-  assert.deepEqual(saved[1].rooms, { kids: { hidden: true } });
+  assert.deepEqual(saved[1].rooms, { bedroom: { type: "guest" }, kids: { hidden: true } });
   const guest = await open("settings", makeHass({ user: { is_admin: false } }));
   assert.match(words(guest), /Only an administrator/);
 });
@@ -136,7 +137,7 @@ test("at most four rooms a level, the coldest first", () => {
 
 test("each house draws, its ids its own, the same twice", () => {
   const floors = [{ rooms: ["bedroom", "kids", "office", "hall"].map((type) => ({ type, on: true })) }, { rooms: [{ type: "living" }, { type: "kitchen" }, { type: "more", n: 2 }] }, { under: true, rooms: [{ type: "garage" }, { type: "cellar" }] }];
-  for (const style of ["chalet", "coastal", "country", "modern", "apartment", "cabin", "unknown"]) {
+  for (const style of [...hm.HM_LOOKS, "unknown"]) {
     const draw = (u) => hm.hmHouseSvg({ floors, style, u, label: "x", lived: true, night: true });
     const { svg, places } = draw("a");
     assert.doesNotMatch(svg, bad, style);
@@ -145,6 +146,21 @@ test("each house draws, its ids its own, the same twice", () => {
     const ids = [...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length, style);
     for (const [, id] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(id), `${style}: ${id}`);
+  }
+});
+
+test("an attic is under the roof of a house open there, else a room over every floor", async () => {
+  for (const [style, loft] of Object.entries({ juju35: true, country: true, chalet: true, coastal: false, modern: false, apartment: false, cabin: false })) {
+    const inv = structuredClone(inventory);
+    inv.settings.style = style;
+    const { temperature } = inv.levels[1].rooms[0];
+    inv.levels[1].rooms.push({ ...inv.levels[1].rooms[0], id: "attic", name: "Attic", type: "attic", told: "attic" });
+    assert.ok(temperature);
+    const tags = [...html(await open("overview", makeHass({}, inv))).matchAll(/<button class="rtag" style="([^"]*)"[^>]*title="([^"]*)"/g)];
+    assert.equal(tags.length, 7, style);
+    assert.equal(tags[0][2], "Attic", style);
+    assert.equal(/translateX/.test(tags[0][1]), loft, style);
+    assert.equal(tags.filter(([, at]) => /translateX/.test(at)).length, loft ? 1 : 0, style);
   }
 });
 
@@ -253,9 +269,100 @@ test("recordings for administrators only: no card for the others", async () => {
 });
 
 test("with a dark theme, the whole house is darkened, not only its sky", () => {
+  const colours = (svg) => new Set(svg.match(/#[0-9a-f]{6}\b/gi));
+  const room = (night) => hm.hmRoomSvg({ type: "living", on: true, night, w: 260, h: 156, u: "t" });
+  const inside = colours(room(false) + room(true));
   const draw = (style, night) => hm.hmHouseSvg({ floors: [{ rooms: [{ type: "living", on: true }] }], style, night, u: "t", label: "" }).svg;
-  for (const style of ["chalet", "coastal", "country", "modern", "apartment", "cabin"]) {
-    assert.match(draw(style, true), /^<svg [^>]*style="filter:brightness/, style);
-    assert.doesNotMatch(draw(style, false), /filter:/, style);
+  for (const style of hm.HM_LOOKS) {
+    const [day, night] = [draw(style, false), draw(style, true)];
+    assert.notEqual(day, night, style);
+    // The house of the site has night colours of its own; the others are darkened, wall by wall
+    if (style === "juju35") continue;
+    const outside = [...colours(day)].filter((c) => !inside.has(c));
+    const kept = outside.filter((c) => colours(night).has(c));
+    assert.ok(outside.length > 10 && kept.length < outside.length / 4, `${style}: ${kept.length} of ${outside.length}`);
   }
+});
+
+test("illustrations: the same as the integration's, each one drawn, by day and by night, with an icon", () => {
+  const python = readFileSync(new URL("../custom_components/second_home/const.py", import.meta.url), "utf8");
+  const list = (name) => [...python.match(new RegExp(`${name} = \\(([^)]*)\\)`))[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  const kinds = Object.values(hm.HM_ILLUSTRATIONS).flat();
+  assert.deepEqual(list("ROOM_TYPES"), kinds);
+  assert.deepEqual(list("STYLES"), hm.HM_LOOKS);
+  for (const type of kinds) {
+    const [day, night] = [false, true].map((n) => hm.hmRoomSvg({ type, on: true, night: n, w: 260, h: 156, u: "t" }));
+    assert.notEqual(day, night, type);
+    assert.doesNotMatch(day + night, bad, type);
+  }
+});
+
+test("a room shows the whole of its picture, narrow or wide: no piece of furniture is cut", () => {
+  // The lounge is 548 wide and needs 260 of height, the bedroom 628 and 284
+  for (const [type, wide, high] of [["lounge", 548, 260], ["bedroom", 628, 284]])
+    for (const w of [120, 182, 260, 400, 804]) {
+      const scale = Number(hm.hmRoomSvg({ type, on: true, w, h: 146, u: "t" }).match(/scale\(([\d.]+)\) translate/)[1]);
+      assert.ok(Math.abs(scale - Math.min(146 / high, w / wide)) < 0.001, `${type} ${w}: ${scale}`);
+    }
+});
+
+test("settings: each room with its picture and how it was found; one set back to automatic keeps the rest", async () => {
+  const inv = structuredClone(inventory);
+  inv.settings.rooms = { bedroom: { type: "guest", hidden: true } };
+  inv.levels.flatMap((l) => l.rooms).find((r) => r.id === "bedroom").hidden = true;
+  Object.assign(inv.levels[0].rooms[1], { name: "<b>Zblurg", type: "living", told: null });
+  const el = await open("settings", makeHass({}, inv));
+  const row = (id) => html(el).split('<div class="row ilr').find((r) => r.includes(`data-action="pick" data-id="${id}"`));
+  assert.match(row("bedroom"), /how chosen[\s\S]*Guest room[\s\S]*data-action="hide" data-id="bedroom"[^>]*aria-pressed="false"/);
+  assert.match(row("bathroom"), /how auto/);
+  assert.match(row("kids"), /how unknown/);
+  assert.doesNotMatch(html(el), /<b>Zblurg/);
+  assert.deepEqual(el._drawnAs("kids", "gym"), { bedroom: { type: "guest", hidden: true }, kids: { type: "gym" } });
+  const saved = () => el._hass.sent.findLast((m) => m.type === "second_home/update_settings").rooms;
+  assert.deepEqual(el._drawnAs("bedroom", "", true), { bedroom: { hidden: true, basement: true } });
+  el._inv.settings.rooms = { bedroom: { type: "guest", hidden: true }, kids: { type: "gym" } };
+  await click(el, { action: "unpick", id: "" });
+  assert.deepEqual(saved(), { bedroom: { hidden: true }, kids: {} });
+});
+
+test("a cellar on no floor is in the basement; a room is put there or out of it, and ordered", async () => {
+  const levels = [{ id: "g", name: "Ground", under: false, rooms: ["kitchen", "living"].map((type) => ({ id: type, type })) }, { id: "", name: "", under: false, rooms: [{ id: "cellar", type: "cellar" }] }];
+  const of = (more) => (r) => ({ id: r.id, kind: r.type, loose: r.id === "cellar", basement: more?.[r.id] });
+  const drawn = (more, order = []) => hm.hmPlace(levels, order, of(more)).levels.map((l) => `${l.under ? "_" : ""}${l.rooms.map((r) => r.id).join(" ")}`).join(" / ");
+  assert.equal(drawn(), "kitchen living / _cellar");
+  assert.equal(drawn({ kitchen: true, cellar: false }), "living / cellar / _kitchen");
+  assert.equal(drawn({}, ["living"]), "living kitchen / _cellar");
+  assert.deepEqual(hm.hmMove([["a", "b"], ["c"]], "a", 1), ["b", "a", "c"]);
+  const el = await open("settings");
+  const [, id] = html(el).match(/data-action="move-right" data-id="(\w+)"[^>]*aria-label="[^"]*">/);
+  await click(el, { action: "move-right", id });
+  assert.ok(el._hass.sent.findLast((m) => m.room_order).room_order.indexOf(id) > 0);
+});
+
+test("two rooms hidden in a row, before the first answer: both stay; one refused is taken back", async () => {
+  const el = await open("settings");
+  const { callWS } = el._hass;
+  const sent = [];
+  let refuse = false;
+  el._hass.callWS = async (msg) => {
+    if (msg.type !== "second_home/update_settings") return callWS(msg);
+    sent.push(msg.rooms);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    if (refuse) throw new Error("no");
+    return { settings: { ...el._inv.settings, rooms: msg.rooms } };
+  };
+  await Promise.all([el._save({ rooms: el._room("kids", { hidden: true }) }), el._save({ rooms: el._room("kitchen", { hidden: true }) })]);
+  assert.deepEqual([sent[1].kids.hidden, sent[1].kitchen.hidden], [true, true]);
+  refuse = true;
+  const before = el._inv.settings;
+  await assert.rejects(el._save({ keep: 3 }));
+  assert.equal(el._inv.settings, before);
+});
+
+test("the window of the pictures: automatic first, then what the search leaves", () => {
+  const kinds = (query, more = {}) => [...hm.hmPickHtml({ name: "<i>Den", told: null, pick: "", query, night: false, ...more }).matchAll(/data-pick="(\w*)" aria-pressed="(\w+)"/g)].map((m) => `${m[1]}:${m[2]}`);
+  assert.equal(kinds("").length, 29);
+  assert.deepEqual(kinds("BATHR"), [":true", "bathroom:false"]);
+  assert.deepEqual(kinds("bathr", { pick: "bathroom" }), [":false", "bathroom:true"]);
+  assert.doesNotMatch(hm.hmPickHtml({ name: "<i>Den", told: null, pick: "", query: "<zz>", night: false }), /<i>Den|<zz>/);
 });

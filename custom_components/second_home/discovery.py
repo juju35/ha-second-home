@@ -1,14 +1,12 @@
 """What the second home is made of: its levels, its rooms and the entities that matter from afar.
 
-A floor of Home Assistant gives a level, an area gives a room; the room's name gives its type, hence its furniture.
+A floor of Home Assistant gives a level, an area gives a room; the room's name gives its type, hence its picture.
 Nothing is asked of the user but which floors or areas are the second home's: each role (the alarm, the water main, the
 thermometer outside…) is found from the domains, the device classes and the names, and an option may override it.
 """
 
 from __future__ import annotations
 
-import re
-import unicodedata
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,31 +19,9 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import floor_registry as fr
 
 from .const import CONF_AREAS, CONF_FLOORS, CONF_ROOMS, DOMAIN
-
-# Every entity of the house goes through here at each scan
-ACCENTS = re.compile("[\u0300-\u036f]")
-GAPS = re.compile(r"[\W_]+")
-
-
-def norm(text: str) -> str:
-    """Lower case, without accents, everything that is no letter or digit as a space."""
-    text = text.lower()
-    if not text.isascii():
-        text = text.replace("ł", "l").replace("ø", "o").replace("đ", "d")
-        text = ACCENTS.sub("", unicodedata.normalize("NFD", text))
-    return GAPS.sub(" ", text)
-
-
-def _words(words: str) -> re.Pattern[str]:
-    """One of these words; ``word*`` also finds the longer ones, ``*word`` the words ending with it."""
-    parts = [
-        ("" if w.startswith("*") else r"\b")
-        + re.escape(norm(w.strip("*")).strip())
-        + (r"\w*" if w.endswith("*") else r"\b")
-        for w in words.split(",")
-    ]
-    return re.compile("|".join(parts))
-
+from .room_names import ROOM_DEFAULT, room_told
+from .words import norm
+from .words import words as _words
 
 # English, then the other languages of the panel, for the names people give to their rooms and devices
 OUTDOOR = _words(
@@ -54,79 +30,6 @@ OUTDOOR = _words(
     "exterior*,zewnatrz,taras,ogrod,spolja,napolju,terasa,basta,dvoriste,gradina,udenfor,ude,have,terrasse,utomhus,"
     "ute,altan,tradgard,отвън,тераса,градина,balcony,улица,снаружи,терраса,сад,балкон,надворі,тераса,kint,terasz,kert,"
     "erkely,vonku,zahrada,venku,zahrada,zunaj,vrt,ara,darzs,εξω,βεραντα,κηπος,μπαλκονι,споља,башта,двориште"
-)
-_ROOMS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    (
-        "cellar",
-        _words(
-            "cellar,basement,boiler room,utility*,laundry,cave,sous sol,buanderie,chaufferie,cellier,*keller,"
-            "waschkuche,"
-            "sotano,bodega,lavadero,cantina,seminterrato,lavanderia,kelder,wasruimte,bijkeuken,porao,adega,cave,"
-            "piwnica,"
-            "pralnia,podrum,vesernica,pivnita,subsol,kaelder*,bryggers,kallare*,tvattstuga,мазе,изба,подвал,погреб,"
-            "підвал,льох,pince,alagsor,mosokonyha,pivnica,sklep,klet,pagrabs,υπογειο,κελαρι,подрум"
-        ),
-    ),
-    ("garage", _words("garage*,carport,garaje,garaż,garaza,garaj,гараж,garazs,garaz,garaza,garaza,γκαραζ,гаража")),
-    (
-        "kids",
-        _words(
-            "kids*,child*,nursery,bunk*,enfant*,bebe,dortoir,kinder*,ninos,infantil,bambini,cameretta,crianca*,dzieci*,"
-            "decija,deca,copii,borne*,barn*,детска,детская,дитяча,gyerek*,detska,detsky,otroska,bernu,παιδικ*,дечја"
-        ),
-    ),
-    (
-        "bathroom",
-        _words(
-            "bath*,shower*,salle de bain*,salle d eau,douche,bad,badezimmer,gastebad,dusche,bano,"
-            "bagno,badkamer,banheiro,casa de banho,lazienka,kupatilo,baie,badevaerelse,badrum,баня,ванная,"
-            "ванна,furdo*,kupelna,koupelna,kopalnica,vannas*,μπανιο,купатило"
-        ),
-    ),
-    # After the bathroom: a bathroom with its toilet in the name stays one
-    ("toilet", _words("toilet*,wc,aseo,toaleta,toalett*,тоалет*,туалет,τουαλετα,gabinetto,tualete,stranisce,klo")),
-    (
-        "kitchen",
-        _words(
-            "kitchen*,cuisine,kitchenette,*kuche,cocina,cucina,keuken,cozinha,kuchnia,kuhinja,bucatarie,kokken,"
-            "kok,кухня,"
-            "konyha,kuchyna,kuchyne,virtuve,κουζινα,кухиња,кухнята"
-        ),
-    ),
-    (
-        "living",
-        _words(
-            "living*,lounge,sitting room,dining*,salon,sejour,salle a manger,piece de vie,wohn*,esszimmer,comedor,sala,"
-            "soggiorno,salotto,woonkamer,eetkamer,sala de estar,dnevna*,sufragerie,stue,vardagsrum,хол,дневна,гостиная,"
-            "вітальня,nappali,obyvacka,obyvaci*,dzivojama,viesistaba,σαλονι,καθιστικο,дневни"
-        ),
-    ),
-    (
-        "office",
-        _words(
-            "office,study,desk,bureau,*zimmer buro,buro,arbeitszimmer,despacho,oficina,ufficio,studio,kantoor,"
-            "escritorio,biuro,gabinet,kancelarija,birou,kontor,arbetsrum,кабинет,офис,кабінет,iroda,dolgozo*,pracovna,"
-            "pisarna,birojs,kabinets,γραφειο,канцеларија"
-        ),
-    ),
-    (
-        "hall",
-        _words(
-            "hall*,entrance,entry,corridor,stairs,landing,entree,couloir,escalier,palier,flur,diele,eingang,treppe,"
-            "entrada,pasillo,ingresso,corridoio,gang,trap,corredor,przedpokoj,korytarz,hodnik,predsoblje,hol,"
-            "entre,gang,"
-            "trappa,коридор,антре,прихожая,передпокій,eloszoba,folyoso,chodba,predsien,predsin,gaitenis,προθαλαμος,"
-            "διαδρομος,ходник"
-        ),
-    ),
-    (
-        "bedroom",
-        _words(
-            "bed*,room,guest*,chambre*,*zimmer,dormitorio,habitacion,camera*,slaapkamer,quarto,sypialnia,soba,spavaca,"
-            "dormitor,sovevaerelse,sovrum,спалня,спальня,halo*,spalna,loznice,spalnica,gulamistaba,υπνοδωματιο,"
-            "κρεβατοκαμαρα,спаваћа"
-        ),
-    ),
 )
 BASEMENT = _words(
     "cellar,basement,sous sol,cave,*keller*,untergeschoss,sotano,seminterrato,kelder,subsol,podrum,pince,"
@@ -247,12 +150,6 @@ def _items(hass: HomeAssistant) -> list[Item]:
     return sorted(out, key=lambda i: i.id)
 
 
-def room_type(name: str) -> str:
-    """The type of a room from its name; a bedroom when the name says nothing."""
-    text = norm(name)
-    return next((kind for kind, words in _ROOMS if words.search(text)), "bedroom")
-
-
 def _first(items: Iterable[Item], test: Callable[[Item], Any]) -> str | None:
     return next((i.id for i in items if test(i)), None)
 
@@ -361,15 +258,17 @@ def _roles(items: list[Item], outdoor: set[str]) -> dict[str, Any]:
     }
 
 
-def _room(area: ar.AreaEntry, items: list[Item], chosen: dict[str, Any]) -> dict[str, Any]:
+def _room(area: ar.AreaEntry, items: list[Item], chosen: dict[str, Any], language: str) -> dict[str, Any]:
     """A room and its devices; the area's own thermometer first, then a sensor, then a thermostat's."""
     mine = [i for i in items if i.area == area.id]
     odd = lambda i: FRIDGE.search(i.text) or HOT_WATER.search(i.text) or OUTDOOR.search(i.text)  # noqa: E731
     climates = _all(mine, lambda i: i.domain == "climate")
+    told = room_told(area.name, area.icon, language)
     return {
         "id": area.id,
         "name": area.name,
-        "type": chosen.get("type") or room_type(area.name),
+        "type": chosen.get("type") or told or ROOM_DEFAULT,
+        "told": told,
         "hidden": bool(chosen.get("hidden")),
         "devices": len({i.device for i in mine if i.device}),
         "temperature": area.temperature_entity_id
@@ -419,7 +318,7 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
                 "rooms": [],
             },
         )
-        level["rooms"].append(_room(area, mine, chosen.get(area.id) or {}))
+        level["rooms"].append(_room(area, mine, chosen.get(area.id) or {}, hass.config.language))
     ordered = sorted(levels.values(), key=lambda v: (v["under"], -v["level"], v["name"]))
 
     roles = _roles(mine, outdoor)
@@ -434,8 +333,9 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
         ]
     main = _roles(others, outdoor) if others else None
     if main:
-        living = [a for a in every if a.id not in ids and room_type(a.name) == "living"]
-        rooms = [_room(a, others, {}) for a in living]
+        told = {a.id: room_told(a.name, a.icon, hass.config.language) for a in every if a.id not in ids}
+        living = [a for a in every if told.get(a.id) in ("living", "lounge")]
+        rooms = [_room(a, others, {}, hass.config.language) for a in living]
         main["temperature"] = next((r["temperature"] for r in rooms if r["temperature"]), None)
     return {
         "levels": ordered,
@@ -448,7 +348,8 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
             for i in mine
             if i.domain == "light"
             and (
-                i.area in outdoor or any(i.area == r["id"] and r["type"] == "hall" for v in ordered for r in v["rooms"])
+                i.area in outdoor
+                or any(i.area == r["id"] and r["type"] in ("hall", "corridor") for v in ordered for r in v["rooms"])
             )
         ],
     }

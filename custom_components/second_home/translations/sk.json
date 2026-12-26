@@ -88,6 +88,7 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "Dom juju35",
         "chalet": "Horská chata",
         "coastal": "Dom pri mori",
         "country": "Vidiecky dom",

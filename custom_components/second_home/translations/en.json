@@ -88,12 +88,13 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "juju35 house",
         "chalet": "Chalet",
         "coastal": "Seaside house",
         "country": "Country house",
         "modern": "Modern villa",
         "apartment": "Apartment",
-        "cabin": "Cabin"
+        "cabin": "Mobile home"
       }
     }
   },

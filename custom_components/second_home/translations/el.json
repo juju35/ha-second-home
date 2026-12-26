@@ -88,12 +88,13 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "Σπίτι juju35",
         "chalet": "Σαλέ",
         "coastal": "Παραθαλάσσιο σπίτι",
         "country": "Εξοχικό σπίτι",
         "modern": "Μοντέρνα βίλα",
         "apartment": "Διαμέρισμα",
-        "cabin": "Λυόμενο"
+        "cabin": "Τροχόσπιτο"
       }
     }
   },

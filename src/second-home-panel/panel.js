@@ -6,6 +6,8 @@ import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
 import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
+import { hmMove, hmPlaced } from "./model.js";
+import { hmPicker, hmPickerKeep } from "./illustrations.js";
 import { hmFillAround, hmFrigate, hmSeen } from "./camera-frigate.js";
 import { hmRecConf, hmRecSources, hmRecTapo } from "./recordings-source.js";
 
@@ -445,12 +447,19 @@ export class SecondHome extends HTMLElement {
     if (this._player && el.contains(this._player)) hmFillAround(el, html, this._player);
     else el.innerHTML = html;
   }
+  /** Drawn again meanwhile: the keyboard goes back to the button of the room, else to the one that picks its picture. */
+  _refocus(id, action) {
+    const of = (name) => [...(this.shadowRoot.querySelectorAll?.(`.ilr [data-action="${name}"]:not([disabled])`) || [])].find((b) => b.dataset.id === id);
+    (of(action) || of("pick"))?.focus({ preventScroll: true });
+  }
   _drawAll(layout, blocks, tone) {
     const folded = !!this.hasAttribute?.("pf-folded");
     this._fold?.detach();
     this._layout = layout;
+    const putBack = hmPickerKeep(this.shadowRoot);
     // Each block in its place at once: the page keeps its height, and its scroll
     this.shadowRoot.innerHTML = layout.replace(/(<div class="[^"]*\bb" data-b="([\w-]+)">)<\/div>/g, (m, open, id) => (blocks.has(id) ? `${open}${blocks.get(id)}</div>` : m));
+    putBack(); // the window of the pictures stays open
     const menu = this.shadowRoot.querySelector("ha-menu-button");
     if (menu) {
       menu.hass = this._hass;
@@ -495,17 +504,17 @@ export class SecondHome extends HTMLElement {
     clearTimeout(this._armTimer);
     this._armed = "";
   }
-  /** The type of a room and the name of the house: saved as soon as they are given. */
+  /** The name of the house and the folders: saved as soon as they are given. */
   async _onChange(ev) {
     const el = ev.composedPath()[0];
-    const { room, setting, recordings, frigateSd } = el.dataset || {};
-    if (!room && !setting && !recordings && !frigateSd) return;
+    const { setting, recordings, frigateSd } = el.dataset || {};
+    if (!setting && !recordings && !frigateSd) return;
     el.blur();
     if (setting && !el.value.trim()) return;
     try {
       if (frigateSd) await this._save({ frigate_sd_stream: el.value.trim() });
       else if (recordings) await this._save({ recordings: { ...this._inv.settings.recordings, [recordings]: el.value.trim() } });
-      else await this._save(room ? { rooms: this._room(room, { type: el.value }) } : { [setting]: el.value.trim() });
+      else await this._save({ [setting]: el.value.trim() });
     } catch (_e) {
       this._toast = "failed";
       this._render(true);
@@ -514,6 +523,12 @@ export class SecondHome extends HTMLElement {
   _room(id, change) {
     const { rooms } = this._inv.settings;
     return { ...rooms, [id]: { ...rooms[id], ...change } };
+  }
+  /** The rooms of the settings with this one drawn as `type`, "" for automatic, in the basement (undefined: as it goes by itself). */
+  _drawnAs(id, type, basement) {
+    const { rooms } = this._inv.settings;
+    const { type: _, basement: __, ...rest } = rooms[id] || {};
+    return { ...rooms, [id]: { ...rest, ...(type ? { type } : {}), ...(basement === undefined ? {} : { basement }) } };
   }
   async _onClick(ev) {
     const el = ev.composedPath().find((n) => n instanceof Element && (n.dataset?.tab || n.dataset?.goto || n.dataset?.action));
@@ -542,8 +557,12 @@ export class SecondHome extends HTMLElement {
       this._disarm();
       this._render(true); // the button says what it does again
     }
+    await this._try(() => this._act(d, el));
+  }
+  /** What failed is said at the foot of the page, until something works. */
+  async _try(what) {
     try {
-      await this._act(d, el);
+      await what();
       if (this._toast) {
         this._toast = "";
         this._render(true);
@@ -617,6 +636,29 @@ export class SecondHome extends HTMLElement {
         await this._save({ rooms: this._room(d.id, { hidden: !now?.hidden }) });
         return;
       }
+      case "move-left":
+      case "move-right": {
+        const ids = hmPlaced(this._context(), this._inv.levels).levels.map((l) => l.rooms.map((r) => r.id));
+        await this._save({ room_order: hmMove(ids, d.id, d.action === "move-left" ? -1 : 1) });
+        this._refocus(d.id, d.action);
+        return;
+      }
+      case "pick": {
+        const { levels } = hmPlaced(this._context(), this._inv.levels);
+        const level = levels.find((l) => l.rooms.some((r) => r.id === d.id));
+        const room = level?.rooms.find((r) => r.id === d.id);
+        if (!room) return;
+        hmPicker(this.shadowRoot, { name: room.name, told: room.told, pick: s.rooms[d.id]?.type || "", under: level.under, night: this._night() }, async (type, under) => {
+          // Said only when it is not what goes by itself, with the picture just picked
+          const own = this._inv.levels.map((l) => ({ ...l, rooms: l.rooms.map((r) => (r.id === d.id ? { ...r, type: type || r.told || "living" } : r)) }));
+          const auto = hmPlaced(this._context(), own).auto.has(d.id);
+          await this._try(() => this._save({ rooms: this._drawnAs(d.id, type, under === auto ? undefined : under) }));
+          this._refocus(d.id, "pick");
+        });
+        return;
+      }
+      case "unpick":
+        return this._save({ room_order: [], rooms: Object.fromEntries(Object.entries(s.rooms).map(([id, { type: _, basement: __, ...rest }]) => [id, rest])) });
       case "look":
         return this._save({ style: d.value });
       case "phone":
@@ -649,8 +691,19 @@ export class SecondHome extends HTMLElement {
     await this._reload();
   }
   async _save(changes) {
-    const { settings } = await this._hass.callWS({ type: "second_home/update_settings", ...changes });
-    this._inv = { ...this._inv, settings };
+    // Kept at once: a second click, before the answer, starts from the first one
+    const before = this._inv.settings;
+    const mine = { ...before, ...changes };
+    this._inv = { ...this._inv, settings: mine };
+    try {
+      const { settings } = await this._hass.callWS({ type: "second_home/update_settings", ...changes });
+      // Changed again meanwhile: that answer is the one to wait for
+      if (this._inv.settings !== mine) return;
+      this._inv = { ...this._inv, settings };
+    } catch (err) {
+      if (this._inv.settings === mine) this._inv = { ...this._inv, settings: before };
+      throw err;
+    }
     await this._reload();
   }
 }

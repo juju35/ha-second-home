@@ -1,8 +1,9 @@
 // ── What the tabs read, worked out from the inventory and the states ──
 import { hmSeen } from "./camera-frigate.js";
 import { hmCelsius, hmIsOn, hmMidnight, hmNum, hmUnit, hmValid } from "./core.js";
-import { hmFit } from "./house.js";
 
+/** How the type of a room was found: picked in the settings, told by its name or its icon, or neither. */
+export const hmHow = (c, room) => (c.settings.rooms?.[room.id]?.type ? "chosen" : room.told ? "auto" : "unknown");
 /** A room with what its sensors say. */
 export const hmRoom = (c, room) => {
   const { states } = c.hass;
@@ -33,10 +34,71 @@ export const hmColdest = (levels) =>
     .sort((a, b) => a.t - b.t);
 export const hmMean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 
-/** The levels as the drawing wants them: at most four rooms each, those that need attention first. */
+const HM_ROOMS_A_LEVEL = 4;
+/** At most four rooms a level: those that need attention first, the others behind « +3 ». */
+export const hmFit = (rooms, urgent) => {
+  if (rooms.length <= HM_ROOMS_A_LEVEL) return rooms;
+  const kept = new Set([...rooms].sort((a, b) => urgent(b) - urgent(a)).slice(0, HM_ROOMS_A_LEVEL - 1));
+  return [...rooms.filter((r) => kept.has(r)), { type: "more", n: rooms.length - kept.size }];
+};
+/**
+ * Where the rooms are drawn: `levels`, from top to bottom ({ name, under, rooms }), with what the settings say. `of(room)`
+ * gives its { id, kind, loose (on no floor), basement (true, false, undefined: automatic) }; `order`: the ids, the first
+ * on the left. A cellar on no floor is in the basement by itself, an attic is over every floor. `auto`: the ids of the
+ * rooms that are in the basement when nothing is said.
+ */
+export const hmPlace = (levels, order, of) => {
+  const auto = new Set();
+  const moved = [[], []];
+  const out = levels
+    .map((l) => ({
+      ...l,
+      rooms: l.rooms.filter((r) => {
+        const { id, kind, loose, basement } = of(r);
+        const told = l.under || (kind === "cellar" && !!loose);
+        if (told) auto.add(id);
+        const under = basement ?? told;
+        if (under !== l.under) moved[under ? 1 : 0].push(r);
+        return under === l.under;
+      }),
+    }))
+    .filter((l) => l.rooms.length);
+  for (const [n, rooms] of moved.entries()) {
+    if (!rooms.length) continue;
+    const under = n === 1;
+    const near = under ? out.find((l) => l.under) : out.findLast((l) => !l.under);
+    if (near) near.rooms.push(...rooms);
+    else out[under ? "push" : "unshift"]({ name: "", under, rooms });
+  }
+  const rank = new Map(order.map((id, n) => [id, n]));
+  const at = (r) => rank.get(of(r).id) ?? order.length;
+  for (const l of out) l.rooms.sort((a, b) => at(a) - at(b));
+  const high = out.filter((l) => !l.under).flatMap((l) => l.rooms);
+  const attic = out.flatMap((l) => l.rooms).length > 1 && high.find((r) => of(r).kind === "attic");
+  if (!attic) return { levels: out, auto };
+  const rest = out.map((l) => ({ ...l, rooms: l.rooms.filter((r) => r !== attic) })).filter((l) => l.rooms.length);
+  return { levels: [{ name: "", attic: true, under: false, rooms: [attic] }, ...rest], auto };
+};
+/** The ids of every level, `id` one place to the left (-1) or to the right (1) on its own. */
+export const hmMove = (levels, id, by) => levels.flatMap((ids) => {
+  const from = ids.indexOf(id);
+  const to = from + by;
+  if (from < 0 || to < 0 || to >= ids.length) return ids;
+  const next = [...ids];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+});
+/** The levels with what the settings say of each room: in the basement or not, its order. */
+export const hmPlaced = (c, levels) =>
+  hmPlace(
+    levels.map((l) => ({ ...l, under: !!l.under, rooms: [...l.rooms] })),
+    c.settings.room_order || [],
+    (r) => ({ id: r.id, kind: r.type, loose: levels.some((l) => !l.id && l.rooms.includes(r)), basement: c.settings.rooms?.[r.id]?.basement }),
+  );
+/** The levels as the drawing wants them, without the hidden rooms (left out once placed): at most four rooms each, those that need attention first. */
 export const hmFloors = (c, levels) => {
   const lived = c.inv.mode === "occupied";
-  return levels.map((l) => ({
+  return hmShown(hmPlaced(c, levels).levels).map((l) => ({
     under: l.under,
     rooms: hmFit(l.rooms, (r) => (r.wet || r.alarm ? 1000 : 0) + (r.t === null ? -50 : -r.t)).map((r) => (r.type === "more" ? r : { ...r, on: r.lit || (r.open ?? lived) })),
   }));

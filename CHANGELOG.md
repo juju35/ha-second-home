@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.0 - 2026-12-26
+
+### Features
+- **28 room pictures** in the house of the overview, in place of the former furnished rooms: living room, lounge, home cinema, gym, baby's room, guest room, laundry, workshop, attic… each with its own look by night.
+- **juju35 house**, a new look with its attic, now the default one for a new second home. A look picked before stays.
+- **Attic**: the area of an attic is drawn under the roof of the juju35 house, the country house and the chalet, with its label and its state, and as a room over every floor in the other houses, whatever its floor in Home Assistant.
+- **Rooms and illustrations**, in Settings: how each room was understood, and a window to pick another picture for it, in place of the list of ten types. A type picked before stays.
+- **Basement and order**: for each room, whether it is drawn **in the basement**, and its place on its floor with the arrows. A cellar on no floor in Home Assistant is drawn under the ground by itself.
+- **Cabin** is now called **Mobile home**.
+
+### Fixes
+- A room is told by its name, then by the icon of its area, with more names known in the 22 languages. One that nothing tells is drawn as a living room, no longer as a bedroom, and Settings says so.
+
 ## 1.4.1 - 2026-12-26
 
 ### Fixes

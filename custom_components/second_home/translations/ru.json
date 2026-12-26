@@ -88,12 +88,13 @@
   "selector": {
     "style": {
       "options": {
+        "juju35": "Дом juju35",
         "chalet": "Шале",
         "coastal": "Дом у моря",
         "country": "Загородный дом",
         "modern": "Современная вилла",
         "apartment": "Квартира",
-        "cabin": "Дом на колёсах"
+        "cabin": "Мобильный дом"
       }
     }
   },
