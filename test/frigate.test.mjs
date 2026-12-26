@@ -19,6 +19,84 @@ test("what Live plays: the sub-stream, the main one, or nothing", () => {
   assert.equal(hm.hmFrigate({ ...hass, entities: { "camera.a": { platform: "tapo_cameras" } } }, "camera.a", {}), null);
 });
 
+test("Live: started again after a stop, it connects first", { skip: !browser && "no Chromium" }, async () => {
+  const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+  const js = readFileSync(new URL("../custom_components/second_home/frontend/second-home-panel.js", import.meta.url), "utf8");
+  await page.clock.install();
+  await page.route("http://panel.test/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/panel.js") return route.fulfill({ contentType: "text/javascript", body: js });
+    return path === "/" ? route.fulfill({ contentType: "text/html", body: "<!doctype html><body></body>" }) : route.fulfill({ status: 404, body: "" });
+  });
+  await page.goto("http://panel.test/");
+  await page.addScriptTag({ url: "/panel.js", type: "module" });
+  await page.exposeFunction("mockWS", (msg) => mockWS(msg, inventory));
+  await page.evaluate(async (states) => {
+    await customElements.whenDefined("second-home-panel");
+    window.sessions = 0;
+    window.open_ = 0;
+    window.asked = [];
+    window.RTCPeerConnection = class {
+      constructor() {
+        window.sessions++;
+        window.open_++;
+      }
+      addTransceiver() {}
+      close() {
+        window.open_--;
+      }
+    };
+    window.WebSocket = class {
+      constructor(url) {
+        window.asked.push(url);
+      }
+      close() {}
+    };
+    const el = document.createElement("second-home-panel");
+    const entrance = { ...states["camera.entrance"], attributes: { ...states["camera.entrance"].attributes, camera_name: "entrance", client_id: "frigate" } };
+    window.set = (extra = {}) => {
+      el.hass = {
+        states: { ...states, "camera.entrance": entrance, ...extra },
+        language: "en", locale: { language: "en", time_format: "24" }, user: { is_admin: true }, themes: {},
+        callWS: async (m) => (m.type === "auth/sign_path" ? { path: `${m.path}&authSig=x` } : window.mockWS(m)),
+        callService: async () => {},
+      };
+    };
+    el.panel = { url_path: "second-home", config: {} };
+    el.route = { path: "/overview" };
+    window.set();
+    window.opened = [];
+    el.addEventListener("hass-more-info", (ev) => window.opened.push(ev.detail.entityId));
+    document.body.append(el);
+    window.el = el;
+    window.$ = (s) => el.shadowRoot.querySelector(s);
+    window.frame = () => $("hm-frigate-player video").dispatchEvent(new Event("loadeddata"));
+    // Something of the security card changes: the block is drawn again
+    window.moves = (state) => window.set({ "binary_sensor.entrance_motion": { ...states["binary_sensor.entrance_motion"], state, last_updated: `${Math.random()}` } });
+  }, states);
+  await page.waitForFunction(() => window.$(".live"));
+  assert.equal(await page.evaluate(() => el.shadowRoot.querySelectorAll(".live").length), 1, "the Frigate camera alone");
+  // Over its own picture
+  const [cam, button] = await page.evaluate(() => ['.cam[data-entity="camera.entrance"]', ".live"].map((s) => $(s).getBoundingClientRect().toJSON()));
+  assert.ok(button.right <= cam.right && button.left > cam.left && button.bottom <= cam.bottom && button.top > cam.top, JSON.stringify([cam, button]));
+  await page.evaluate(() => $(".live").click());
+  await page.waitForFunction(() => window.asked.length);
+  assert.match(await page.evaluate(() => window.asked[0]), /^ws:\/\/panel\.test\/api\/frigate\/frigate\/webrtc\/api\/ws\?src=entrance_sub&authSig=x$/);
+  const says = await page.evaluate(() => {
+    frame();
+    const out = [$(".live").textContent];
+    $(".live").click();
+    out.push($(".live").textContent, !!$("hm-frigate-player"));
+    $(".live").click();
+    out.push($(".live").textContent, $(".live").classList.contains("wait"));
+    frame();
+    out.push($(".live").textContent);
+    return out;
+  });
+  assert.deepEqual(says, ["Live", "Live", false, "Connecting…", true, "Live"]);
+  await page.close();
+});
+
 test("Live: in the picture, kept while the page is drawn again, stopped with its button, off screen and without a picture", { skip: !browser && "no Chromium" }, async () => {
   const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
   const js = readFileSync(new URL("../custom_components/second_home/frontend/second-home-panel.js", import.meta.url), "utf8");
@@ -82,10 +160,21 @@ test("Live: in the picture, kept while the page is drawn again, stopped with its
   await page.evaluate(() => $(".live").click());
   await page.waitForFunction(() => window.asked.length);
   assert.match(await page.evaluate(() => window.asked[0]), /^ws:\/\/panel\.test\/api\/frigate\/frigate\/webrtc\/api\/ws\?src=entrance_sub&authSig=x$/);
-  await page.evaluate(() => {
+  // Live with the first frame only, Connecting again when the stream drops (juju35/ha-camera#127)
+  const says = await page.evaluate(() => {
+    const out = [$(".live").textContent];
     frame();
     window.player = $("hm-frigate-player");
+    out.push($(".live").textContent);
+    const video = player.querySelector("video");
+    video.dispatchEvent(new Event("emptied"));
+    out.push($(".live").textContent, $(".live").classList.contains("wait"));
+    Object.defineProperty(video, "readyState", { value: 4, configurable: true });
+    video.dispatchEvent(new Event("playing"));
+    out.push($(".live").textContent, $("hm-frigate-player") === player);
+    return out;
   });
+  assert.deepEqual(says, ["Connecting…", "Live", "Connecting…", true, "Live", true]);
   for (const state of ["on", "off", "on"]) {
     await page.evaluate((s) => moves(s), state);
     const r = await page.evaluate(() => ({ same: $("hm-frigate-player") === player, sessions, mark: !!$(".cmo"), cams: el.shadowRoot.querySelectorAll(".cam").length, lives: el.shadowRoot.querySelectorAll(".live").length, cards: el.shadowRoot.querySelectorAll(".alert, .cams").length }));

@@ -9,7 +9,7 @@
  * English is built in; the other languages are loaded on demand from /second_home/i18n/<lang>.json.
  */
 
-export const SECOND_HOME_VERSION = "1.5.0";
+export const SECOND_HOME_VERSION = "1.5.1";
 export const HM_TABS = ["overview", "arrival", "rooms", "events", "visits", "settings"];
 export const HM_ACCENT = "#2f62b5";
 
@@ -321,6 +321,7 @@ export const HM_EN = {
   rec_download: "Download",
   rec_fullscreen: "Fullscreen",
   rec_live: "Live",
+  connecting: "Connecting…",
   rec_prev_day: "Previous day",
   rec_next_day: "Next day",
   rec_today: "Today",

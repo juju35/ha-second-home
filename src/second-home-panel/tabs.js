@@ -134,7 +134,7 @@ const hmSecurity = (c) => {
     .map(({ id }, n) => {
       if (!hmValid(states[id]) || !hmFrigate(c.hass, id, c.settings)) return "";
       const on = c.live === id;
-      return `<button class="live l${n}${on ? " on" : ""}" data-action="live" data-entity="${hmEsc(id)}" aria-pressed="${on}" aria-label="${hmTe("rec_live")}: ${hmEsc(hmNameOf(c, id))}">${on ? "<i></i>" : hmIcon("play", 16)}${hmTe("rec_live")}</button>`;
+      return `<button class="live l${n}${on ? (c.plays ? " on" : " on wait") : ""}" data-action="live" data-entity="${hmEsc(id)}" aria-pressed="${on}" aria-label="${hmTe("rec_live")}: ${hmEsc(hmNameOf(c, id))}">${on ? "<i></i>" : hmIcon("play", 16)}${hmTe(on && !c.plays ? "connecting" : "rec_live")}</button>`;
     })
     .join("");
   const group = (ids, icon, key) => {
