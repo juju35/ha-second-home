@@ -1,4 +1,5 @@
 // Recordings (juju35/ha-camera#151): the days and the hours read from the names, the folders looked into, the moment tapped.
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hm } from "./load.mjs";
@@ -131,4 +132,12 @@ test("every camera: the recording going on at a moment, and the next one when no
   assert.equal(hmRecOn([], 5), null);
   assert.equal(hmRecNext([door, [{ start: 250, end: 260 }]], 200), 250);
   assert.equal(hmRecNext([door, []], 330), null);
+});
+
+test("every text of the recordings exists in English, which the other languages follow", () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  const used = ["src/second-home-panel/recordings.js"].flatMap((file) => [...read(file).matchAll(/['"](rec_[a-z_]+)['"]/g)].map((m) => m[1]));
+  const texts = read("src/second-home-panel/core.js");
+  assert.ok(used.includes("rec_no_days"));
+  assert.deepEqual([...new Set(used)].filter((key) => !new RegExp(`^\\s*${key}: `, "m").test(texts)), []);
 });
