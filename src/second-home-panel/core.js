@@ -9,7 +9,7 @@
  * English is built in; the other languages are loaded on demand from /second_home/i18n/<lang>.json.
  */
 
-export const SECOND_HOME_VERSION = "1.3.3";
+export const SECOND_HOME_VERSION = "1.3.4";
 export const HM_TABS = ["overview", "arrival", "rooms", "events", "visits", "settings"];
 export const HM_ACCENT = "#2f62b5";
 
@@ -230,6 +230,7 @@ export const HM_EN = {
   t_bedroom: "Bedroom",
   t_kids: "Kids room",
   t_bathroom: "Bathroom",
+  t_toilet: "Toilet",
   t_living: "Living room",
   t_kitchen: "Kitchen",
   t_office: "Office",

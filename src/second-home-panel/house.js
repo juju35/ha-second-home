@@ -37,10 +37,11 @@ export const hmHouseSvg = ({ floors: levels, lived = false, night = false, style
     g += `<rect x="${x0}" y="${y}" width="${bw}" height="${h + slab}" fill="${fl.under ? "#4e4945" : ST.beam || `url(#${u}b)`}"/>`;
     fl.rooms.forEach((room, k) => {
       const t = room.type;
+      const wet = t === "bathroom" || t === "toilet";
       const on = !!room.on;
       haWarm(room.heat ?? null);
       const x = haR(x0 + wall + k * (iw + 7)), W = haR(iw);
-      g += `<svg x="${x}" y="${y + slab}" width="${W}" height="${h - slab + 1}" viewBox="0 0 ${W} ${h - slab + 1}" overflow="hidden">${t === "cellar" ? "" : `<rect width="${W}" height="${h}" fill="url(#${u}${t === "bathroom" ? "wb" : t === "kitchen" ? "wk" : "w"})"/>${t === "bathroom" || !ST.boards ? "" : Array.from({ length: Math.ceil(W / 15) }, (_, a) => `<path d="M${a * 15 + 7} 0V${h - slab - 9}" stroke="#a97a4d" stroke-opacity=".28" stroke-width=".9"/>`).join("")}<rect y="${h - slab - 8}" width="${W}" height="10" fill="#9a6a40"/><path d="M0 ${h - slab - 7.500}H${W}" stroke="#d0a071" stroke-width="1.200"/><path d="M0 ${h - slab - 3}H${W}" stroke="#7a4c29" stroke-width=".8"/>`}<g>${(HA_ROOM[t] || HA_ROOM.bedroom)(W, h - slab + 1, on, { water, tv: ST.tv })}</g><rect width="${W}" height="10" fill="url(#${u}sh)"/>${on ? "" : `<rect width="${W}" height="${h}" fill="#27466f" opacity=".13"/>`}</svg>`;
+      g += `<svg x="${x}" y="${y + slab}" width="${W}" height="${h - slab + 1}" viewBox="0 0 ${W} ${h - slab + 1}" overflow="hidden">${t === "cellar" ? "" : `<rect width="${W}" height="${h}" fill="url(#${u}${wet ? "wb" : t === "kitchen" ? "wk" : "w"})"/>${wet || !ST.boards ? "" : Array.from({ length: Math.ceil(W / 15) }, (_, a) => `<path d="M${a * 15 + 7} 0V${h - slab - 9}" stroke="#a97a4d" stroke-opacity=".28" stroke-width=".9"/>`).join("")}<rect y="${h - slab - 8}" width="${W}" height="10" fill="#9a6a40"/><path d="M0 ${h - slab - 7.500}H${W}" stroke="#d0a071" stroke-width="1.200"/><path d="M0 ${h - slab - 3}H${W}" stroke="#7a4c29" stroke-width=".8"/>`}<g>${(HA_ROOM[t] || HA_ROOM.bedroom)(W, h - slab + 1, on, { water, tv: ST.tv })}</g><rect width="${W}" height="10" fill="url(#${u}sh)"/>${on ? "" : `<rect width="${W}" height="${h}" fill="#27466f" opacity=".13"/>`}</svg>`;
       places.push({ room, x, y: y + slab + ST.sky, w: W, h: h - slab });
     });
     // Beam ends and the slab's grain.

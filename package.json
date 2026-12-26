@@ -1,6 +1,6 @@
 {
   "name": "ha-second-home",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "Home Assistant integration and panel for a second home: frost protection, alarm, humidity, outages, visits, arrival check and preheating.",
   "private": true,
   "type": "module",
