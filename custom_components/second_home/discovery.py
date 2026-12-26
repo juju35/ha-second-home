@@ -215,6 +215,7 @@ class Item:
     area: str | None
     device: str | None
     text: str = field(default="")
+    platform: str | None = None
 
 
 def _items(hass: HomeAssistant) -> list[Item]:
@@ -240,6 +241,7 @@ def _items(hass: HomeAssistant) -> list[Item]:
                     f"{name} {state.entity_id.split('.')[1]} "
                     f"{(device.name_by_user or device.name or '') if device else ''}"
                 ),
+                platform=entry.platform if entry else None,
             )
         )
     return sorted(out, key=lambda i: i.id)
@@ -267,6 +269,23 @@ def _supply(i: Item) -> str | None:
     if i.domain not in ("sensor", "input_number") or i.unit != PERCENTAGE or i.device_class in ("battery", "humidity"):
         return None
     return next((kind for kind, words in SUPPLIES if words.search(i.text)), None)
+
+
+def _cameras(items: list[Item]) -> tuple[list[str], dict[str, str]]:
+    """The cameras, and the native one (Tapo…) each Frigate camera reads, which leaves the list: the only one of its
+    area, else the one of its area (or anywhere, without an area) with its name. Frigate's Birdseye view is none."""
+    cameras = [i for i in items if i.domain == "camera"]
+    frigate = [i for i in cameras if i.platform == "frigate" and not i.id.endswith("birdseye")]
+    natives = [i for i in cameras if i.platform != "frigate"]
+    paired: dict[str, str] = {}
+    for camera in frigate:
+        free = [n for n in natives if n.id not in paired.values()]
+        near = [n for n in free if n.area == camera.area] if camera.area else []
+        found = near if len(near) == 1 else [n for n in near or free if norm(n.name) == norm(camera.name)]
+        if len(found) == 1:
+            paired[camera.id] = found[0].id
+    listed = {i.id for i in (*frigate, *natives)} - set(paired.values())
+    return [i.id for i in cameras if i.id in listed], paired
 
 
 def _camera_motion(items: list[Item]) -> dict[str, str]:
@@ -308,6 +327,7 @@ def _roles(items: list[Item], outdoor: set[str]) -> dict[str, Any]:
         items, lambda i: i.domain in switches and HOT_WATER.search(i.text)
     )
     smoke = ("smoke", "carbon_monoxide", "gas")
+    cameras, camera_native = _cameras(items)
     return {
         "alarm": _first(items, lambda i: i.domain == "alarm_control_panel"),
         "lock": _first(items, lambda i: i.domain == "lock"),
@@ -330,7 +350,8 @@ def _roles(items: list[Item], outdoor: set[str]) -> dict[str, Any]:
         "power": _first(items, lambda i: _sensor(i, "power")),
         "energy": _first(items, lambda i: _sensor(i, "energy")),
         "water": _first(items, lambda i: _sensor(i, "water")),
-        "cameras": _all(items, lambda i: i.domain == "camera"),
+        "cameras": cameras,
+        "camera_native": camera_native,
         "camera_motion": _camera_motion(items),
         "leaks": _all(items, lambda i: i.domain == "binary_sensor" and i.device_class == "moisture"),
         "smoke": _all(items, lambda i: i.domain == "binary_sensor" and i.device_class in smoke),

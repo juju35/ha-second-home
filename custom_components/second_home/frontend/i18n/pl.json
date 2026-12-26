@@ -280,5 +280,12 @@
   "rec_error": "Nagrania niedostępne: {e}",
   "rec_folder": "Folder nagrań",
   "set_recordings_admin_only": "Nagrania tylko dla administratorów",
-  "recordings_admin_text": "Przeglądarka multimediów Home Assistant nadal pokazuje je wszystkim użytkownikom."
+  "recordings_admin_text": "Przeglądarka multimediów Home Assistant nadal pokazuje je wszystkim użytkownikom.",
+  "frigate_player": "Odtwarzacz",
+  "frigate_player_hint": "Automatycznie: odtwarzacz Home Assistant, podstrumień Frigate dla SD; Frigate: zawsze go2rtc Frigate",
+  "frigate_auto": "Automatycznie",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Strumień SD",
+  "frigate_sd_hint": "Strumień go2rtc Frigate dla SD; {camera} to nazwa kamery"
 }

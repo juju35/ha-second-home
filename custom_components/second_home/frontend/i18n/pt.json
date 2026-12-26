@@ -280,5 +280,12 @@
   "rec_error": "Gravações indisponíveis: {e}",
   "rec_folder": "Pasta das gravações",
   "set_recordings_admin_only": "Gravações apenas para administradores",
-  "recordings_admin_text": "O navegador multimédia do Home Assistant continua a mostrá-las a todos os utilizadores."
+  "recordings_admin_text": "O navegador multimédia do Home Assistant continua a mostrá-las a todos os utilizadores.",
+  "frigate_player": "Leitor",
+  "frigate_player_hint": "Automático: leitor do Home Assistant, subfluxo do Frigate em SD; Frigate: sempre o go2rtc do Frigate",
+  "frigate_auto": "Automático",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Fluxo SD",
+  "frigate_sd_hint": "Fluxo go2rtc do Frigate em SD; {camera} é o nome da câmara"
 }

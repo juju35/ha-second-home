@@ -280,5 +280,12 @@
   "rec_error": "Záznamy nedostupné: {e}",
   "rec_folder": "Priečinok záznamov",
   "set_recordings_admin_only": "Nahrávky iba pre správcov",
-  "recordings_admin_text": "Prehliadač médií Home Assistant ich naďalej zobrazuje všetkým používateľom."
+  "recordings_admin_text": "Prehliadač médií Home Assistant ich naďalej zobrazuje všetkým používateľom.",
+  "frigate_player": "Prehrávač",
+  "frigate_player_hint": "Automaticky: prehrávač Home Assistant, podstream Frigate pre SD; Frigate: vždy go2rtc Frigate",
+  "frigate_auto": "Automaticky",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Stream SD",
+  "frigate_sd_hint": "Stream go2rtc Frigate pre SD; {camera} je názov kamery"
 }

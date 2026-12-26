@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 - 2026-12-26
+
+### Features
+- **Live** for the Frigate cameras: a button on the big picture plays the camera there, without a window over the panel. It plays Frigate's sub-stream, light for a slow link to the house, and stops with the same button, with the page hidden or once scrolled out of the screen. Without a picture within 15 seconds, Home Assistant's dialog of the camera opens (juju35/ha-security-panel#39).
+- **Player** and **SD stream** of the Frigate cameras, in the settings when there are some: the sub-stream (`{camera}_sub`, or another name), the main stream, or no Live button.
+- **A camera read by Frigate is listed once**: the Frigate camera stands for its native one (Tapo…), the only one of its area or the one with its name, and keeps its recordings. Frigate's Birdseye view is left out. The cameras chosen in the options stay as they are.
+
 ## 1.3.4 - 2026-12-26
 
 ### Fixes

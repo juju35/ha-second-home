@@ -22,7 +22,7 @@ class HmCameraZoom {
   // tap; `label`: what the zoom level's button does; `number(k)`: the level, written
   constructor(tile, view, { tap, label, number }) {
     this._tile = tile;
-    this._stream = tile.querySelector("img");
+    this._stream = tile.querySelector("img, .lv");
     this._stream.draggable = false; // dragged with the mouse, the picture moves: it is not carried away
     this.view = view;
     this._tap = tap;

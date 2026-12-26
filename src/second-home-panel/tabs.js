@@ -1,5 +1,6 @@
 // ── The tabs ── each returns its layout; b(id, html) gives a block, drawn again only when it changes
 import { hmCelsius, hmDay, hmDegrees, hmEsc, hmFahrenheit, hmFmt, hmIntl, hmIsOn, hmLang, hmMinutes, hmNum, hmT, hmTe, hmTime, hmUnit, hmVal, hmValid, hmWhen } from "./core.js";
+import { HM_FRIGATE_SD, HM_PLAYERS, hmFrigate } from "./camera-frigate.js";
 import { hmHouseSvg } from "./house.js";
 import { hmHomeSvg } from "./scene.js";
 import { HM_EVENT, hmBeforeLeaving, hmCameras, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmReady, hmRooms, hmShown, hmTone, hmUsed } from "./model.js";
@@ -105,8 +106,18 @@ const hmSecurity = (c) => {
     .map(({ id, moving }, n) => {
       const s = states[id];
       const src = s?.attributes?.entity_picture;
+      const live = c.live === id && hmValid(s);
       const over = n === 3 && cams.length > 4 ? `<span class="cmore">+${cams.length - 4}</span>` : "";
-      return `<button class="cam" data-action="${n === 0 || cams.length === 2 ? "more" : "camera"}" data-entity="${hmEsc(id)}" aria-label="${hmEsc(hmNameOf(c, id))}">${hmValid(s) && src ? `<img data-cam="${hmEsc(src)}" src="${hmEsc(src)}" alt="">` : `<span class="nocam">${hmIcon("cctvOff", 26)}${hmTe("no_picture")}</span>`}${moving ? `<i class="cmo">${hmTe("motion")}</i>` : ""}<b>${hmEsc(hmNameOf(c, id))}</b>${over}</button>`;
+      return `<button class="cam" data-action="${n === 0 || cams.length === 2 ? "more" : "camera"}" data-entity="${hmEsc(id)}" aria-label="${hmEsc(hmNameOf(c, id))}">${live ? `<span class="lv" data-live="${hmEsc(id)}"></span>` : hmValid(s) && src ? `<img data-cam="${hmEsc(src)}" src="${hmEsc(src)}" alt="">` : `<span class="nocam">${hmIcon("cctvOff", 26)}${hmTe("no_picture")}</span>`}${moving ? `<i class="cmo">${hmTe("motion")}</i>` : ""}<b>${hmEsc(hmNameOf(c, id))}</b>${over}</button>`;
+    })
+    .join("");
+  // Over the big pictures of the Frigate cameras, beside them: a button cannot be inside another
+  const lives = shown
+    .slice(0, cams.length === 2 ? 2 : 1)
+    .map(({ id }, n) => {
+      if (!hmValid(states[id]) || !hmFrigate(c.hass, id, c.settings)) return "";
+      const on = c.live === id;
+      return `<button class="live l${n}${on ? " on" : ""}" data-action="live" data-entity="${hmEsc(id)}" aria-pressed="${on}" aria-label="${hmTe("rec_live")}: ${hmEsc(hmNameOf(c, id))}">${on ? "<i></i>" : hmIcon("play", 16)}${hmTe("rec_live")}</button>`;
     })
     .join("");
   const group = (ids, icon, key) => {
@@ -121,7 +132,7 @@ const hmSecurity = (c) => {
   const shut = lock ? lock.state === "locked" : door?.state === "off";
   const front = lock || door ? `<div class="tile">${hmDot(shut ? "lock" : "lockOpen", shut ? "good" : "warn", 32)}<div class="g"><div class="n">${hmTe("front_door")}</div><div class="s">${hmTe(hmValid(lock || door) ? (lock ? (shut ? "locked" : "unlocked") : shut ? "closed" : "opened") : "no_answer")}</div></div></div>` : "";
   const quiet = !c.tasks.some((t) => ["smoke", "leak"].includes(t.kind)) && alarm?.state !== "triggered";
-  return hmCard(hmT("security"), quiet ? `<span class="t-good">${hmTe("all_quiet")}</span>` : "", `${buttons.length ? `<div class="acts first">${buttons.join("")}</div>` : ""}${views ? `<div class="cams n${shown.length}">${views}</div>` : ""}<div class="tiles">${front}${group(r.smoke, "smoke", "smoke_detectors")}${group(r.leaks, "dry", "leak_sensors")}</div>`);
+  return hmCard(hmT("security"), quiet ? `<span class="t-good">${hmTe("all_quiet")}</span>` : "", `${buttons.length ? `<div class="acts first">${buttons.join("")}</div>` : ""}${views ? `<div class="cams n${shown.length}">${views}${lives}</div>` : ""}<div class="tiles">${front}${group(r.smoke, "smoke", "smoke_detectors")}${group(r.leaks, "dry", "leak_sensors")}</div>`);
 };
 
 // ── The next stay ──
@@ -434,6 +445,11 @@ export const hmSettings = (c, b) => {
     .filter((id) => hass.entities?.[id]?.platform !== "tapo_cameras" || s.recordings?.[id])
     .map((id) => `<label class="field">${hmTe("rec_folder")} · ${hmEsc(hmNameOf(c, id))}<input type="text" data-recordings="${hmEsc(id)}" maxlength="500" placeholder="/media/…" value="${hmEsc(s.recordings?.[id] || "")}"></label>`)
     .join("");
+  // The Frigate cameras: what their Live button plays
+  const frigate = r.cameras.some((id) => hmFrigate(hass, id, {}));
+  const player = s.frigate_player || "auto";
+  if (frigate) panel.splice(4, 0, row(`Frigate · ${hmTe("frigate_player")}`, `<span class="acts">${HM_PLAYERS.map((v) => hmBtn(hmT(`frigate_${v}`), "", { action: "frigate", value: v }, { on: player === v })).join("")}</span>`, hmTe("frigate_player_hint")));
+  const stream = frigate && player === "auto" ? `<label class="field">Frigate · ${hmTe("frigate_sd")}<input type="text" data-frigate-sd="1" maxlength="100" placeholder="${HM_FRIGATE_SD}" value="${hmEsc(s.frigate_sd_stream || HM_FRIGATE_SD)}"></label><p class="muted">${hmTe("frigate_sd_hint")}</p>` : "";
   const name = `<label class="field">${hmTe("name")}<input type="text" data-setting="name" maxlength="60" value="${hmEsc(s.name)}"></label>`;
-  return `${b("look", hmCard(hmT("set_house"), "", `${name}<h3 class="sub">${hmTe("set_look")}</h3>${looks}`))}<div class="split even"><div class="col">${b("srooms", hmCard(hmT("set_rooms"), "", `<p class="muted">${hmTe("set_rooms_text")}</p>${rooms || hmEmpty("no_rooms")}<div class="acts">${hmBtn(hmT("set_entities"), "cog", { action: "options" })}</div>`))}</div><div class="col">${b("saway", hmCard(hmT("while_away"), "", `<p class="muted">${hmTe("set_auto_text")}</p>${hmRows(away)}`))}${b("sbefore", hmCard(hmT("before_arrive"), "", hmRows(before)))}${b("spanel", hmCard(hmT("set_panel"), "", `${hmRows(panel)}${folders ? `<div class="folders">${folders}</div>` : ""}`))}</div></div>`;
+  return `${b("look", hmCard(hmT("set_house"), "", `${name}<h3 class="sub">${hmTe("set_look")}</h3>${looks}`))}<div class="split even"><div class="col">${b("srooms", hmCard(hmT("set_rooms"), "", `<p class="muted">${hmTe("set_rooms_text")}</p>${rooms || hmEmpty("no_rooms")}<div class="acts">${hmBtn(hmT("set_entities"), "cog", { action: "options" })}</div>`))}</div><div class="col">${b("saway", hmCard(hmT("while_away"), "", `<p class="muted">${hmTe("set_auto_text")}</p>${hmRows(away)}`))}${b("sbefore", hmCard(hmT("before_arrive"), "", hmRows(before)))}${b("spanel", hmCard(hmT("set_panel"), "", `${hmRows(panel)}${folders || stream ? `<div class="folders">${folders}${stream}</div>` : ""}`))}</div></div>`;
 };

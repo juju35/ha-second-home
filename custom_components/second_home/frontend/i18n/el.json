@@ -280,5 +280,12 @@
   "rec_error": "Οι εγγραφές δεν είναι διαθέσιμες: {e}",
   "rec_folder": "Φάκελος εγγραφών",
   "set_recordings_admin_only": "Εγγραφές μόνο για διαχειριστές",
-  "recordings_admin_text": "Το πρόγραμμα περιήγησης πολυμέσων του Home Assistant εξακολουθεί να τις εμφανίζει σε όλους τους χρήστες."
+  "recordings_admin_text": "Το πρόγραμμα περιήγησης πολυμέσων του Home Assistant εξακολουθεί να τις εμφανίζει σε όλους τους χρήστες.",
+  "frigate_player": "Αναπαραγωγή",
+  "frigate_player_hint": "Αυτόματα: η αναπαραγωγή του Home Assistant, η δευτερεύουσα ροή του Frigate για SD· Frigate: πάντα το go2rtc του Frigate",
+  "frigate_auto": "Αυτόματα",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Ροή SD",
+  "frigate_sd_hint": "Ροή go2rtc του Frigate για SD· {camera} είναι το όνομα της κάμερας"
 }

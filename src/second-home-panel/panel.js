@@ -6,6 +6,7 @@ import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
 import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
+import { hmFillAround, hmFrigate } from "./camera-frigate.js";
 import { hmRecConf, hmRecSources, hmRecTapo } from "./recordings-source.js";
 
 const HM_TAB_ICONS = Object.fromEntries(HM_TABS.map((t) => [t, HM_PATHS[t === "settings" ? "cog" : t]]));
@@ -13,6 +14,7 @@ const HM_DRAW = { overview: hmOverview, arrival: hmArrival, rooms: hmRoomsTab, e
 const HM_MINUTE = 60000;
 const HM_FETCH_MS = 15 * HM_MINUTE;
 const HM_CAMERA_MS = 10000;
+const HM_AWAY_MS = 3000; // how long a live camera scrolled out of the screen plays on
 const HM_NAMES_MS = 5000; // the names over the cameras, once nobody touches them
 
 export class SecondHome extends HTMLElement {
@@ -29,13 +31,17 @@ export class SecondHome extends HTMLElement {
     this._camera = "";
     this._first = ""; // the camera shown first
     this._zooms = new Map(); // camera -> its zoom, kept while its picture is drawn again
+    this._live = ""; // the camera played live, by its button
     this._armed = "";
     this._toast = "";
     this._blocks = new Map(); // block -> what it holds, so that only what changed is drawn again
     this._fetched = 0;
     // Back on the page: what was not asked meanwhile is
     this._seen = () => {
-      if (document.hidden) return;
+      if (document.hidden) {
+        if (this._live) this._stopLive();
+        return;
+      }
       if (Date.now() - this._fetched >= HM_FETCH_MS) this._fetch();
       this._render();
       this._look(true);
@@ -45,6 +51,7 @@ export class SecondHome extends HTMLElement {
       this._scroll ??= setTimeout(() => {
         this._scroll = null;
         this._look(true);
+        this._liveAway();
       }, 200);
     };
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
@@ -108,6 +115,11 @@ export class SecondHome extends HTMLElement {
     document.removeEventListener("scroll", this._scrolled, { capture: true });
     clearTimeout(this._scroll);
     this._scroll = null;
+    clearTimeout(this._away);
+    this._away = null;
+    this._player?.remove();
+    this._player = null;
+    this._live = "";
     for (const timer of [this._timer, this._minute, this._cameras]) clearInterval(timer);
     clearTimeout(this._armTimer);
     this._fold?.detach();
@@ -204,6 +216,56 @@ export class SecondHome extends HTMLElement {
     }
   }
 
+  // ── Live, for the Frigate cameras ──
+  /** The player in the picture of the camera played: it stays there while the rest is drawn again. */
+  _livePlayer() {
+    const place = this.shadowRoot.querySelector("[data-live]");
+    if (!place) {
+      // Another tab, the camera offline
+      this._player?.remove();
+      this._player = null;
+      this._live = "";
+      return;
+    }
+    if (this._player && this._player.entity !== this._live) {
+      this._player.remove();
+      this._player = null;
+    }
+    if (!this._player) {
+      const id = this._live;
+      const player = document.createElement("hm-frigate-player");
+      player.entity = id;
+      player.source = hmFrigate(this._hass, id, this._inv.settings);
+      player.posterUrl = this._hass.states[id]?.attributes?.entity_picture;
+      player.fitMode = "cover";
+      player.addEventListener("hm-frigate-failed", () => {
+        if (this._player !== player) return;
+        // Frigate brings no picture: Home Assistant's own player, in its dialog
+        this._stopLive();
+        this._act({ action: "more", entity: id });
+      });
+      this._player = player;
+    }
+    this._player.hass = this._hass;
+    if (this._player.parentNode !== place) place.replaceChildren(this._player);
+  }
+  _stopLive() {
+    this._live = "";
+    this._render();
+  }
+  /** Scrolled out of the screen for 3 seconds: it stops, to spare the link to the house. */
+  _liveAway() {
+    const out = () => {
+      const box = this._player?.getBoundingClientRect();
+      return !!box && (box.bottom <= 0 || box.top >= innerHeight);
+    };
+    if (!this._live || this._away || !out()) return;
+    this._away = setTimeout(() => {
+      this._away = null;
+      if (this._live && out()) this._stopLive();
+    }, HM_AWAY_MS);
+  }
+
   // ── Drawing ──
   _night() {
     const t = this._inv.settings.illustration_theme;
@@ -216,7 +278,10 @@ export class SecondHome extends HTMLElement {
     const hass = this._hass;
     if (this._inv.settings.recordings_admin_only && !hass.user?.is_admin) return [];
     const set = this._inv.settings.recordings || {};
-    const cams = this._inv.roles.cameras.map((id) => ({ key: id, name: hass.states[id]?.attributes?.friendly_name || id, recordings: hmRecConf(set[id]) || hmRecTapo(hass, id) }));
+    // A Frigate camera has the recordings of the camera it reads, which is not in the list
+    const own = (id) => (id ? hmRecConf(set[id]) || hmRecTapo(hass, id) : null);
+    const native = this._inv.roles.camera_native || {};
+    const cams = this._inv.roles.cameras.map((id) => ({ key: id, name: hass.states[id]?.attributes?.friendly_name || id, recordings: own(id) || own(native[id]) }));
     return hmRecSources(hass, cams, () => this._render());
   }
   /** Their card, under the security: a line, unfolded into the timeline (hm-recordings), or every camera at the same moment (hm-recordings-all). It is kept from one drawing to
@@ -292,8 +357,9 @@ export class SecondHome extends HTMLElement {
       filter: this._filter,
       recordings: this._tab === "overview" && this._recSources().length > 0,
       month: this._month,
-      // Zoomed in on one, the cameras keep their places, whatever moves elsewhere
-      camera: this._camera || ([...this._zooms.values()].some((v) => v.k > 1) && this._first) || "",
+      live: this._live,
+      // Zoomed in on one, or one played live, the cameras keep their places, whatever moves elsewhere
+      camera: this._camera || (this._live && this._first) || ([...this._zooms.values()].some((v) => v.k > 1) && this._first) || "",
       now,
     };
   }
@@ -346,6 +412,7 @@ export class SecondHome extends HTMLElement {
     else for (const [id, html] of blocks) if (this._blocks.get(id) !== html) this._fill(id, html);
     this._blocks = blocks;
     this._arm();
+    this._livePlayer();
     this._zoomable();
     this._names();
     this._recordings();
@@ -356,7 +423,7 @@ export class SecondHome extends HTMLElement {
   _zoomable() {
     const cams = [...(this.shadowRoot.querySelectorAll?.('.cam[data-action="more"]') || [])];
     this._first = cams[0]?.dataset.entity || "";
-    const big = cams.filter((el) => el.querySelector("img"));
+    const big = cams.filter((el) => el.querySelector("img, .lv"));
     for (const id of this._zooms.keys()) if (!big.some((el) => el.dataset.entity === id)) this._zooms.delete(id);
     for (const el of big) {
       if (el.zoom) continue;
@@ -371,7 +438,9 @@ export class SecondHome extends HTMLElement {
   }
   _fill(id, html) {
     const el = this.shadowRoot.querySelector(`[data-b="${id}"]`);
-    if (el) el.innerHTML = html;
+    if (!el) return;
+    if (this._player && el.contains(this._player)) hmFillAround(el, html, this._player);
+    else el.innerHTML = html;
   }
   _drawAll(layout, blocks, tone) {
     const folded = !!this.hasAttribute?.("pf-folded");
@@ -426,12 +495,13 @@ export class SecondHome extends HTMLElement {
   /** The type of a room and the name of the house: saved as soon as they are given. */
   async _onChange(ev) {
     const el = ev.composedPath()[0];
-    const { room, setting, recordings } = el.dataset || {};
-    if (!room && !setting && !recordings) return;
+    const { room, setting, recordings, frigateSd } = el.dataset || {};
+    if (!room && !setting && !recordings && !frigateSd) return;
     el.blur();
     if (setting && !el.value.trim()) return;
     try {
-      if (recordings) await this._save({ recordings: { ...this._inv.settings.recordings, [recordings]: el.value.trim() } });
+      if (frigateSd) await this._save({ frigate_sd_stream: el.value.trim() });
+      else if (recordings) await this._save({ recordings: { ...this._inv.settings.recordings, [recordings]: el.value.trim() } });
       else await this._save(room ? { rooms: this._room(room, { type: el.value }) } : { [setting]: el.value.trim() });
     } catch (_e) {
       this._toast = "failed";
@@ -502,8 +572,15 @@ export class SecondHome extends HTMLElement {
         return;
       case "camera":
         this._camera = d.entity;
+        this._live = "";
         this._render();
         return;
+      case "live":
+        this._live = this._live === d.entity ? "" : d.entity;
+        this._render();
+        return;
+      case "frigate":
+        return this._save({ frigate_player: d.value });
       case "act":
         await this._hass.callWS({ type: "second_home/act", action: d.act });
         await this._reload();

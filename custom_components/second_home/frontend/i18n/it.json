@@ -280,5 +280,12 @@
   "rec_error": "Registrazioni non disponibili: {e}",
   "rec_folder": "Cartella delle registrazioni",
   "set_recordings_admin_only": "Registrazioni solo per gli amministratori",
-  "recordings_admin_text": "Il browser multimediale di Home Assistant le mostra comunque a tutti gli utenti."
+  "recordings_admin_text": "Il browser multimediale di Home Assistant le mostra comunque a tutti gli utenti.",
+  "frigate_player": "Lettore",
+  "frigate_player_hint": "Automatico: lettore di Home Assistant, sottoflusso di Frigate in SD; Frigate: sempre il go2rtc di Frigate",
+  "frigate_auto": "Automatico",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Flusso SD",
+  "frigate_sd_hint": "Flusso go2rtc di Frigate in SD; {camera} è il nome della telecamera"
 }

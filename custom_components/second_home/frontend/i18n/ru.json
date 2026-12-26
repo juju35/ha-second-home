@@ -280,5 +280,12 @@
   "rec_error": "Записи недоступны: {e}",
   "rec_folder": "Папка записей",
   "set_recordings_admin_only": "Записи только для администраторов",
-  "recordings_admin_text": "Медиабраузер Home Assistant по-прежнему показывает их всем пользователям."
+  "recordings_admin_text": "Медиабраузер Home Assistant по-прежнему показывает их всем пользователям.",
+  "frigate_player": "Плеер",
+  "frigate_player_hint": "Автоматически: плеер Home Assistant, подпоток Frigate для SD; Frigate: всегда go2rtc Frigate",
+  "frigate_auto": "Автоматически",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Поток SD",
+  "frigate_sd_hint": "Поток go2rtc Frigate для SD; {camera} — имя камеры"
 }
