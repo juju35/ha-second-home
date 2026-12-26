@@ -28,7 +28,7 @@ import "./panel.js";
 export { SECOND_HOME_VERSION, HM_EN, hmDegrees, hmEsc, hmMinutes, hmNum, hmWhen } from "./core.js";
 export { hmHouseSvg, hmRoomSvg } from "./house.js";
 export { HM_ILLUSTRATIONS, hmPickHtml } from "./illustrations.js";
-export { hmCameras, hmFit, hmLows, hmMonth, hmPast, hmUsed } from "./model.js";
+export { hmCameras, hmFit, hmMove, hmPlace, hmLows, hmMonth, hmPast, hmUsed } from "./model.js";
 export { hmRecAt, hmRecClips, hmRecConf, hmRecCopied, hmRecDayOf, hmRecDays, hmRecPath, hmRecReady, hmRecSources, hmRecTapo, hmRecTimes } from "./recordings-source.js";
 export { hmRecEnd, hmRecNext, hmRecOn } from "./recordings-all.js";
 export { hmFrigate, hmSeen } from "./camera-frigate.js";

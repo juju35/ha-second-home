@@ -6,6 +6,7 @@ import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
 import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
+import { hmMove, hmPlaced } from "./model.js";
 import { hmPicker, hmPickerKeep } from "./illustrations.js";
 import { hmFillAround, hmFrigate, hmSeen } from "./camera-frigate.js";
 import { hmRecConf, hmRecSources, hmRecTapo } from "./recordings-source.js";
@@ -446,6 +447,11 @@ export class SecondHome extends HTMLElement {
     if (this._player && el.contains(this._player)) hmFillAround(el, html, this._player);
     else el.innerHTML = html;
   }
+  /** Drawn again meanwhile: the keyboard goes back to the button of the room, else to the one that picks its picture. */
+  _refocus(id, action) {
+    const of = (name) => [...(this.shadowRoot.querySelectorAll?.(`.ilr [data-action="${name}"]:not([disabled])`) || [])].find((b) => b.dataset.id === id);
+    (of(action) || of("pick"))?.focus({ preventScroll: true });
+  }
   _drawAll(layout, blocks, tone) {
     const folded = !!this.hasAttribute?.("pf-folded");
     this._fold?.detach();
@@ -518,11 +524,11 @@ export class SecondHome extends HTMLElement {
     const { rooms } = this._inv.settings;
     return { ...rooms, [id]: { ...rooms[id], ...change } };
   }
-  /** The rooms of the settings with this one drawn as `type`, "" for automatic. */
-  _drawnAs(id, type) {
+  /** The rooms of the settings with this one drawn as `type`, "" for automatic, in the basement (undefined: as it goes by itself). */
+  _drawnAs(id, type, basement) {
     const { rooms } = this._inv.settings;
-    const { type: _, ...rest } = rooms[id] || {};
-    return { ...rooms, [id]: type ? { ...rest, type } : rest };
+    const { type: _, basement: __, ...rest } = rooms[id] || {};
+    return { ...rooms, [id]: { ...rest, ...(type ? { type } : {}), ...(basement === undefined ? {} : { basement }) } };
   }
   async _onClick(ev) {
     const el = ev.composedPath().find((n) => n instanceof Element && (n.dataset?.tab || n.dataset?.goto || n.dataset?.action));
@@ -630,18 +636,29 @@ export class SecondHome extends HTMLElement {
         await this._save({ rooms: this._room(d.id, { hidden: !now?.hidden }) });
         return;
       }
+      case "move-left":
+      case "move-right": {
+        const ids = hmPlaced(this._context(), this._inv.levels).levels.map((l) => l.rooms.map((r) => r.id));
+        await this._save({ room_order: hmMove(ids, d.id, d.action === "move-left" ? -1 : 1) });
+        this._refocus(d.id, d.action);
+        return;
+      }
       case "pick": {
-        const room = this._inv.levels.flatMap((l) => l.rooms).find((r) => r.id === d.id);
+        const { levels } = hmPlaced(this._context(), this._inv.levels);
+        const level = levels.find((l) => l.rooms.some((r) => r.id === d.id));
+        const room = level?.rooms.find((r) => r.id === d.id);
         if (!room) return;
-        hmPicker(this.shadowRoot, { name: room.name, told: room.told, pick: s.rooms[d.id]?.type || "", night: this._night() }, async (type) => {
-          await this._try(() => this._save({ rooms: this._drawnAs(d.id, type) }));
-          // Drawn again meanwhile: the keyboard goes back to the button of the room
-          [...this.shadowRoot.querySelectorAll('[data-action="pick"]')].find((b) => b.dataset.id === d.id)?.focus({ preventScroll: true });
+        hmPicker(this.shadowRoot, { name: room.name, told: room.told, pick: s.rooms[d.id]?.type || "", under: level.under, night: this._night() }, async (type, under) => {
+          // Said only when it is not what goes by itself, with the picture just picked
+          const own = this._inv.levels.map((l) => ({ ...l, rooms: l.rooms.map((r) => (r.id === d.id ? { ...r, type: type || r.told || "living" } : r)) }));
+          const auto = hmPlaced(this._context(), own).auto.has(d.id);
+          await this._try(() => this._save({ rooms: this._drawnAs(d.id, type, under === auto ? undefined : under) }));
+          this._refocus(d.id, "pick");
         });
         return;
       }
       case "unpick":
-        return this._save({ rooms: d.id ? this._drawnAs(d.id, "") : Object.fromEntries(Object.entries(s.rooms).map(([id, { type: _, ...rest }]) => [id, rest])) });
+        return this._save({ room_order: [], rooms: Object.fromEntries(Object.entries(s.rooms).map(([id, { type: _, basement: __, ...rest }]) => [id, rest])) });
       case "look":
         return this._save({ style: d.value });
       case "phone":

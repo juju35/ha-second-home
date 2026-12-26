@@ -58,6 +58,8 @@ CONF_AREAS = "areas"
 CONF_NAME = "name"
 CONF_STYLE = "style"
 CONF_ROOMS = "rooms"
+# The areas in the order of the drawing, from the left
+CONF_ROOM_ORDER = "room_order"
 CONF_ADMIN_ONLY = "admin_only"
 CONF_ILLUSTRATION_THEME = "illustration_theme"
 CONF_CAMERA_NAMES = "camera_names"
@@ -90,6 +92,7 @@ DEFAULTS = {
     CONF_NAME: "Second home",
     CONF_STYLE: STYLES[0],
     CONF_ROOMS: {},
+    CONF_ROOM_ORDER: [],
     CONF_ADMIN_ONLY: False,
     CONF_ILLUSTRATION_THEME: "auto",
     CONF_CAMERA_NAMES: "on",

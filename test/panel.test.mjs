@@ -309,21 +309,34 @@ test("a room shows the whole of its picture, narrow or wide: no piece of furnitu
 test("settings: each room with its picture and how it was found; one set back to automatic keeps the rest", async () => {
   const inv = structuredClone(inventory);
   inv.settings.rooms = { bedroom: { type: "guest", hidden: true } };
+  inv.levels.flatMap((l) => l.rooms).find((r) => r.id === "bedroom").hidden = true;
   Object.assign(inv.levels[0].rooms[1], { name: "<b>Zblurg", type: "living", told: null });
   const el = await open("settings", makeHass({}, inv));
   const row = (id) => html(el).split('<div class="row ilr').find((r) => r.includes(`data-action="pick" data-id="${id}"`));
-  assert.match(row("bedroom"), /how chosen[\s\S]*Guest room[\s\S]*data-action="unpick" data-id="bedroom"/);
+  assert.match(row("bedroom"), /how chosen[\s\S]*Guest room[\s\S]*data-action="hide" data-id="bedroom"[^>]*aria-pressed="false"/);
   assert.match(row("bathroom"), /how auto/);
-  assert.doesNotMatch(row("bathroom"), /unpick/);
   assert.match(row("kids"), /how unknown/);
   assert.doesNotMatch(html(el), /<b>Zblurg/);
   assert.deepEqual(el._drawnAs("kids", "gym"), { bedroom: { type: "guest", hidden: true }, kids: { type: "gym" } });
   const saved = () => el._hass.sent.findLast((m) => m.type === "second_home/update_settings").rooms;
-  await click(el, { action: "unpick", id: "bedroom" });
-  assert.deepEqual(saved(), { bedroom: { hidden: true } });
+  assert.deepEqual(el._drawnAs("bedroom", "", true), { bedroom: { hidden: true, basement: true } });
   el._inv.settings.rooms = { bedroom: { type: "guest", hidden: true }, kids: { type: "gym" } };
   await click(el, { action: "unpick", id: "" });
   assert.deepEqual(saved(), { bedroom: { hidden: true }, kids: {} });
+});
+
+test("a cellar on no floor is in the basement; a room is put there or out of it, and ordered", async () => {
+  const levels = [{ id: "g", name: "Ground", under: false, rooms: ["kitchen", "living"].map((type) => ({ id: type, type })) }, { id: "", name: "", under: false, rooms: [{ id: "cellar", type: "cellar" }] }];
+  const of = (more) => (r) => ({ id: r.id, kind: r.type, loose: r.id === "cellar", basement: more?.[r.id] });
+  const drawn = (more, order = []) => hm.hmPlace(levels, order, of(more)).levels.map((l) => `${l.under ? "_" : ""}${l.rooms.map((r) => r.id).join(" ")}`).join(" / ");
+  assert.equal(drawn(), "kitchen living / _cellar");
+  assert.equal(drawn({ kitchen: true, cellar: false }), "living / cellar / _kitchen");
+  assert.equal(drawn({}, ["living"]), "living kitchen / _cellar");
+  assert.deepEqual(hm.hmMove([["a", "b"], ["c"]], "a", 1), ["b", "a", "c"]);
+  const el = await open("settings");
+  const [, id] = html(el).match(/data-action="move-right" data-id="(\w+)"[^>]*aria-label="[^"]*">/);
+  await click(el, { action: "move-right", id });
+  assert.ok(el._hass.sent.findLast((m) => m.room_order).room_order.indexOf(id) > 0);
 });
 
 test("the window of the pictures: automatic first, then what the search leaves", () => {

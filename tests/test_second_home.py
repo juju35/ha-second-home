@@ -489,6 +489,12 @@ async def test_commands(hass: HomeAssistant, house, hass_ws_client, hass_read_on
     assert saved["result"]["settings"]["keep"] == 9.5
     panel = hass.data[frontend.DATA_PANELS][PANEL_PATH]
     assert (panel.sidebar_title, panel.require_admin) == ("Hut", True)
+    placed = {house["Bedroom"]: {"basement": True, "hidden": True}}
+    order = [house["Bedroom"]]
+    saved = await ask(type="second_home/update_settings", rooms=placed, room_order=order)
+    assert (saved["result"]["settings"]["rooms"], saved["result"]["settings"]["room_order"]) == (placed, order)
+    deep = {house["Bedroom"]: {"basement": "deep"}}
+    assert not (await ask(type="second_home/update_settings", rooms=deep))["success"]
     assert not (await ask(type="second_home/update_settings", style="igloo"))["success"]
     assert not (await ask(type="second_home/update_settings", camera_names="maybe"))["success"]
     answer = await ask(type="second_home/update_settings", camera_names="auto")
