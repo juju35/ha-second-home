@@ -78,11 +78,13 @@ _ROOMS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "bathroom",
         _words(
-            "bath*,shower*,toilet*,wc,salle de bain*,salle d eau,douche,toilettes,bad,badezimmer,gastebad,dusche,bano,"
-            "aseo,bagno,badkamer,banheiro,casa de banho,lazienka,toaleta,kupatilo,baie,badevaerelse,badrum,баня,ванная,"
-            "ванна,furdo*,kupelna,koupelna,kopalnica,vannas*,μπανιο,купатило,тоалетна,туалет"
+            "bath*,shower*,salle de bain*,salle d eau,douche,bad,badezimmer,gastebad,dusche,bano,"
+            "bagno,badkamer,banheiro,casa de banho,lazienka,kupatilo,baie,badevaerelse,badrum,баня,ванная,"
+            "ванна,furdo*,kupelna,koupelna,kopalnica,vannas*,μπανιο,купатило"
         ),
     ),
+    # After the bathroom: a bathroom with its toilet in the name stays one
+    ("toilet", _words("toilet*,wc,aseo,toaleta,toalett*,тоалет*,туалет,τουαλετα,gabinetto,tualete,stranisce,klo")),
     (
         "kitchen",
         _words(

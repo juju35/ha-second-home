@@ -1,7 +1,7 @@
 """Constants for the Second Home integration."""
 
 DOMAIN = "second_home"
-VERSION = "1.3.3"
+VERSION = "1.3.4"
 
 # Files served by the integration, and the sidebar panel (its own path, not /second_home, so the frontend's panel
 # route never shadows the files)
@@ -14,7 +14,7 @@ PANEL_TITLE = "Second home"
 PANEL_ICON = "mdi:home-group"
 
 STYLES = ("chalet", "coastal", "country", "modern", "apartment", "cabin")
-ROOM_TYPES = ("bedroom", "kids", "bathroom", "living", "kitchen", "office", "hall", "garage", "cellar")
+ROOM_TYPES = ("bedroom", "kids", "bathroom", "toilet", "living", "kitchen", "office", "hall", "garage", "cellar")
 
 # Empty: nobody there; arriving: the house gets ready for a stay; occupied: someone lives in it
 EMPTY, ARRIVING, OCCUPIED = "empty", "arriving", "occupied"

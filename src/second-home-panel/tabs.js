@@ -5,7 +5,7 @@ import { hmHomeSvg } from "./scene.js";
 import { HM_EVENT, hmBeforeLeaving, hmCameras, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmReady, hmRooms, hmShown, hmTone, hmUsed } from "./model.js";
 import { hmBtn, hmCall, hmCard, hmCurve, hmDot, hmEmpty, hmFig, hmFigs, hmIcon, hmRow, hmRows, hmStepper, hmSwitch } from "./widgets.js";
 
-const HM_TYPE_ICONS = { bedroom: "bed", kids: "bunk", bathroom: "bath", living: "sofa", kitchen: "fridge", office: "desk", hall: "door", garage: "garage", cellar: "cellar" };
+const HM_TYPE_ICONS = { bedroom: "bed", kids: "bunk", bathroom: "bath", toilet: "toilet", living: "sofa", kitchen: "fridge", office: "desk", hall: "door", garage: "garage", cellar: "cellar" };
 const HM_LOOKS = ["chalet", "coastal", "country", "modern", "apartment", "cabin"];
 const HM_LOOK_ROOMS = { apartment: [["living", "bedroom", "bathroom"]], cabin: [["living", "kitchen"]] };
 const hmCap = (s) => s.charAt(0).toUpperCase() + s.slice(1);

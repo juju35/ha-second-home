@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.4 - 2026-12-26
+
+### Fixes
+- **The toilet has its own picture** in the house, no longer the one of a bathroom. **Toilet** is also a type of room to choose in the settings. A bathroom that also has the toilet in its name stays a bathroom.
+
 ## 1.3.3 - 2026-12-26
 
 ### Fixes
