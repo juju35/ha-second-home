@@ -238,15 +238,18 @@ def test_the_icon_tells_a_room_when_its_name_does_not():
     assert room_told("Xyz", "mdi:sofa") == "living"
     assert room_told("Bureau", "mdi:sofa") == "office"
     assert room_told("Chambre", "mdi:teddy-bear") == "kids"
+    # A workshop in Portuguese, an office in Spanish
+    for language, kind in (("es", "office"), ("pt", "workshop"), ("pt-BR", "workshop")):
+        assert room_told("Oficina", None, language) == kind
 
 
 def test_the_name_of_a_picture_tells_it_in_every_language():
     """But for the words two rooms share in a language, or with a room of another one."""
-    shared = {("workshop", "office"), ("lounge", "living")}
+    shared = {("lounge", "living")}
     for file in (Path(__file__).parent.parent / "custom_components/second_home/frontend/i18n").glob("*.json"):
         texts = json.loads(file.read_text(encoding="utf-8"))
         for kind in ROOM_TYPES:
-            told = room_told(texts[f"il_{kind}"], None)
+            told = room_told(texts[f"il_{kind}"], None, file.stem)
             assert told == kind or (kind, told) in shared, (file.stem, texts[f"il_{kind}"], told)
 
 

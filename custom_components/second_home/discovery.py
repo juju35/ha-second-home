@@ -258,12 +258,12 @@ def _roles(items: list[Item], outdoor: set[str]) -> dict[str, Any]:
     }
 
 
-def _room(area: ar.AreaEntry, items: list[Item], chosen: dict[str, Any]) -> dict[str, Any]:
+def _room(area: ar.AreaEntry, items: list[Item], chosen: dict[str, Any], language: str) -> dict[str, Any]:
     """A room and its devices; the area's own thermometer first, then a sensor, then a thermostat's."""
     mine = [i for i in items if i.area == area.id]
     odd = lambda i: FRIDGE.search(i.text) or HOT_WATER.search(i.text) or OUTDOOR.search(i.text)  # noqa: E731
     climates = _all(mine, lambda i: i.domain == "climate")
-    told = room_told(area.name, area.icon)
+    told = room_told(area.name, area.icon, language)
     return {
         "id": area.id,
         "name": area.name,
@@ -318,7 +318,7 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
                 "rooms": [],
             },
         )
-        level["rooms"].append(_room(area, mine, chosen.get(area.id) or {}))
+        level["rooms"].append(_room(area, mine, chosen.get(area.id) or {}, hass.config.language))
     ordered = sorted(levels.values(), key=lambda v: (v["under"], -v["level"], v["name"]))
 
     roles = _roles(mine, outdoor)
@@ -333,8 +333,9 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
         ]
     main = _roles(others, outdoor) if others else None
     if main:
-        living = [a for a in every if a.id not in ids and room_told(a.name, a.icon) in ("living", "lounge")]
-        rooms = [_room(a, others, {}) for a in living]
+        told = {a.id: room_told(a.name, a.icon, hass.config.language) for a in every if a.id not in ids}
+        living = [a for a in every if told.get(a.id) in ("living", "lounge")]
+        rooms = [_room(a, others, {}, hass.config.language) for a in living]
         main["temperature"] = next((r["temperature"] for r in rooms if r["temperature"]), None)
     return {
         "levels": ordered,
