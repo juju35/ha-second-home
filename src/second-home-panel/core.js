@@ -9,7 +9,7 @@
  * English is built in; the other languages are loaded on demand from /second_home/i18n/<lang>.json.
  */
 
-export const SECOND_HOME_VERSION = "1.4.0";
+export const SECOND_HOME_VERSION = "1.4.1";
 export const HM_TABS = ["overview", "arrival", "rooms", "events", "visits", "settings"];
 export const HM_ACCENT = "#2f62b5";
 
@@ -291,6 +291,10 @@ export const HM_EN = {
   rec_copying: "Copying from the camera…",
   rec_failed: "This recording could not be played",
   rec_none: "No recording",
+  rec_position: "Position",
+  rec_day: "Day",
+  rec_no_favs: "No favourite yet",
+  rec_no_days: "No recording found",
   rec_all: "All cameras",
   rec_no_moment: "No recording at this time",
   rec_error: "Recordings unavailable: {e}",
