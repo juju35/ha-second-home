@@ -9,6 +9,7 @@ import { hmIcon } from "./widgets.js";
 import { hmMove, hmPlaced } from "./model.js";
 import { hmPicker, hmPickerKeep } from "./illustrations.js";
 import { hmFillAround, hmFrigate, hmSeen } from "./camera-frigate.js";
+import { hmWatchPlay } from "./play-watch.js";
 import { hmRecConf, hmRecSources, hmRecTapo } from "./recordings-source.js";
 
 const HM_TAB_ICONS = Object.fromEntries(HM_TABS.map((t) => [t, HM_PATHS[t === "settings" ? "cog" : t]]));
@@ -247,6 +248,16 @@ export class SecondHome extends HTMLElement {
         this._act({ action: "more", entity: id });
       });
       this._player = player;
+      this._plays = false;
+      hmWatchPlay(
+        player,
+        () => player.querySelector("video"),
+        (on) => {
+          if (player !== this._player || on === this._plays) return;
+          this._plays = on;
+          this._render();
+        },
+      );
     }
     this._player.hass = this._hass;
     if (this._player.parentNode !== place) place.replaceChildren(this._player);
@@ -363,6 +374,7 @@ export class SecondHome extends HTMLElement {
       recordings: this._tab === "overview" && this._recSources().length > 0,
       month: this._month,
       live: this._live,
+      plays: this._plays,
       // Zoomed in on one, or one played live, the cameras keep their places, whatever moves elsewhere
       camera: this._camera || (this._live && this._first) || ([...this._zooms.values()].some((v) => v.k > 1) && this._first) || "",
       now,

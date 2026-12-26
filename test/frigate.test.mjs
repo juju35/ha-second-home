@@ -82,10 +82,21 @@ test("Live: in the picture, kept while the page is drawn again, stopped with its
   await page.evaluate(() => $(".live").click());
   await page.waitForFunction(() => window.asked.length);
   assert.match(await page.evaluate(() => window.asked[0]), /^ws:\/\/panel\.test\/api\/frigate\/frigate\/webrtc\/api\/ws\?src=entrance_sub&authSig=x$/);
-  await page.evaluate(() => {
+  // Live with the first frame only, Connecting again when the stream drops (juju35/ha-camera#127)
+  const says = await page.evaluate(() => {
+    const out = [$(".live").textContent];
     frame();
     window.player = $("hm-frigate-player");
+    out.push($(".live").textContent);
+    const video = player.querySelector("video");
+    video.dispatchEvent(new Event("emptied"));
+    out.push($(".live").textContent, $(".live").classList.contains("wait"));
+    Object.defineProperty(video, "readyState", { value: 4, configurable: true });
+    video.dispatchEvent(new Event("playing"));
+    out.push($(".live").textContent, $("hm-frigate-player") === player);
+    return out;
   });
+  assert.deepEqual(says, ["Connecting…", "Live", "Connecting…", true, "Live", true]);
   for (const state of ["on", "off", "on"]) {
     await page.evaluate((s) => moves(s), state);
     const r = await page.evaluate(() => ({ same: $("hm-frigate-player") === player, sessions, mark: !!$(".cmo"), cams: el.shadowRoot.querySelectorAll(".cam").length, lives: el.shadowRoot.querySelectorAll(".live").length, cards: el.shadowRoot.querySelectorAll(".alert, .cams").length }));

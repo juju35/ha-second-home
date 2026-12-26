@@ -20,6 +20,7 @@ import "./tabs.js";
 import "./styles.js";
 import "./camera-zoom.js";
 import "./camera-frigate.js";
+import "./play-watch.js";
 import "./recordings-source.js";
 import "./recordings.js";
 import "./recordings-all.js";
