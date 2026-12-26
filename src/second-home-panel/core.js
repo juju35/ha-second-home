@@ -298,6 +298,7 @@ export const HM_EN = {
   set_recordings_admin_only: "Recordings for administrators only",
   recordings_admin_text: "Home Assistant's media browser still lists them for every user.",
   frigate_player: "Player",
+  frigate_down: "Frigate unavailable",
   frigate_player_hint: "Automatic: Home Assistant's player, Frigate's sub-stream for SD; Frigate: always Frigate's go2rtc",
   frigate_auto: "Automatic",
   frigate_frigate: "Frigate (go2rtc)",

@@ -102,6 +102,26 @@ test("Live: in the picture, kept while the page is drawn again, stopped with its
   await page.evaluate(() => frame());
   await page.clock.runFor(20000);
   assert.deepEqual(await page.evaluate(() => [window.opened.length, !!$("hm-frigate-player"), window.open_]), [0, true, 1]);
+  // Its dialog opened: the panel's own stream stops
+  await page.evaluate(() => $('.cam[data-entity="camera.entrance"]').click());
+  assert.deepEqual(await page.evaluate(() => [window.opened.splice(0), window.open_]), [["camera.entrance"], 0]);
+  // The page hidden, even while a field is being filled
+  await page.evaluate(() => $(".live").click());
+  await page.waitForFunction(() => window.open_ === 1);
+  await page.evaluate(() => {
+    const field = document.createElement("input");
+    $("main").append(field);
+    field.focus();
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    delete document.hidden;
+    field.remove();
+    el._render(true);
+  });
+  assert.equal(await page.evaluate(() => window.open_), 0);
+  await page.evaluate(() => $(".live").click());
+  await page.waitForFunction(() => window.open_ === 1);
+  await page.evaluate(() => frame());
   // Its button again
   await page.evaluate(() => $(".live").click());
   assert.deepEqual(await page.evaluate(() => [!!$("hm-frigate-player"), window.open_, !!$('.cam[data-entity="camera.entrance"] img')]), [false, 0, true]);
@@ -129,5 +149,31 @@ test("Live: in the picture, kept while the page is drawn again, stopped with its
   await page.clock.runFor(16000);
   await page.waitForFunction(() => window.opened.length);
   assert.deepEqual(await page.evaluate(() => [window.opened, window.open_, !!$("hm-frigate-player")]), [["camera.entrance"], 0, false]);
+  // Frigate down: the native camera's picture, with its dialog, or a word where there is none
+  const down = await page.evaluate(async () => {
+    const off = (id) => ({ entity_id: id, state: "unavailable", attributes: { friendly_name: id } });
+    const { states } = el._hass;
+    const read = () => [$('.cam[data-entity="camera.entrance"]')].map((n) => [!!n.querySelector("img"), n.querySelector(".fdown, .nocam")?.textContent, !!$(".live")])[0];
+    el.hass = { ...el._hass, entities: { "camera.entrance": { platform: "frigate" } }, states: { ...states, "camera.entrance": off("camera.entrance"), "camera.tapo": { ...states["camera.terrace"] } } };
+    el._render(true);
+    const out = [read()];
+    el._inv = { ...el._inv, roles: { ...el._inv.roles, camera_native: { "camera.entrance": "camera.tapo" } }, settings: { ...el._inv.settings, recordings: { "camera.tapo": "/media/tapo" } } };
+    el._render(true);
+    out.push(read());
+    window.opened = [];
+    $('.cam[data-entity="camera.entrance"]').click();
+    out.push(window.opened);
+    // The folder of the native camera can still be changed
+    el._tab = "settings";
+    el._render(true);
+    out.push([...el.shadowRoot.querySelectorAll("[data-recordings]")].map((n) => [n.dataset.recordings, n.value]));
+    return out;
+  });
+  assert.deepEqual(down, [
+    [false, "Frigate unavailable", false],
+    [true, "Frigate unavailable", false],
+    ["camera.tapo"],
+    [["camera.tapo", "/media/tapo"], ["camera.terrace", ""]],
+  ]);
   await page.close();
 });

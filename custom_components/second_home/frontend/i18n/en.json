@@ -287,5 +287,6 @@
   "frigate_frigate": "Frigate (go2rtc)",
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "SD stream",
-  "frigate_sd_hint": "Frigate go2rtc stream played in SD; {camera} is the camera name"
+  "frigate_sd_hint": "Frigate go2rtc stream played in SD; {camera} is the camera name",
+  "frigate_down": "Frigate unavailable"
 }

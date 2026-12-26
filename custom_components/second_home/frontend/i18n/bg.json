@@ -287,5 +287,6 @@
   "frigate_frigate": "Frigate (go2rtc)",
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "SD поток",
-  "frigate_sd_hint": "go2rtc поток на Frigate за SD; {camera} е името на камерата"
+  "frigate_sd_hint": "go2rtc поток на Frigate за SD; {camera} е името на камерата",
+  "frigate_down": "Frigate е недостъпен"
 }

@@ -287,5 +287,6 @@
   "frigate_frigate": "Frigate (go2rtc)",
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Tok SD",
-  "frigate_sd_hint": "Tok go2rtc Frigate za SD; {camera} je ime kamere"
+  "frigate_sd_hint": "Tok go2rtc Frigate za SD; {camera} je ime kamere",
+  "frigate_down": "Frigate ni na voljo"
 }

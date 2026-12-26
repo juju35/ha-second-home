@@ -287,5 +287,6 @@
   "frigate_frigate": "Frigate (go2rtc)",
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Stream SD",
-  "frigate_sd_hint": "Stream go2rtc Frigate pro SD; {camera} je název kamery"
+  "frigate_sd_hint": "Stream go2rtc Frigate pro SD; {camera} je název kamery",
+  "frigate_down": "Frigate nedostupný"
 }

@@ -1,6 +1,6 @@
 // ── The tabs ── each returns its layout; b(id, html) gives a block, drawn again only when it changes
 import { hmCelsius, hmDay, hmDegrees, hmEsc, hmFahrenheit, hmFmt, hmIntl, hmIsOn, hmLang, hmMinutes, hmNum, hmT, hmTe, hmTime, hmUnit, hmVal, hmValid, hmWhen } from "./core.js";
-import { HM_FRIGATE_SD, HM_PLAYERS, hmFrigate } from "./camera-frigate.js";
+import { HM_FRIGATE_SD, HM_PLAYERS, hmFrigate, hmIsFrigate, hmSeen } from "./camera-frigate.js";
 import { hmHouseSvg } from "./house.js";
 import { hmHomeSvg } from "./scene.js";
 import { HM_EVENT, hmBeforeLeaving, hmCameras, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmReady, hmRooms, hmShown, hmTone, hmUsed } from "./model.js";
@@ -104,11 +104,13 @@ const hmSecurity = (c) => {
   const shown = cams.length > 4 ? cams.slice(0, 4) : cams;
   const views = shown
     .map(({ id, moving }, n) => {
-      const s = states[id];
+      const seen = hmSeen(c.hass, r, id);
+      const s = states[seen];
       const src = s?.attributes?.entity_picture;
+      const down = !hmValid(states[id]) && hmIsFrigate(c.hass, id);
       const live = c.live === id && hmValid(s);
       const over = n === 3 && cams.length > 4 ? `<span class="cmore">+${cams.length - 4}</span>` : "";
-      return `<button class="cam" data-action="${n === 0 || cams.length === 2 ? "more" : "camera"}" data-entity="${hmEsc(id)}" aria-label="${hmEsc(hmNameOf(c, id))}">${live ? `<span class="lv" data-live="${hmEsc(id)}"></span>` : hmValid(s) && src ? `<img data-cam="${hmEsc(src)}" src="${hmEsc(src)}" alt="">` : `<span class="nocam">${hmIcon("cctvOff", 26)}${hmTe("no_picture")}</span>`}${moving ? `<i class="cmo">${hmTe("motion")}</i>` : ""}<b>${hmEsc(hmNameOf(c, id))}</b>${over}</button>`;
+      return `<button class="cam" data-action="${n === 0 || cams.length === 2 ? "more" : "camera"}" data-entity="${hmEsc(id)}" aria-label="${hmEsc(hmNameOf(c, id))}">${live ? `<span class="lv" data-live="${hmEsc(id)}"></span>` : hmValid(s) && src ? `<img data-cam="${hmEsc(src)}" src="${hmEsc(src)}" alt="">` : `<span class="nocam">${hmIcon("cctvOff", 26)}${hmTe(down ? "frigate_down" : "no_picture")}</span>`}${down && seen !== id ? `<i class="fdown">${hmIcon("alert", 14)}<span>${hmTe("frigate_down")}</span></i>` : ""}${moving ? `<i class="cmo">${hmTe("motion")}</i>` : ""}<b>${hmEsc(hmNameOf(c, id))}</b>${over}</button>`;
     })
     .join("");
   // Over the big pictures of the Frigate cameras, beside them: a button cannot be inside another
@@ -441,8 +443,12 @@ export const hmSettings = (c, b) => {
     row(hmTe("set_admin"), flag("admin_only")),
   ];
   // The recordings of each camera: the folder they are in, unless they are found by themselves (Tapo Cameras)
+  // A folder set for the native camera of a Frigate one is still its own
+  const native = r.camera_native || {};
+  const tapo = (id) => hass.entities?.[id]?.platform === "tapo_cameras";
   const folders = r.cameras
-    .filter((id) => hass.entities?.[id]?.platform !== "tapo_cameras" || s.recordings?.[id])
+    .map((id) => (s.recordings?.[native[id]] && !s.recordings[id] ? native[id] : id))
+    .filter((id) => s.recordings?.[id] || !(tapo(id) || tapo(native[id])))
     .map((id) => `<label class="field">${hmTe("rec_folder")} · ${hmEsc(hmNameOf(c, id))}<input type="text" data-recordings="${hmEsc(id)}" maxlength="500" placeholder="/media/…" value="${hmEsc(s.recordings?.[id] || "")}"></label>`)
     .join("");
   // The Frigate cameras: what their Live button plays

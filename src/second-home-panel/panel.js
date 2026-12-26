@@ -6,7 +6,7 @@ import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
 import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
-import { hmFillAround, hmFrigate } from "./camera-frigate.js";
+import { hmFillAround, hmFrigate, hmSeen } from "./camera-frigate.js";
 import { hmRecConf, hmRecSources, hmRecTapo } from "./recordings-source.js";
 
 const HM_TAB_ICONS = Object.fromEntries(HM_TABS.map((t) => [t, HM_PATHS[t === "settings" ? "cog" : t]]));
@@ -251,6 +251,9 @@ export class SecondHome extends HTMLElement {
   }
   _stopLive() {
     this._live = "";
+    // At once: nothing is drawn while a field is being filled
+    this._player?.remove();
+    this._player = null;
     this._render();
   }
   /** Scrolled out of the screen for 3 seconds: it stops, to spare the link to the house. */
@@ -568,7 +571,9 @@ export class SecondHome extends HTMLElement {
       case "more":
         // The camera opened in its dialog: the whole picture behind it (the element may have been drawn again since)
         for (const cam of this.shadowRoot.querySelectorAll?.(".cam[zoomed]") || []) if (cam.dataset.entity === d.entity) cam.zoom?.reset();
-        this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: d.entity }, bubbles: true, composed: true }));
+        // The dialog plays the camera: one stream at a time
+        if (this._live === d.entity) this._stopLive();
+        this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: hmSeen(this._hass, this._inv.roles, d.entity) }, bubbles: true, composed: true }));
         return;
       case "camera":
         this._camera = d.entity;

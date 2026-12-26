@@ -2,13 +2,24 @@
 // The live stream of a Frigate camera in its big picture, asked with its Live button: Frigate's sub-stream, light for a
 // slow link to the house. player: auto (that sub-stream, `sd_stream`), frigate (the main stream) or home_assistant
 // (no Live button: Home Assistant's dialog of the camera alone).
+import { hmValid } from "./core.js";
+
 export const HM_FRIGATE_SD = "{camera}_sub";
 export const HM_PLAYERS = ["auto", "frigate", "home_assistant"];
-/** What the Live button of a camera plays: { path, stream }, or null without one. */
-export const hmFrigate = (hass, id, settings) => {
+export const hmIsFrigate = (hass, id) => {
   const at = hass.states[id]?.attributes || {};
   const platform = hass.entities?.[id]?.platform;
-  if (platform ? platform !== "frigate" : !(at.camera_name && at.client_id)) return null;
+  return platform ? platform === "frigate" : !!(at.camera_name && at.client_id);
+};
+/** The camera whose picture is shown: itself, or the native one it reads while Frigate is unavailable. */
+export const hmSeen = (hass, roles, id) => {
+  const native = roles.camera_native?.[id];
+  return native && !hmValid(hass.states[id]) && hmValid(hass.states[native]) ? native : id;
+};
+/** What the Live button of a camera plays: { path, stream }, or null without one. */
+export const hmFrigate = (hass, id, settings) => {
+  if (!hmIsFrigate(hass, id)) return null;
+  const at = hass.states[id]?.attributes || {};
   if (settings.frigate_player === "home_assistant") return null;
   const name = at.camera_name || id.replace(/^camera\./, "");
   const stream = settings.frigate_player === "frigate" ? name : (settings.frigate_sd_stream || HM_FRIGATE_SD).replace("{camera}", name);
@@ -167,7 +178,9 @@ class HmFrigatePlayer extends HTMLElement {
     }
     this._starting = true;
     const run = ++this._run;
-    this._timer = setTimeout(() => this._fail(), HM_FRIGATE_TIMEOUT_MS);
+    // An answer that comes late, for a session closed since (moved in the page), says nothing of the new one
+    const fail = () => run === this._run && this._fail();
+    this._timer = setTimeout(fail, HM_FRIGATE_TIMEOUT_MS);
     try {
       const { path } = await this._hass.callWS({
         type: "auth/sign_path",
@@ -186,7 +199,7 @@ class HmFrigatePlayer extends HTMLElement {
         if (this._video.srcObject !== media) this._video.srcObject = media;
       };
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === "failed") this._fail();
+        if (pc.connectionState === "failed") fail();
       };
       const ws = new WebSocket(http.replace(/^http/, "ws"));
       this._ws = ws;
@@ -200,7 +213,7 @@ class HmFrigatePlayer extends HTMLElement {
           await pc.setLocalDescription(offer);
           send("webrtc/offer", offer.sdp);
         } catch (_e) {
-          this._fail();
+          fail();
         }
       };
       ws.onmessage = (ev) => {
@@ -210,17 +223,17 @@ class HmFrigatePlayer extends HTMLElement {
         } catch (_e) {
           return;
         }
-        if (msg.type === "webrtc/answer") pc.setRemoteDescription({ type: "answer", sdp: msg.value }).catch(() => this._fail());
+        if (msg.type === "webrtc/answer") pc.setRemoteDescription({ type: "answer", sdp: msg.value }).catch(fail);
         else if (msg.type === "webrtc/candidate" && msg.value) pc.addIceCandidate({ candidate: msg.value, sdpMid: "0" }).catch(() => {});
-        else if (msg.type === "error") this._fail();
+        else if (msg.type === "error") fail();
       };
-      ws.onerror = () => this._fail();
+      ws.onerror = fail;
       // go2rtc keeps the socket open for the session: closed before the picture, the stream is not there
       ws.onclose = () => {
-        if (!this._shown) this._fail();
+        if (!this._shown) fail();
       };
     } catch (_e) {
-      if (run === this._run) this._fail();
+      fail();
     } finally {
       if (run === this._run) this._starting = false;
     }

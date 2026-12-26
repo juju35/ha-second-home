@@ -92,9 +92,10 @@ main > .b, .col > .b, .grid > .b { min-width:0; }
 .lv { display:block; width:100%; height:100%; } .lv > * { display:block; width:100%; height:100%; }
 /* The Live button, in the area of the picture it is over */
 .cams { grid-template-rows:auto; } .live { all:unset; box-sizing:border-box; position:absolute; right:8px; bottom:8px; grid-row:1 / 2; grid-column:1 / -1; display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:0 12px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:600; color:#fff; background:rgba(20,26,36,.74); } .cams.n2 .live.l0 { grid-column:1 / 4; } .cams.n2 .live.l1 { grid-column:4 / 7; } .live i { width:8px; height:8px; border-radius:50%; background:#ff5a4d; } .live:focus-visible { outline:2px solid var(--hm-accent); outline-offset:2px; }
+.fdown { position:absolute; left:8px; bottom:38px; max-width:calc(100% - 16px); box-sizing:border-box; display:inline-flex; align-items:center; gap:5px; padding:3px 10px 3px 8px; border-radius:999px; font-size:12px; font-style:normal; color:#fff; background:rgba(20,26,36,.74); } .fdown span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .fdown svg { flex:none; color:#ffb74d; } :host([no-names]) .fdown { bottom:8px; }
 .cam:has(~ .live) b { max-width:calc(100% - 110px); }
 /* Two pictures side by side on a phone: the icon alone, the name keeps its place */
-@media (max-width:600px) { .cams.n2 .live { width:32px; padding:0; gap:0; justify-content:center; font-size:0; } .cams.n2 .cam b { max-width:calc(100% - 52px); } }
+@media (max-width:600px) { .cams.n2 .live { width:32px; padding:0; gap:0; justify-content:center; font-size:0; } .cams.n2 .cam:has(~ .live) b { max-width:calc(100% - 52px); } .cams.n2 .fdown { left:6px; max-width:calc(100% - 12px); padding:2px 7px 2px 5px; gap:4px; font-size:11px; } .cams.n2 .nocam { bottom:26px; } }
 .cam b { transition:opacity .3s; } :host([names-out]) .cam b { opacity:0; } :host([no-names]) .cam b { display:none; }
 .stay { display:flex; align-items:center; flex-wrap:wrap; gap:12px; } .stay .g { flex:1 1 150px; } .big { font-size:20px; font-weight:700; letter-spacing:-.01em; }
 .ck { flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:color-mix(in srgb, currentColor 15%, transparent); }
