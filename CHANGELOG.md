@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 - 2026-12-27
+
+### Features
+- **Rooms and illustrations**: drag a room by its handle to put it elsewhere on its floor; the arrows are still there.
+
 ## 1.6.0 - 2026-12-27
 
 ### Features

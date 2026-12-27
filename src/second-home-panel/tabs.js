@@ -427,7 +427,7 @@ const hmThumb = (look, night) => {
 const hmLookSvg = (look, night, label) =>
   hmHouseSvg({ floors: HM_LOOK_ROOMS.map((l) => ({ rooms: l.map((type) => ({ type, on: true })) })), night, style: look, w: 800, x0: 110, x1: 690, u: `hmt${look}`, label }).svg.replace('class="cut"', 'class="cut" preserveAspectRatio="xMidYMid slice"');
 /** A room in the settings: its picture, its name, the drawing to change, then its place among those it can have (`place`: where it is now, one of
- *  HM_PLACES; `autos`: hmAutos(c)), its order and the eye; with no place, a room left out, to show again. */
+ *  HM_PLACES; `autos`: hmAutos(c)), its order (the handle, the arrows) and the eye; with no place, a room left out, to show again. */
 const hmRoomRow = (c, x, before, after, place, autos) => {
   const [id, name, kind] = [hmEsc(x.id), hmEsc(x.name), hmTe(`il_${x.type}`)];
   const tool = (action, text, icon, more = "") => `<button class="btn round" data-action="${action}" data-id="${id}" title="${hmTe(text, { name: x.name })}" aria-label="${hmTe(text, { name: x.name })}"${more}>${hmIcon(icon, 18)}</button>`;
@@ -439,7 +439,7 @@ const hmRoomRow = (c, x, before, after, place, autos) => {
     ? `${where}<span class="ila">${tool("move-left", "il_left", "chevronUp", before ? "" : " disabled")}${tool("move-right", "il_right", "chevronDown", after ? "" : " disabled")}</span>${tool("hide", "il_shown", "eyeOff")}`
     : `<button class="btn" data-action="hide" data-id="${id}" aria-label="${hmTe("il_show")} · ${name}">${hmIcon("eye", 17)}${hmTe("il_show")}</button>`;
   return (
-    `<div class="ilr${place ? "" : " off"}">${hmRoomPicture(x.type, c.night)}<div class="g"><div class="n">${name}</div><button class="lnk" data-action="pick" data-id="${id}" aria-haspopup="dialog" aria-label="${hmTe("il_pick", { name: x.name })} · ${kind}">${kind} · ${hmEsc(hmT("il_change").toLocaleLowerCase(c.hass.language))}</button>${hmHow(c, x) === "unknown" ? `<span class="how">${hmTe("il_unknown")}</span>` : ""}${x.temperature ? "" : `<div class="s">${hmTe("no_sensor")}</div>`}</div>` +
+    `<div class="ilr${place ? "" : " off"}" data-room="${id}">${place ? `<span class="rgrip" aria-hidden="true">${hmIcon("grip", 20)}</span>` : ""}${hmRoomPicture(x.type, c.night)}<div class="g"><div class="n">${name}</div><button class="lnk" data-action="pick" data-id="${id}" aria-haspopup="dialog" aria-label="${hmTe("il_pick", { name: x.name })} · ${kind}">${kind} · ${hmEsc(hmT("il_change").toLocaleLowerCase(c.hass.language))}</button>${hmHow(c, x) === "unknown" ? `<span class="how">${hmTe("il_unknown")}</span>` : ""}${x.temperature ? "" : `<div class="s">${hmTe("no_sensor")}</div>`}</div>` +
     `<div class="ildo">${tools}</div></div>`
   );
 };

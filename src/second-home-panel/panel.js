@@ -6,6 +6,7 @@ import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
 import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
+import { hmDeal, hmDragRow } from "./room-drag.js";
 import { HM_PLACES, hmAutos, hmMove, hmPlaced, hmWhere } from "./model.js";
 import { hmPicker, hmPickerKeep } from "./illustrations.js";
 import { hmFillAround, hmFrigate, hmSeen } from "./camera-frigate.js";
@@ -58,6 +59,7 @@ export class SecondHome extends HTMLElement {
       }, 200);
     };
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
+    this.shadowRoot.addEventListener("pointerdown", (ev) => this._roomDrag(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
     for (const type of ["pointerdown", "pointermove", "keydown", "focusin"]) this.shadowRoot.addEventListener(type, (ev) => this._names(ev));
   }
@@ -112,6 +114,7 @@ export class SecondHome extends HTMLElement {
     if (this._inv) this._render(true);
   }
   disconnectedCallback() {
+    this._dragging = false;
     clearTimeout(this._namesTimer);
     this._namesTimer = null;
     document.removeEventListener("visibilitychange", this._seen);
@@ -394,7 +397,8 @@ export class SecondHome extends HTMLElement {
     return `${h.themes?.darkMode}|${this._ids.map((id) => h.states[id]?.last_updated ?? h.states[id]?.state).join()}`;
   }
   _render(full = false) {
-    if (!this._inv || !this._hass) return;
+    // A room being dragged (settings): drawn once it is put down
+    if (!this._inv || !this._hass || this._dragging) return;
     // A field being filled is not drawn again under the user's fingers
     const field = this.shadowRoot.activeElement;
     if (!full && ["input", "select"].includes(field?.localName)) return;
@@ -664,8 +668,7 @@ export class SecondHome extends HTMLElement {
       }
       case "move-left":
       case "move-right": {
-        const { levels, outside } = hmPlaced(this._context(), this._inv.levels);
-        const ids = [...levels.map((l) => l.rooms), outside].map((own) => own.map((r) => r.id));
+        const ids = this._roomIds();
         await this._save({ room_order: hmMove(ids, d.id, d.action === "move-left" ? -1 : 1, ids.flat().filter((id) => this._roomOf(id)?.hidden)) });
         this._refocus(d.id, d.action);
         return;
@@ -698,6 +701,23 @@ export class SecondHome extends HTMLElement {
   }
   async _reload() {
     if (await this._inventory()) this._render(true);
+  }
+  /** The rooms as they are drawn, level by level, by their ids. */
+  _roomIds() {
+    const { levels, outside } = hmPlaced(this._context(), this._inv.levels);
+    return [...levels.map((l) => l.rooms), outside].map((own) => own.map((r) => r.id));
+  }
+  /** A row dragged by its handle: nothing is drawn again under the finger (_render). */
+  _roomDrag(ev) {
+    if (this._dragging) return;
+    this._dragging = hmDragRow(ev, ".ilr", (rows) => this._roomDrop(rows.map((row) => row.dataset.room)));
+  }
+  async _roomDrop(ids) {
+    this._dragging = false;
+    const all = this._roomIds().flat();
+    const order = hmDeal(all, ids);
+    if (order.join() !== all.join()) await this._try(() => this._save({ room_order: order }));
+    else this._render();
   }
   async _saveStay() {
     const field = (name) => this.shadowRoot.querySelector(`.form [name="${name}"]`)?.value || "";
