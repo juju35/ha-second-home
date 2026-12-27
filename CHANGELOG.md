@@ -4,6 +4,7 @@
 
 ### Fixes
 - **House**: the car of the garage is a new, more detailed green one.
+- **Header**: so is the one on the road, its bags still on the roof.
 
 ## 1.7.0 - 2026-12-27
 
