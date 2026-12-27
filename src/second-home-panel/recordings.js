@@ -3,6 +3,7 @@
 // sound, picture, download, favourite, fullscreen, back to live), the 24 hours of the day with a block per recording,
 // and the recordings side by side with their hour. Nothing is asked until it is on the page, and no video is loaded
 // before it is chosen. The favourites are kept with the Home Assistant user: the same on every device.
+import { hcGoFull } from "./camera/zoom.js";
 import { hmEsc } from "./core.js";
 import { hmRecAt, hmRecClips, hmRecCopied, hmRecDays, hmRecReady } from "./recordings-source.js";
 
@@ -461,7 +462,7 @@ export class HmRecordings extends HmRecordingsBase {
   _full() {
     const stage = this._q('.stage');
     if (document.fullscreenElement) document.exitFullscreen?.();
-    else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+    else if (stage.requestFullscreen) hcGoFull(stage);
     else this._video.webkitEnterFullscreen?.(); // iPhone: the video alone
   }
 

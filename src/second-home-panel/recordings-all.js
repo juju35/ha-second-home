@@ -2,6 +2,7 @@
 // A picture per camera, one clock and one play button for all, and a line per camera under them over the 24 hours of
 // the day. Only the cameras that filmed at that moment play, without their sound until asked; while playing, a moment
 // nobody filmed is skipped. Nothing plays, and no video is loaded, before a tap.
+import { hcGoFull } from "./camera/zoom.js";
 import { hcWallColumns } from "./camera/helpers.js";
 import { hmEsc } from "./core.js";
 import { HM_REC_DAY, HM_REC_SPEEDS, HM_REC_STYLE, HmRecordingsBase, hmRecToday } from "./recordings.js";
@@ -429,7 +430,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
       this._sync();
     } else if (act === 'full') {
       if (this.shadowRoot.fullscreenElement) document.exitFullscreen();
-      else this._q('.stage').requestFullscreen().catch(() => {});
+      else hcGoFull(this._q('.stage'));
     } else if (act === 'cam' && key) {
       // That camera alone, at the same moment
       if (this.shadowRoot.fullscreenElement) document.exitFullscreen();

@@ -8,10 +8,12 @@ The large camera of the **Security** card now is the one of ha-camera (juju35/ha
 - **Pan and tilt** with the arrows, the **preset positions** and the **optical zoom** of the camera, its light, its tracking and its siren (which asks first).
 - **Hold to talk**: a microphone button speaks through the camera while it is held, for the cameras whose integration has two-way audio, over HTTPS.
 - **Dual lens cameras** (Tapo C840, Reolink) count as one: one lens large and live, the other a small still picture over it, that a tap swaps and its − button folds.
+- Opened in Home Assistant's dialog, the camera stops behind it: one stream at a time.
 - A camera turned off (privacy) leaves the large place to another one.
 
 ### Fixes
 - The SD stream of a camera is not listed as a camera of its own beside its HD one.
+- Near the end of a page, leaving fullscreen no longer scrolls the page up: a camera and the recordings.
 
 ## 1.7.1 - 2026-12-27
 

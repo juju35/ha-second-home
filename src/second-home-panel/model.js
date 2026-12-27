@@ -192,6 +192,11 @@ export const hmBeforeLeaving = (c, levels) => {
   return out;
 };
 /** The camera shown big: the one picked, else the one that sees something move, else the first. */
+/** What turns the cameras off (privacy, power): watched too, as the large place goes to one that films. */
+export const hmSwitches = (hass, ids) => ids.flatMap((id) => {
+  const cam = hcCamera(hass, id, 0);
+  return [cam.privacy, cam.power].filter(Boolean);
+});
 /** The cameras, each with its entry for the wall that plays it: the two lenses of one count as one (`second`), and a
  *  lighter stream of a camera listed beside it is left out. */
 const hmPaired = (c, ids) => {
@@ -216,6 +221,8 @@ export const hmCameras = (c) => {
   const stirs = (id) => moving(id) || (!!of.get(id).second && moving(of.get(id).second));
   // One turned off (privacy) is never the large one while another films
   const films = cameras.filter((id) => !of.get(id).off);
+  // Two playing side by side keep their places: moved, a stream starts again
+  if (cameras.length === 2 && films.length === 2) return paired.map((cam) => ({ ...cam, moving: stirs(cam.id) }));
   const big = films.includes(c.camera) ? c.camera : films.find(stirs) || films[0] || cameras[0];
   return [big, ...cameras.filter((id) => id !== big)].filter(Boolean).map((id) => ({ ...of.get(id), moving: stirs(id) }));
 };

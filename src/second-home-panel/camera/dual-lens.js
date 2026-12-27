@@ -187,11 +187,15 @@ export class HcLensInset {
     if (!cam.lenses) return;
     const name = hcLensText(lang, cam.lensNames[1 - cam.big]);
     this.el.classList.toggle('folded', !!folded);
+    const words = ['lens_swap', 'lens_fold', 'lens_open'].map((key) => hcT(lang, key).replace('{l}', name));
+    // Drawn again with the same words: nothing is written
+    if (this._said === words.join('|')) return;
+    this._said = words.join('|');
     this.el.querySelector('.lname').textContent = name;
     this.el.querySelector('.lpill > span').textContent = name;
-    for (const [cls, key] of [['inset', 'lens_swap'], ['lfold', 'lens_fold'], ['lpill', 'lens_open']]) {
+    for (const [i, cls] of ['inset', 'lfold', 'lpill'].entries()) {
       const b = this.el.querySelector(`.${cls}`);
-      b.title = hcT(lang, key).replace('{l}', name);
+      b.title = words[i];
       b.setAttribute('aria-label', b.title);
     }
   }

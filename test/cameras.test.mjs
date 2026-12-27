@@ -159,6 +159,91 @@ test("two cameras play side by side; one turned off is a still picture; names sh
   await page.close();
 });
 
+test("two cameras keep their places whatever moves: no stream starts again", { skip }, async () => {
+  const page = await open({ cameras: ["camera.terrace", "camera.entrance"] });
+  await page.evaluate(() => $(".cams").scrollIntoView({ block: "center" }));
+  await page.waitForFunction(() => window.open_ === 1);
+  const before = await page.evaluate(() => {
+    window.players = [...wall().shadowRoot.querySelectorAll(".tile")].map((t) => t._stream.firstElementChild);
+    return asked.length;
+  });
+  for (const state of ["on", "off", "on"]) await page.evaluate((s) => moves(s), state);
+  const after = await page.evaluate(() => [look().live, asked.length, [...wall().shadowRoot.querySelectorAll(".tile")].every((t, i) => t._stream.firstElementChild === players[i])]);
+  assert.deepEqual(after, [["camera.terrace", "camera.entrance"], before, true]);
+  await page.close();
+});
+
+test("turned off by its privacy switch, the large camera gives its place at once", { skip }, async () => {
+  const page = await open({ cameras: ["camera.terrace", "camera.garden", "camera.entrance"] });
+  const privacy = (state) =>
+    page.evaluate((state) => {
+      const at = (entity_id) => ({ [entity_id]: { entity_id, device_id: "t", platform: "tapo_cameras" } });
+      window.registry ??= { entities: { ...at("camera.terrace"), ...at("switch.terrace_privacy") }, devices: {} };
+      set({ "switch.terrace_privacy": { entity_id: "switch.terrace_privacy", state, attributes: {} } }, registry);
+      return look();
+    }, state);
+  assert.deepEqual((await privacy("off")).live, ["camera.terrace"]);
+  assert.deepEqual(await privacy("on"), { live: ["camera.garden"], small: ["camera.terrace", "camera.entrance"] });
+  assert.deepEqual((await privacy("off")).live, ["camera.terrace"]);
+  await page.close();
+});
+
+test("a small camera's picture: a new address draws nothing else, and it stays when the cameras are drawn again", { skip }, async () => {
+  const page = await open();
+  const r = await page.evaluate(() => {
+    const garden = () => $('.cam[data-entity="camera.garden"]');
+    const [button, img] = [garden(), garden().querySelector("img")];
+    const s = el._hass.states["camera.garden"];
+    set({ "camera.garden": { ...s, last_updated: "x", attributes: { ...s.attributes, entity_picture: `${s.attributes.entity_picture}#2` } } });
+    const token = [garden() === button, garden().querySelector("img") === img, img.src.endsWith("#2")];
+    set({ "camera.garden": { ...el._hass.states["camera.garden"], last_updated: "y", attributes: { ...s.attributes, friendly_name: "Yard" } } });
+    return [token, garden() !== button, garden().querySelector("img") === img];
+  });
+  assert.deepEqual(r, [[true, true, true], true, true]);
+  await page.close();
+});
+
+test("the camera opened in Home Assistant's dialog stops behind it, and plays again once it is closed", { skip }, async () => {
+  const page = await open();
+  await page.evaluate(() => $(".cams").scrollIntoView({ block: "center" }));
+  await page.waitForFunction(() => window.open_ === 1);
+  const details = () =>
+    page.evaluate(() => {
+      tile().querySelector(".btn.details").click();
+      return open_;
+    });
+  assert.equal(await details(), 0);
+  await page.evaluate(() => document.body.dispatchEvent(new CustomEvent("dialog-closed", { bubbles: true, composed: true, detail: { dialog: "ha-more-info-dialog" } })));
+  await page.waitForFunction(() => window.open_ === 1);
+  // Closed without a word: the panel touched again
+  assert.equal(await details(), 0);
+  await page.evaluate(() => $("main").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true })));
+  await page.waitForFunction(() => window.open_ === 1);
+  await page.close();
+});
+
+test("out of fullscreen, the page is where it was", { skip }, async () => {
+  for (const native of [true, false]) {
+    const page = await open();
+    await page.evaluate((native) => {
+      if (!native) Element.prototype.requestFullscreen = undefined;
+      // Safari puts nothing back by itself
+      document.scrollingElement.style.overflowAnchor = "none";
+      scrollTo(0, 1e6);
+    }, native);
+    await page.waitForTimeout(100);
+    const y = await page.evaluate(() => scrollY);
+    await page.evaluate(() => wall()._toggleFullscreen(tile()));
+    await page.waitForFunction(() => wall()._fullscreen(tile()));
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.evaluate(() => wall()._toggleFullscreen(tile()));
+    await page.waitForFunction(() => !wall()._fullscreen(tile()));
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => scrollY), y, native ? "the browser's" : "over the page");
+    await page.close();
+  }
+});
+
 test("a dual lens camera counts as one, its second lens over the large one", { skip }, async () => {
   const page = await open({ cameras: ["camera.terrace", "camera.garden", "camera.entrance"] });
   await page.evaluate(() => {
@@ -197,9 +282,9 @@ test("Frigate down: its native camera plays in its place, and its recordings fol
 
 test("Frigate down: the native camera's motion counts; listed too, it is not shown twice", () => {
   const states = { "camera.f": { state: "unavailable", attributes: {} }, "camera.n": { state: "idle", attributes: {} }, "binary_sensor.f": { state: "unavailable", attributes: {} }, "binary_sensor.n": { state: "on", attributes: {} } };
-  const roles = { cameras: ["camera.a", "camera.f"], camera_native: { "camera.f": "camera.n" }, camera_motion: { "camera.f": "binary_sensor.f", "camera.n": "binary_sensor.n" } };
+  const roles = { cameras: ["camera.a", "camera.f", "camera.z"], camera_native: { "camera.f": "camera.n" }, camera_motion: { "camera.f": "binary_sensor.f", "camera.n": "binary_sensor.n" } };
   const c = { hass: { states }, inv: { roles }, camera: "" };
-  assert.deepEqual(hm.hmCameras(c).map((x) => [x.id, x.moving]), [["camera.f", true], ["camera.a", false]]);
+  assert.deepEqual(hm.hmCameras(c).map((x) => [x.id, x.moving]), [["camera.f", true], ["camera.a", false], ["camera.z", false]]);
   states["camera.f"].state = "idle";
   assert.equal(hm.hmCameras(c)[0].id, "camera.a");
   assert.equal(hm.hmSeen({ states: { ...states, "camera.f": { state: "unavailable", attributes: {} } } }, { ...roles, cameras: ["camera.f", "camera.n"] }, "camera.f"), "camera.f");

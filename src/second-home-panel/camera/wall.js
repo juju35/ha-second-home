@@ -13,7 +13,7 @@ import { HcLensInset, hcEachLens, hcLensView, hcPairLenses, hcSwapLens } from ".
 import { HC_WALL_STYLE } from "./styles.js";
 import { HcTileIdle } from "./idle.js";
 import { HcTalk } from "./talk.js";
-import { HC_DOUBLE_TAP_MS, HcTileZoom } from "./zoom.js";
+import { HC_DOUBLE_TAP_MS, HcTileZoom, hcKeepScroll } from "./zoom.js";
 
 // The HD / SD choice of this browser, and the event the walls of the page follow it with
 export const HC_QUALITY_KEY = 'second-home-quality';
@@ -817,7 +817,8 @@ export class SecondHomeCameraWall extends HTMLElement {
   _paused(tile) {
     // The camera in picture in picture keeps playing in its window: another app, another tab or scrolled away
     if (tile && tile === this._pipTile) return false;
-    if (document.visibilityState === 'hidden') return true;
+    // Home Assistant's dialog plays the camera over the page
+    if (document.visibilityState === 'hidden' || this._held) return true;
     if (tile && this._fullscreen(tile)) return false;
     if (this._offscreen) return true;
     // Scrolled away alone: it stops too, unless it is listened to
@@ -852,6 +853,15 @@ export class SecondHomeCameraWall extends HTMLElement {
     return [...(this._tiles?.values() || [])].some(
       (tile) => tile === this._pipTile || this._fullscreen(tile) || tile._zoom.k > 1 || tile._talk.held || !tile._stream.muted || tile.classList.contains('ptz-open'),
     );
+  }
+
+  // Everything stopped, but a camera in its own window
+  get held() {
+    return !!this._held;
+  }
+  set held(on) {
+    this._held = on;
+    this._syncLive();
   }
 
   // The panel's strings (the camera ones are its `cam_*` keys)
@@ -1658,6 +1668,7 @@ export class SecondHomeCameraWall extends HTMLElement {
     if (this._wallPseudo) this._setWallPseudo(false);
     else if (this._wallFull()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
     else {
+      this._back = hcKeepScroll(this);
       const fallback = () => this._setWallPseudo(true);
       const request = this.requestFullscreen || this.webkitRequestFullscreen;
       if (!request) fallback();
@@ -1705,6 +1716,10 @@ export class SecondHomeCameraWall extends HTMLElement {
       this._syncTiles();
     }
     this._fitWall();
+    if (!on) {
+      this._back?.();
+      this._back = null;
+    }
   }
 
   // As many columns as make the pictures the largest
@@ -1879,6 +1894,10 @@ export class SecondHomeCameraWall extends HTMLElement {
     if (!on && tile !== this._pipTile) tile._pick = null;
     this._pickStream(tile, true);
     this._syncTiles();
+    if (!on) {
+      tile._back?.();
+      tile._back = null;
+    }
     tile._idle.wake();
   }
 
@@ -1890,6 +1909,7 @@ export class SecondHomeCameraWall extends HTMLElement {
       else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
       return;
     }
+    tile._back = hcKeepScroll(tile);
     const fallback = () => this._setPseudo(tile, true);
     const request = tile.requestFullscreen || tile.webkitRequestFullscreen;
     if (!request) {

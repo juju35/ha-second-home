@@ -144,7 +144,7 @@ const hmSecurity = (c) => {
       const src = s?.attributes?.entity_picture;
       const down = !hmValid(states[id]) && hmIsFrigate(c.hass, id);
       const over = id === shown[3]?.id && cams.length > 4 ? `<span class="cmore">+${cams.length - 4}</span>` : "";
-      return `<button class="cam" data-action="camera" data-entity="${hmEsc(id)}" aria-label="${hmEsc(hmNameOf(c, id))}">${hmValid(s) && src ? `<img data-cam="${hmEsc(src)}" src="${hmEsc(src)}" alt="">` : `<span class="nocam">${hmIcon("cctvOff", 26)}${hmTe(down ? "frigate_down" : "no_picture")}</span>`}${down && seen !== id ? `<i class="fdown">${hmIcon("alert", 14)}<span>${hmTe("frigate_down")}</span></i>` : ""}${moving ? `<i class="cmo">${hmTe("motion")}</i>` : ""}<b>${hmEsc(hmNameOf(c, id))}</b>${over}</button>`;
+      return `<button class="cam" data-action="camera" data-entity="${hmEsc(id)}" aria-label="${hmEsc(hmNameOf(c, id))}">${hmValid(s) && src ? `<span class="pic" data-pic="${hmEsc(seen)}"></span>` : `<span class="nocam">${hmIcon("cctvOff", 26)}${hmTe(down ? "frigate_down" : "no_picture")}</span>`}${down && seen !== id ? `<i class="fdown">${hmIcon("alert", 14)}<span>${hmTe("frigate_down")}</span></i>` : ""}${moving ? `<i class="cmo">${hmTe("motion")}</i>` : ""}<b>${hmEsc(hmNameOf(c, id))}</b>${over}</button>`;
     })
     .join("");
   const group = (ids, icon, key) => {

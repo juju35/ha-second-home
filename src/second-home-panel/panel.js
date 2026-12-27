@@ -7,7 +7,7 @@ import { HM_CSS } from "./styles.js";
 import { hmArrival, hmEvents, hmOverview, hmPlayed, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
 import { hmDeal, hmDragRow } from "./room-drag.js";
-import { HM_PLACES, hmAutos, hmCameras, hmMove, hmPlaced, hmWhere } from "./model.js";
+import { HM_PLACES, hmAutos, hmCameras, hmMove, hmPlaced, hmSwitches, hmWhere } from "./model.js";
 import { hmPicker, hmPickerKeep } from "./illustrations.js";
 import { HM_FRIGATE_SD, hmFillAround, hmSeen } from "./camera-frigate.js";
 import { hmRecConf, hmRecSources, hmRecTapo } from "./recordings-source.js";
@@ -53,6 +53,9 @@ export class SecondHome extends HTMLElement {
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     this.shadowRoot.addEventListener("pointerdown", (ev) => this._roomDrag(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
+    this.addEventListener?.("hass-more-info", (ev) => ev.detail?.entityId?.startsWith("camera.") && this._behindDialog(true));
+    this.shadowRoot.addEventListener("pointerdown", () => this._behindDialog(false));
+    this._dialogClosed = (ev) => ev.detail?.dialog === "ha-more-info-dialog" && this._behindDialog(false);
     for (const type of ["pointerdown", "pointermove", "keydown", "focusin"]) this.shadowRoot.addEventListener(type, (ev) => this._names(ev));
   }
 
@@ -101,6 +104,7 @@ export class SecondHome extends HTMLElement {
     if (wrapper?.localName === "ha-panel-custom") wrapper.style.backgroundColor = "transparent";
     this._timer = setInterval(() => this._fetch(), HM_FETCH_MS);
     document.addEventListener("visibilitychange", this._seen);
+    globalThis.addEventListener?.("dialog-closed", this._dialogClosed);
     document.addEventListener("scroll", this._scrolled, { capture: true, passive: true });
     this._minute = setInterval(() => document.hidden || this._render(), HM_MINUTE);
     this._cameras = setInterval(() => this._look(), HM_CAMERA_MS);
@@ -111,6 +115,8 @@ export class SecondHome extends HTMLElement {
     clearTimeout(this._namesTimer);
     this._namesTimer = null;
     document.removeEventListener("visibilitychange", this._seen);
+    globalThis.removeEventListener?.("dialog-closed", this._dialogClosed);
+    this._behindDialog(false);
     document.removeEventListener("scroll", this._scrolled, { capture: true });
     clearTimeout(this._scroll);
     this._scroll = null;
@@ -240,6 +246,32 @@ export class SecondHome extends HTMLElement {
     if (wall.parentNode !== place) place.replaceChildren(wall);
   }
 
+  /** The still pictures of the small cameras, put back in their places when these are drawn again: one goes on showing
+   *  while its next one comes, and a new address of it (its token changes every few minutes) draws nothing else. */
+  _pictures() {
+    const places = [...(this.shadowRoot.querySelectorAll?.("[data-pic]") || [])];
+    const kept = this._pics;
+    this._pics = new Map();
+    for (const place of places) {
+      const id = place.dataset.pic;
+      const src = this._hass.states[id]?.attributes?.entity_picture;
+      if (!src) continue;
+      const img = kept?.get(id) || Object.assign(document.createElement("img"), { alt: "" });
+      this._pics.set(id, img);
+      if (img.dataset.cam !== src) {
+        img.dataset.cam = src;
+        img.src = src;
+      }
+      if (img.parentNode !== place) place.replaceChildren(img);
+    }
+  }
+  /** Home Assistant's dialog of a camera plays it: the one behind it stops, for a slow link to the house, until the
+   *  dialog is closed (or the panel is touched again). */
+  _behindDialog(on) {
+    if (!this._wall || this._wall.held === on) return;
+    this._wall.held = on;
+  }
+
   // ── Drawing ──
   _night() {
     const t = this._inv.settings.illustration_theme;
@@ -341,12 +373,14 @@ export class SecondHome extends HTMLElement {
   /** The states the panel shows: it is drawn again only when one of them changes. */
   _signature() {
     const h = this._hass;
-    if (this._idsFor !== this._inv) {
+    if (this._idsFor !== this._inv || this._idsOf !== h.entities) {
       const ids = new Set(["sun.sun", this._inv.sensor]);
       const add = (v) => (typeof v === "string" ? ids.add(v) : v && typeof v === "object" && Object.values(v).forEach(add));
       for (const part of [this._inv.roles, this._inv.main, this._inv.people, this._inv.levels]) add(part);
+      for (const id of hmSwitches(h, this._inv.roles.cameras)) ids.add(id);
       this._ids = [...ids].filter((id) => id?.includes(".") && h.states[id]);
       this._idsFor = this._inv;
+      this._idsOf = h.entities;
     }
     return `${h.themes?.darkMode}|${this._ids.map((id) => h.states[id]?.last_updated ?? h.states[id]?.state).join()}`;
   }
@@ -389,6 +423,7 @@ export class SecondHome extends HTMLElement {
     this._blocks = blocks;
     this._arm();
     this._liveWall(c);
+    this._pictures();
     this._names();
     this._recordings();
     // Drawn whole again, Safari goes back to the top of the page
