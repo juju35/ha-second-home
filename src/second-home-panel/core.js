@@ -9,7 +9,7 @@
  * English is built in; the other languages are loaded on demand from /second_home/i18n/<lang>.json.
  */
 
-export const SECOND_HOME_VERSION = "1.7.1";
+export const SECOND_HOME_VERSION = "1.8.0";
 export const HM_TABS = ["overview", "arrival", "rooms", "events", "visits", "settings"];
 export const HM_ACCENT = "#2f62b5";
 
@@ -83,7 +83,6 @@ export const HM_EN = {
   no_answer: "No answer",
   motion: "Motion",
   no_picture: "No picture",
-  zoom_reset: "Back to the whole image",
   next_stay: "Next stay",
   no_stay: "No stay planned. Add one, or pick a calendar in the options: the house gets ready for it.",
   until: "until {day}",
@@ -326,7 +325,6 @@ export const HM_EN = {
   rec_download: "Download",
   rec_fullscreen: "Fullscreen",
   rec_live: "Live",
-  connecting: "Connecting…",
   rec_prev_day: "Previous day",
   rec_next_day: "Next day",
   rec_today: "Today",
@@ -353,6 +351,69 @@ export const HM_EN = {
   frigate_home_assistant: "Home Assistant",
   frigate_sd: "SD stream",
   frigate_sd_hint: "Frigate go2rtc stream played in SD; {camera} is the camera name",
+  // The cameras (camera/)
+  cam_cancel: "Cancel",
+  cam_details: "Details",
+  cam_exit_fullscreen: "Exit fullscreen",
+  cam_hint_all: "Tap a badge to show a camera",
+  cam_kind_still: "Still",
+  cam_motion: "Motion detected",
+  cam_no_cameras: "No camera configured",
+  cam_notify_unavailable: "{c}: notifications unavailable",
+  cam_notify_on: "{c}: notifications on, tap to turn them off",
+  cam_notify_off: "{c}: notifications off, tap to turn them on",
+  cam_open: "Show {c} fullscreen",
+  cam_open_frigate: "Open in Frigate",
+  cam_pending: "Updating…",
+  cam_pip: "Picture in picture",
+  cam_privacy_unavailable: "{c}: unavailable",
+  cam_privacy_on: "{c}: hidden, tap to show it",
+  cam_privacy_off: "{c}: visible, tap to hide it",
+  cam_ptz: "Pan & tilt",
+  cam_ptz_preset: "Preset position",
+  cam_lens: "Optical zoom",
+  cam_lens_in: "Zoom in",
+  cam_lens_out: "Zoom out",
+  cam_lens_level: "Zoom level",
+  cam_hold_talk: "Hold to talk",
+  cam_lens_wide: "Wide",
+  cam_lens_tele: "Tele",
+  cam_lens_nth: "Lens {n}",
+  cam_lens_swap: "Show {l} large",
+  cam_lens_fold: "Hide {l}",
+  cam_lens_open: "Show {l}",
+  cam_siren_ask: "Sound the alarm of {c}?",
+  cam_siren_yes: "Sound",
+  cam_sound_on: "Unmute",
+  cam_sound_off: "Mute",
+  cam_unavailable: "Unavailable",
+  cam_zoom_reset: "Back to the whole image",
+  cam_move_left: "Left",
+  cam_move_right: "Right",
+  cam_move_up: "Up",
+  cam_move_down: "Down",
+  cam_heard_baby_cry: "Baby crying",
+  cam_heard_bark: "Barking",
+  cam_heard_meow: "Meowing",
+  cam_heard_glass_break: "Glass breaking",
+  cam_heard_sound: "Sound detected",
+  cam_detect_on: "Detection on: tap to turn it off",
+  cam_detect_off: "Detection off: tap to turn it on",
+  cam_rec_on: "Recording on: tap to turn it off",
+  cam_rec_off: "Recording off: tap to turn it on",
+  cam_track_on: "Auto tracking on: tap to turn it off",
+  cam_track_off: "Auto tracking off: tap to turn it on",
+  cam_siren_on: "Alarm sounding: tap to stop it",
+  cam_siren_off: "Alarm: tap to sound it",
+  cam_night_light_on: "Night light on: tap to turn it off",
+  cam_night_light_off: "Night light off: tap to turn it on",
+  cam_spotlight_on: "Spotlight on: tap to turn it off",
+  cam_spotlight_off: "Spotlight off: tap to turn it on",
+  cam_floodlight_on: "Floodlight on: tap to turn it off",
+  cam_floodlight_off: "Floodlight off: tap to turn it on",
+  cam_lamp_on: "Light on: tap to turn it off",
+  cam_lamp_off: "Light off: tap to turn it on",
+  cam_frigate_down: "Frigate unavailable",
 };
 
 /** HTML-escaped text, for every value written into the panel. */
@@ -386,6 +447,8 @@ export const hmLoadStrings = async (hass) => {
 /** A string of the current language, its {placeholders} filled. */
 export const hmT = (key, vars = {}) =>
   String(HM_STRINGS[key] ?? HM_EN[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k] ?? "") : m));
+/** The strings of the cameras (`cam_*`), in the current language: the same object until it changes. */
+export const hmCamStrings = () => HM_STRINGS;
 /** "Label: value", with French's space before the colon. */
 export const hmPair = (hass, label, value) => `${label}${hmLang(hass).startsWith("fr") ? "\u00a0" : ""}: ${value}`;
 /** A string escaped for HTML. */

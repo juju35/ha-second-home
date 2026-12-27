@@ -1,6 +1,6 @@
 // ── The tabs ── each returns its layout; b(id, html) gives a block, drawn again only when it changes
 import { hmCelsius, hmDay, hmDegrees, hmEsc, hmFahrenheit, hmFmt, hmIntl, hmIsOn, hmLang, hmMinutes, hmNum, hmT, hmTe, hmTime, hmUnit, hmVal, hmValid, hmWhen } from "./core.js";
-import { HM_FRIGATE_SD, HM_PLAYERS, hmFrigate, hmIsFrigate, hmSeen } from "./camera-frigate.js";
+import { HM_FRIGATE_SD, HM_PLAYERS, hmIsFrigate, hmSeen } from "./camera-frigate.js";
 import { hmHouseSvg, hmYardSvg } from "./house.js";
 import { hmRoomPicture } from "./illustrations.js";
 import { hmHomeSvg } from "./scene.js";
@@ -119,6 +119,8 @@ const hmValve = (id, open) => {
 };
 
 // ── Security ──
+/** The cameras played live: the first one, or both when there are two; none while they are all turned off. */
+export const hmPlayed = (cams) => (cams.length === 2 && !cams[1].off ? cams : cams.slice(0, 1)).filter((cam) => !cam.off);
 const hmSecurity = (c) => {
   const r = c.inv.roles;
   const { states } = c.hass;
@@ -132,24 +134,17 @@ const hmSecurity = (c) => {
     ...(r.lock && states[r.lock]?.state === "unlocked" ? [hmBtn(hmT("lock"), "lock", hmCall("lock.lock", r.lock))] : []),
   ];
   const shown = cams.length > 4 ? cams.slice(0, 4) : cams;
+  // The large one plays (both of two), in the wall that the panel puts in its place; the others are still pictures
+  const played = hmPlayed(cams);
   const views = shown
-    .map(({ id, moving }, n) => {
+    .slice(played.length)
+    .map(({ id, moving }) => {
       const seen = hmSeen(c.hass, r, id);
       const s = states[seen];
       const src = s?.attributes?.entity_picture;
       const down = !hmValid(states[id]) && hmIsFrigate(c.hass, id);
-      const live = c.live === id && hmValid(states[id]);
-      const over = n === 3 && cams.length > 4 ? `<span class="cmore">+${cams.length - 4}</span>` : "";
-      return `<button class="cam" data-action="${n === 0 || cams.length === 2 ? "more" : "camera"}" data-entity="${hmEsc(id)}" aria-label="${hmEsc(hmNameOf(c, id))}">${live ? `<span class="lv" data-live="${hmEsc(id)}"></span>` : hmValid(s) && src ? `<img data-cam="${hmEsc(src)}" src="${hmEsc(src)}" alt="">` : `<span class="nocam">${hmIcon("cctvOff", 26)}${hmTe(down ? "frigate_down" : "no_picture")}</span>`}${down && seen !== id ? `<i class="fdown">${hmIcon("alert", 14)}<span>${hmTe("frigate_down")}</span></i>` : ""}${moving ? `<i class="cmo">${hmTe("motion")}</i>` : ""}<b>${hmEsc(hmNameOf(c, id))}</b>${over}</button>`;
-    })
-    .join("");
-  // Over the big pictures of the Frigate cameras, beside them: a button cannot be inside another
-  const lives = shown
-    .slice(0, cams.length === 2 ? 2 : 1)
-    .map(({ id }, n) => {
-      if (!hmValid(states[id]) || !hmFrigate(c.hass, id, c.settings)) return "";
-      const on = c.live === id;
-      return `<button class="live l${n}${on ? (c.plays ? " on" : " on wait") : ""}" data-action="live" data-entity="${hmEsc(id)}" aria-pressed="${on}" aria-label="${hmTe("rec_live")}: ${hmEsc(hmNameOf(c, id))}">${on ? "<i></i>" : hmIcon("play", 16)}${hmTe(on && !c.plays ? "connecting" : "rec_live")}</button>`;
+      const over = id === shown[3]?.id && cams.length > 4 ? `<span class="cmore">+${cams.length - 4}</span>` : "";
+      return `<button class="cam" data-action="camera" data-entity="${hmEsc(id)}" aria-label="${hmEsc(hmNameOf(c, id))}">${hmValid(s) && src ? `<span class="pic" data-pic="${hmEsc(seen)}"></span>` : `<span class="nocam">${hmIcon("cctvOff", 26)}${hmTe(down ? "frigate_down" : "no_picture")}</span>`}${down && seen !== id ? `<i class="fdown">${hmIcon("alert", 14)}<span>${hmTe("frigate_down")}</span></i>` : ""}${moving ? `<i class="cmo">${hmTe("motion")}</i>` : ""}<b>${hmEsc(hmNameOf(c, id))}</b>${over}</button>`;
     })
     .join("");
   const group = (ids, icon, key) => {
@@ -164,7 +159,7 @@ const hmSecurity = (c) => {
   const shut = lock ? lock.state === "locked" : door?.state === "off";
   const front = lock || door ? `<div class="tile">${hmDot(shut ? "lock" : "lockOpen", shut ? "good" : "warn", 32)}<div class="g"><div class="n">${hmTe("front_door")}</div><div class="s">${hmTe(hmValid(lock || door) ? (lock ? (shut ? "locked" : "unlocked") : shut ? "closed" : "opened") : "no_answer")}</div></div></div>` : "";
   const quiet = !c.tasks.some((t) => ["smoke", "leak"].includes(t.kind)) && alarm?.state !== "triggered";
-  return hmCard(hmT("security"), quiet ? `<span class="t-good">${hmTe("all_quiet")}</span>` : "", `${buttons.length ? `<div class="acts first">${buttons.join("")}</div>` : ""}${views ? `<div class="cams n${shown.length}">${views}${lives}</div>` : ""}<div class="tiles">${front}${group(r.smoke, "smoke", "smoke_detectors")}${group(r.leaks, "dry", "leak_sensors")}</div>`);
+  return hmCard(hmT("security"), quiet ? `<span class="t-good">${hmTe("all_quiet")}</span>` : "", `${buttons.length ? `<div class="acts first">${buttons.join("")}</div>` : ""}${shown.length ? `<div class="cams n${shown.length}">${played.length ? '<div class="wall" data-live="wall"></div>' : ""}${views}</div>` : ""}<div class="tiles">${front}${group(r.smoke, "smoke", "smoke_detectors")}${group(r.leaks, "dry", "leak_sensors")}</div>`);
 };
 
 // ── The next stay ──
@@ -494,8 +489,8 @@ export const hmSettings = (c, b) => {
     .filter((id) => s.recordings?.[id] || !(tapo(id) || tapo(native[id])))
     .map((id) => `<label class="field">${hmTe("rec_folder")} · ${hmEsc(hmNameOf(c, id))}<input type="text" data-recordings="${hmEsc(id)}" maxlength="500" placeholder="/media/…" value="${hmEsc(s.recordings?.[id] || "")}"></label>`)
     .join("");
-  // The Frigate cameras: what their Live button plays
-  const frigate = r.cameras.some((id) => hmFrigate(hass, id, {}));
+  // The Frigate cameras: what plays them
+  const frigate = r.cameras.some((id) => hmIsFrigate(hass, id));
   const player = s.frigate_player || "auto";
   if (frigate) panel.splice(4, 0, row(`Frigate · ${hmTe("frigate_player")}`, `<span class="acts">${HM_PLAYERS.map((v) => hmBtn(hmT(`frigate_${v}`), "", { action: "frigate", value: v }, { on: player === v })).join("")}</span>`, hmTe("frigate_player_hint")));
   const stream = frigate && player === "auto" ? `<label class="field">Frigate · ${hmTe("frigate_sd")}<input type="text" data-frigate-sd="1" maxlength="100" placeholder="${HM_FRIGATE_SD}" value="${hmEsc(s.frigate_sd_stream || HM_FRIGATE_SD)}"></label><p class="muted">${hmTe("frigate_sd_hint")}</p>` : "";

@@ -1,7 +1,7 @@
 """Constants for the Second Home integration."""
 
 DOMAIN = "second_home"
-VERSION = "1.7.1"
+VERSION = "1.8.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /second_home, so the frontend's panel
 # route never shadows the files)
@@ -85,7 +85,7 @@ AUTOS = (CONF_AUTO_HEAT, CONF_AUTO_WATER, CONF_AUTO_HOT_WATER, CONF_AUTO_ALARM, 
 THEMES = ("auto", "day", "night")
 # The names on the pictures of the cameras: shown, gone after a few seconds, or left out
 CAMERA_NAMES = ("on", "auto", "off")
-# What the Live button of the Frigate cameras plays (src/second-home-panel/camera-frigate.js)
+# What plays the Frigate cameras (src/second-home-panel/camera/frigate.js)
 FRIGATE_PLAYERS = ("auto", "frigate", "home_assistant")
 DEFAULT_FRIGATE_SD_STREAM = "{camera}_sub"
 DEFAULTS = {

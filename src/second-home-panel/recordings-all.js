@@ -2,6 +2,8 @@
 // A picture per camera, one clock and one play button for all, and a line per camera under them over the 24 hours of
 // the day. Only the cameras that filmed at that moment play, without their sound until asked; while playing, a moment
 // nobody filmed is skipped. Nothing plays, and no video is loaded, before a tap.
+import { hcGoFull } from "./camera/zoom.js";
+import { hcWallColumns } from "./camera/helpers.js";
 import { hmEsc } from "./core.js";
 import { HM_REC_DAY, HM_REC_SPEEDS, HM_REC_STYLE, HmRecordingsBase, hmRecToday } from "./recordings.js";
 import { hmRecClips, hmRecCopied, hmRecDays, hmRecReady } from "./recordings-source.js";
@@ -11,17 +13,6 @@ const HM_ALL_WAIT_MS = 8000; // how long the clock waits for a video that loads
 const HM_ALL_COPY_MS = 90000; // and for a recording copied from its camera first (Tapo Cameras)
 const HM_ALL_DRIFT = 1; // seconds a video may be away from the clock
 const HM_ALL_LENGTH = 60; // of a recording whose name does not say its end, until its video does
-
-/** How many columns make `n` pictures the largest in a screen of w × h. */
-function hmWallColumns(w, h, n, ratio = 16 / 9) {
-  let best = 1;
-  let size = 0;
-  for (let cols = 1; cols <= n; cols++) {
-    const width = Math.min(w / cols, (h / Math.ceil(n / cols)) * ratio);
-    if (width >= size) [best, size] = [cols, width];
-  }
-  return best;
-}
 
 const HM_ALL_STYLE = `
   .stage { background: none; border-radius: 0; overflow: visible; color: inherit; }
@@ -366,7 +357,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
   _fit() {
     const stage = this._q('.stage');
     const on = this.shadowRoot.fullscreenElement === stage;
-    this._q('.all').style.gridTemplateColumns = on ? `repeat(${hmWallColumns(window.innerWidth, window.innerHeight - 56, this._sources.length)}, minmax(0, 1fr))` : '';
+    this._q('.all').style.gridTemplateColumns = on ? `repeat(${hcWallColumns(window.innerWidth, window.innerHeight - 56, this._sources.length)}, minmax(0, 1fr))` : '';
   }
 
   _draw() {
@@ -439,7 +430,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
       this._sync();
     } else if (act === 'full') {
       if (this.shadowRoot.fullscreenElement) document.exitFullscreen();
-      else this._q('.stage').requestFullscreen().catch(() => {});
+      else hcGoFull(this._q('.stage'));
     } else if (act === 'cam' && key) {
       // That camera alone, at the same moment
       if (this.shadowRoot.fullscreenElement) document.exitFullscreen();
