@@ -157,7 +157,7 @@ test("an attic is under the roof of a house open there, else a room over every f
     inv.levels[1].rooms.push({ ...inv.levels[1].rooms[0], id: "attic", name: "Attic", type: "attic", told: "attic" });
     assert.ok(temperature);
     const tags = [...html(await open("overview", makeHass({}, inv))).matchAll(/<button class="rtag" style="([^"]*)"[^>]*title="([^"]*)"/g)];
-    assert.equal(tags.length, 7, style);
+    assert.equal(tags.length, 8, style); // the terrace, outside, last
     assert.equal(tags[0][2], "Attic", style);
     assert.equal(/translateX/.test(tags[0][1]), loft, style);
     assert.equal(tags.filter(([, at]) => /translateX/.test(at)).length, loft ? 1 : 0, style);
@@ -312,14 +312,14 @@ test("settings: each room with its picture and how it was found; one set back to
   inv.levels.flatMap((l) => l.rooms).find((r) => r.id === "bedroom").hidden = true;
   Object.assign(inv.levels[0].rooms[1], { name: "<b>Zblurg", type: "living", told: null });
   const el = await open("settings", makeHass({}, inv));
-  const row = (id) => html(el).split('<div class="row ilr').find((r) => r.includes(`data-action="pick" data-id="${id}"`));
-  assert.match(row("bedroom"), /how chosen[\s\S]*Guest room[\s\S]*data-action="hide" data-id="bedroom"[^>]*aria-pressed="false"/);
-  assert.match(row("bathroom"), /how auto/);
-  assert.match(row("kids"), /how unknown/);
+  const row = (id) => html(el).split('<div class="ilr').find((r) => r.includes(`data-action="pick" data-id="${id}"`));
+  assert.match(row("bedroom"), /^ off"[\s\S]*Guest room · change[\s\S]*data-action="hide" data-id="bedroom"[^>]*>[\s\S]*Show</);
+  assert.doesNotMatch(row("bathroom"), /Not recognised/);
+  assert.match(row("kids"), /Not recognised/);
   assert.doesNotMatch(html(el), /<b>Zblurg/);
   assert.deepEqual(el._drawnAs("kids", "gym"), { bedroom: { type: "guest", hidden: true }, kids: { type: "gym" } });
   const saved = () => el._hass.sent.findLast((m) => m.type === "second_home/update_settings").rooms;
-  assert.deepEqual(el._drawnAs("bedroom", "", true), { bedroom: { hidden: true, basement: true } });
+  assert.deepEqual(el._drawnAs("bedroom", ""), { bedroom: { hidden: true } });
   el._inv.settings.rooms = { bedroom: { type: "guest", hidden: true }, kids: { type: "gym" } };
   await click(el, { action: "unpick", id: "" });
   assert.deepEqual(saved(), { bedroom: { hidden: true }, kids: {} });
@@ -337,6 +337,33 @@ test("a cellar on no floor is in the basement; a room is put there or out of it,
   const [, id] = html(el).match(/data-action="move-right" data-id="(\w+)"[^>]*aria-label="[^"]*">/);
   await click(el, { action: "move-right", id });
   assert.ok(el._hass.sent.findLast((m) => m.room_order).room_order.indexOf(id) > 0);
+});
+
+test("a room goes outside, the garden comes into the house: under the house and in the settings", async () => {
+  const inv = structuredClone(inventory);
+  const [kitchen] = inv.levels.flatMap((l) => l.rooms);
+  inv.outside = [{ ...structuredClone(kitchen), id: "garden", name: "<b>Garden", type: "garden", told: "garden", temperature: null }];
+  inv.settings.rooms = { [kitchen.id]: { basement: "outside" } };
+  const names = (el) => html(el).split('<div class="house yard')[1]?.split('data-b="figs"')[0] || "";
+  assert.ok(names(await open("overview", makeHass({}, inv))).includes(kitchen.name));
+  assert.match(names(await open("overview", makeHass({}, inv))), /&lt;b&gt;Garden/);
+  const el = await open("settings", makeHass({}, inv));
+  assert.match(html(el), /<h3 class="sub">Outdoors<\/h3>[\s\S]*data-action="pick" data-id="garden"/);
+  assert.match(html(el), /data-id="garden" data-value="outside" aria-pressed="true"/);
+  const saved = () => el._hass.sent.findLast((m) => m.type === "second_home/update_settings").rooms;
+  await click(el, { action: "place", id: "garden", value: "inside" });
+  assert.deepEqual(saved().garden, { basement: false });
+  await click(el, { action: "place", id: kitchen.id, value: "basement" });
+  assert.deepEqual(saved()[kitchen.id], { basement: true });
+  inv.outside[0].hidden = true;
+  const shown = await open("settings", makeHass({}, structuredClone(inv)));
+  await click(shown, { action: "hide", id: "garden" });
+  assert.equal(shown._hass.sent.findLast((m) => m.rooms).rooms.garden.hidden, false, "shown again");
+  inv.outside[0].hidden = true;
+  assert.doesNotMatch(names(await open("overview", makeHass({}, inv))), /Garden/);
+  // An older server says nothing of what is outside
+  delete inv.outside;
+  assert.ok(names(await open("overview", makeHass({}, inv))));
 });
 
 test("two rooms hidden in a row, before the first answer: both stay; one refused is taken back", async () => {

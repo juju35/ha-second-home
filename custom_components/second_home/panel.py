@@ -190,8 +190,8 @@ def _between(low: float, high: float) -> vol.All:
             str: {
                 vol.Optional("type"): vol.In(ROOM_TYPES),
                 vol.Optional("hidden"): bool,
-                # In the basement or not, against what goes by itself
-                vol.Optional("basement"): bool,
+                # Where it is drawn, against what goes by itself: True in the basement, False inside, or outside
+                vol.Optional("basement"): vol.Any(bool, "outside"),
             },
         },
         vol.Optional(CONF_ROOM_ORDER): [str],

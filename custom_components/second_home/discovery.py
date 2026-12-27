@@ -198,12 +198,12 @@ def _camera_motion(items: list[Item]) -> dict[str, str]:
     return found
 
 
-def _roles(items: list[Item], outdoor: set[str]) -> dict[str, Any]:
-    """The entities that count for a whole home, each found once."""
+def _roles(items: list[Item], outdoor: set[str], inside: set[str]) -> dict[str, Any]:
+    """The entities that count for a whole home, each found once; `inside`: the areas the settings put in the house."""
     switches = ("switch", "input_boolean")
 
     def outside(i: Item) -> bool:
-        return i.area in outdoor or bool(OUTDOOR.search(i.text))
+        return i.area in outdoor or (i.area not in inside and bool(OUTDOOR.search(i.text)))
 
     def main(i: Item) -> bool:
         if i.domain == "valve":
@@ -261,7 +261,12 @@ def _roles(items: list[Item], outdoor: set[str]) -> dict[str, Any]:
 def _room(area: ar.AreaEntry, items: list[Item], chosen: dict[str, Any], language: str) -> dict[str, Any]:
     """A room and its devices; the area's own thermometer first, then a sensor, then a thermostat's."""
     mine = [i for i in items if i.area == area.id]
-    odd = lambda i: FRIDGE.search(i.text) or HOT_WATER.search(i.text) or OUTDOOR.search(i.text)  # noqa: E731
+    # In a garden or a veranda, its own name says nothing against a thermometer
+    green = OUTDOOR.search(norm(area.name))
+
+    def odd(i: Item) -> bool:
+        return bool(FRIDGE.search(i.text) or HOT_WATER.search(i.text) or (not green and OUTDOOR.search(i.text)))
+
     climates = _all(mine, lambda i: i.domain == "climate")
     told = room_told(area.name, area.icon, language)
     return {
@@ -298,8 +303,10 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
     items = _items(hass)
     mine = [i for i in items if whole or i.area in ids]
     others = [] if whole else [i for i in items if i.area not in ids]
-    outdoor = {a.id for a in every if OUTDOOR.search(norm(a.name))}
     chosen = options.get(CONF_ROOMS) or {}
+    # Outside by its name, unless the settings put it in the house: it is then watched as any other room
+    inside = {area for area, room in chosen.items() if isinstance((room or {}).get("basement"), bool)}
+    outdoor = {a.id for a in every if OUTDOOR.search(norm(a.name))} - inside
 
     levels: dict[str | None, dict[str, Any]] = {}
     for area in here:
@@ -321,7 +328,7 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
         level["rooms"].append(_room(area, mine, chosen.get(area.id) or {}, hass.config.language))
     ordered = sorted(levels.values(), key=lambda v: (v["under"], -v["level"], v["name"]))
 
-    roles = _roles(mine, outdoor)
+    roles = _roles(mine, outdoor, inside)
     for key, value in options.items():
         if key.startswith("role__") and value:
             roles[key[6:]] = value
@@ -331,7 +338,7 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
             {"kind": next((k for k, w in SUPPLIES if w.search(texts.get(v, ""))), "other"), "id": v}
             for v in options["role__supplies"]
         ]
-    main = _roles(others, outdoor) if others else None
+    main = _roles(others, outdoor, set()) if others else None
     if main:
         told = {a.id: room_told(a.name, a.icon, hass.config.language) for a in every if a.id not in ids}
         living = [a for a in every if told.get(a.id) in ("living", "lounge")]
@@ -339,6 +346,8 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
         main["temperature"] = next((r["temperature"] for r in rooms if r["temperature"]), None)
     return {
         "levels": ordered,
+        # Drawn outside by themselves; a room put there in the settings stays on its level, watched as before
+        "outside": [_room(a, mine, chosen.get(a.id) or {}, hass.config.language) for a in here if a.id in outdoor],
         "roles": roles,
         "main": {k: main[k] for k in ("temperature", "alarm", "internet", "water_main", "power")} if main else None,
         "people": [i.id for i in items if i.domain == "person"],

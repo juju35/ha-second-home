@@ -6,7 +6,7 @@ import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
 import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
-import { hmMove, hmPlaced } from "./model.js";
+import { HM_PLACES, hmMove, hmPlaced } from "./model.js";
 import { hmPicker, hmPickerKeep } from "./illustrations.js";
 import { hmFillAround, hmFrigate, hmSeen } from "./camera-frigate.js";
 import { hmWatchPlay } from "./play-watch.js";
@@ -462,7 +462,7 @@ export class SecondHome extends HTMLElement {
   }
   /** Drawn again meanwhile: the keyboard goes back to the button of the room, else to the one that picks its picture. */
   _refocus(id, action) {
-    const of = (name) => [...(this.shadowRoot.querySelectorAll?.(`.ilr [data-action="${name}"]:not([disabled])`) || [])].find((b) => b.dataset.id === id);
+    const of = (name) => [...(this.shadowRoot.querySelectorAll?.(`.ilr [data-action="${name}"]:not([disabled]):not([aria-pressed=false][data-value])`) || [])].find((b) => b.dataset.id === id);
     (of(action) || of("pick"))?.focus({ preventScroll: true });
   }
   _drawAll(layout, blocks, tone) {
@@ -533,15 +533,19 @@ export class SecondHome extends HTMLElement {
       this._render(true);
     }
   }
+  /** A room of the inventory, on a level or outside. */
+  _roomOf(id) {
+    return [...this._inv.levels.flatMap((l) => l.rooms), ...(this._inv.outside || [])].find((r) => r.id === id);
+  }
   _room(id, change) {
     const { rooms } = this._inv.settings;
     return { ...rooms, [id]: { ...rooms[id], ...change } };
   }
-  /** The rooms of the settings with this one drawn as `type`, "" for automatic, in the basement (undefined: as it goes by itself). */
-  _drawnAs(id, type, basement) {
+  /** The rooms of the settings with this one drawn as `type`, "" for automatic. */
+  _drawnAs(id, type) {
     const { rooms } = this._inv.settings;
-    const { type: _, basement: __, ...rest } = rooms[id] || {};
-    return { ...rooms, [id]: { ...rest, ...(type ? { type } : {}), ...(basement === undefined ? {} : { basement }) } };
+    const { type: _, ...rest } = rooms[id] || {};
+    return { ...rooms, [id]: { ...rest, ...(type ? { type } : {}) } };
   }
   async _onClick(ev) {
     const el = ev.composedPath().find((n) => n instanceof Element && (n.dataset?.tab || n.dataset?.goto || n.dataset?.action));
@@ -645,27 +649,26 @@ export class SecondHome extends HTMLElement {
         window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
         return;
       case "hide": {
-        const now = this._inv.levels.flatMap((l) => l.rooms).find((r) => r.id === d.id);
-        await this._save({ rooms: this._room(d.id, { hidden: !now?.hidden }) });
+        await this._save({ rooms: this._room(d.id, { hidden: !this._roomOf(d.id)?.hidden }) });
         return;
       }
+      case "place":
+        await this._save({ rooms: this._room(d.id, { basement: HM_PLACES[d.value] }) });
+        this._refocus(d.id, "place");
+        return;
       case "move-left":
       case "move-right": {
-        const ids = hmPlaced(this._context(), this._inv.levels).levels.map((l) => l.rooms.map((r) => r.id));
-        await this._save({ room_order: hmMove(ids, d.id, d.action === "move-left" ? -1 : 1) });
+        const { levels, outside } = hmPlaced(this._context(), this._inv.levels);
+        const ids = [...levels.map((l) => l.rooms), outside].map((own) => own.map((r) => r.id));
+        await this._save({ room_order: hmMove(ids, d.id, d.action === "move-left" ? -1 : 1, ids.flat().filter((id) => this._roomOf(id)?.hidden)) });
         this._refocus(d.id, d.action);
         return;
       }
       case "pick": {
-        const { levels } = hmPlaced(this._context(), this._inv.levels);
-        const level = levels.find((l) => l.rooms.some((r) => r.id === d.id));
-        const room = level?.rooms.find((r) => r.id === d.id);
+        const room = this._roomOf(d.id);
         if (!room) return;
-        hmPicker(this.shadowRoot, { name: room.name, told: room.told, pick: s.rooms[d.id]?.type || "", under: level.under, night: this._night() }, async (type, under) => {
-          // Said only when it is not what goes by itself, with the picture just picked
-          const own = this._inv.levels.map((l) => ({ ...l, rooms: l.rooms.map((r) => (r.id === d.id ? { ...r, type: type || r.told || "living" } : r)) }));
-          const auto = hmPlaced(this._context(), own).auto.has(d.id);
-          await this._try(() => this._save({ rooms: this._drawnAs(d.id, type, under === auto ? undefined : under) }));
+        hmPicker(this.shadowRoot, { name: room.name, told: room.told, pick: s.rooms[d.id]?.type || "", night: this._night() }, async (type) => {
+          await this._try(() => this._save({ rooms: this._drawnAs(d.id, type) }));
           this._refocus(d.id, "pick");
         });
         return;
