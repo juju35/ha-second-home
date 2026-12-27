@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.0 - 2026-12-27
+
+### Features
+The large camera of the **Security** card now is the one of ha-camera (juju35/ha-camera#174):
+- **Live by itself**, both of them with two cameras: in its light stream on the card, for a slow link to the house, and in HD in fullscreen. It stops with the page hidden or scrolled away, and the **Live** button is gone. A tap opens **fullscreen**, a double tap zooms in; sound, picture in picture, Home Assistant's dialog.
+- **Pan and tilt** with the arrows, the **preset positions** and the **optical zoom** of the camera, its light, its tracking and its siren (which asks first).
+- **Hold to talk**: a microphone button speaks through the camera while it is held, for the cameras whose integration has two-way audio, over HTTPS.
+- **Dual lens cameras** (Tapo C840, Reolink) count as one: one lens large and live, the other a small still picture over it, that a tap swaps and its − button folds.
+- A camera turned off (privacy) leaves the large place to another one.
+
+### Fixes
+- The SD stream of a camera is not listed as a camera of its own beside its HD one.
+
 ## 1.7.1 - 2026-12-27
 
 ### Fixes

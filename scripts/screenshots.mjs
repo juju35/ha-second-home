@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as mdi from "@mdi/js";
 import { chromium } from "playwright";
-import { alertInventory, alertStates, inventory, mockWS, NOW, recordingsInventory, states, stayInventory, stayStates } from "./mock-states.mjs";
+import { alertInventory, alertStates, cameraEntities, cameraInventory, cameraStates, inventory, mockWS, NOW, recordingsInventory, states, stayInventory, stayStates } from "./mock-states.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -23,6 +23,16 @@ const haIcon = `customElements.define("ha-icon", class extends HTMLElement {
   draw() {
     this.style.display = "inline-flex";
     this.innerHTML = '<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor"><path d="' + ((${JSON.stringify(ICONS)})[this.getAttribute("icon")] || "") + '"/></svg>';
+  }
+});`;
+
+// Stands for Home Assistant's player: the camera's picture, as if its first frame were in
+const haPlayer = `customElements.define("ha-camera-stream", class extends HTMLElement {
+  get stateObj() { return this._s; }
+  set stateObj(s) {
+    this._s = s;
+    this.style.background = s ? 'url("' + s.attributes.entity_picture + '") center / cover' : "none";
+    if (s) setTimeout(() => this.dispatchEvent(new Event("load", { bubbles: true, composed: true })));
   }
 });`;
 
@@ -47,11 +57,13 @@ const THEMES = {
 
 // Every capture, light and dark: each tab at a desktop width, a bad night, a stay, and the first tab on a phone
 const TABS = ["panel-overview", "panel-arrival", "panel-rooms", "panel-events", "panel-visits", "panel-settings"];
-const SCENES = { empty: [states, inventory], recordings: [states, recordingsInventory], alerts: [alertStates, alertInventory], stay: [stayStates, stayInventory] };
+const SCENES = { empty: [states, inventory], recordings: [states, recordingsInventory], alerts: [alertStates, alertInventory], stay: [stayStates, stayInventory], cameras: [cameraStates, cameraInventory, cameraEntities] };
 export const shots = [
   ...TABS.map((file) => ({ file, tab: file.slice(6), width: 1280 })),
   { file: "panel-alerts", tab: "overview", width: 1280, scene: "alerts" },
   { file: "panel-stay", tab: "overview", width: 1280, scene: "stay" },
+  { file: "panel-cameras", tab: "overview", width: 640, scene: "cameras", clip: ".cams" },
+  { file: "panel-cameras-move", tab: "overview", width: 640, scene: "cameras", open: "hm-camera-wall .btn.ptz", clip: ".cams" },
   { file: "panel-recordings", tab: "overview", width: 390, scene: "recordings", open: ".rech", clip: ".recs" },
   { file: "panel-recordings-all", tab: "overview", width: 390, scene: "recordings", open: ".rech", next: 'hm-recordings [data-act="all"]', clip: ".recs" },
   { file: "panel-settings-room", tab: "settings", width: 1280, open: '[data-action="pick"][data-id="bedroom"]', clip: ".picker" },
@@ -86,14 +98,16 @@ async function open(s) {
     return route.fulfill({ contentType: "text/html", body: pageHtml(s.theme, s.width) });
   });
   await page.goto(`${ORIGIN}/`);
-  await page.addScriptTag({ content: haIcon });
+  await page.addScriptTag({ content: haIcon + haPlayer });
   await page.addScriptTag({ url: "/second_home/second-home-panel.js", type: "module" });
-  const [scene, inv] = SCENES[s.scene || "empty"];
+  const [scene, inv, entities = {}] = SCENES[s.scene || "empty"];
   await page.exposeFunction("mockWS", (msg) => mockWS(msg, inv));
   await page.evaluate(
-    async ({ s, states }) => {
+    async ({ s, states, entities }) => {
       const hass = {
         states,
+        entities,
+        devices: {},
         language: "en",
         locale: { language: "en", time_format: "24", first_weekday: "monday" },
         user: { is_admin: true },
@@ -108,12 +122,13 @@ async function open(s) {
       el.hass = hass;
       document.getElementById("root").appendChild(el);
     },
-    { s, states: scene },
+    { s, states: scene, entities },
   );
   await page.waitForTimeout(800);
+  // The whole page on screen: a camera under the fold does not play, and scrolling to it would fold the top bar
+  await page.setViewportSize({ width: s.width, height: 4000 });
+  await page.waitForTimeout(400);
   if (s.open) {
-    // Without scrolling to it: the top bar would fold
-    await page.setViewportSize({ width: s.width, height: 4000 });
     for (const target of [s.open, s.next].filter(Boolean)) {
       await page.locator(target).evaluate((el) => el.click());
       await page.waitForTimeout(600);

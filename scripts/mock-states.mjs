@@ -39,8 +39,8 @@ const TABLE = {
   "sensor.water_heater_temperature": temp("Water heater temperature", "11"),
   "alarm_control_panel.chalet": ["armed_away", { friendly_name: "Chalet alarm", supported_features: 3 }],
   "lock.front_door": ["locked", { friendly_name: "Front door" }],
-  "camera.entrance": ["idle", { friendly_name: "Entrance", entity_picture: door }],
-  "camera.terrace": ["idle", { friendly_name: "Terrace", entity_picture: terrace }],
+  "camera.entrance": ["idle", { friendly_name: "Entrance", entity_picture: door, supported_features: 2 }],
+  "camera.terrace": ["idle", { friendly_name: "Terrace", entity_picture: terrace, supported_features: 2 }],
   "binary_sensor.entrance_motion": binary("Entrance motion", "off", "motion"),
   "binary_sensor.cellar_leak": binary("Cellar leak", "off", "moisture"),
   "binary_sensor.kitchen_leak": binary("Kitchen leak", "off", "moisture"),
@@ -159,6 +159,28 @@ export const stayStates = build({
   "person.two": ["Chalet", { friendly_name: "Two" }],
 });
 export const stayInventory = { ...inventory, mode: "occupied", since: at(-1, 18, 40), steps: [], stay: { ...stay, start: at(-1, 18, 30), end: at(5, 17) }, stays: [{ ...stay, start: at(-1, 18, 30), end: at(5, 17) }, inventory.stays[2]], events: [...inventory.events, { at: at(-1, 5), kind: "heating" }, { at: at(-1, 13, 30), kind: "hot_water" }, { at: at(-1, 17), kind: "water_on" }, { at: at(-1, 18, 40), kind: "arrived" }] };
+
+// ── Three cameras: the one of the entrance moves, zooms and has two lenses (Tapo Cameras) ──
+const on = (id, state, attributes = {}) => ({ [id]: { entity_id: id, state, attributes, last_updated: states["camera.entrance"].last_updated } });
+const closeUp = door.replace(encodeURIComponent('viewBox="0 0 320 180"'), encodeURIComponent('viewBox="116 30 90 50.6"'));
+export const cameraStates = {
+  ...states,
+  // The card adds its "?_t=…": after the "#", out of the picture
+  ...on("camera.entrance_telephoto", "idle", { friendly_name: "Entrance Telephoto", entity_picture: `${closeUp}#`, supported_features: 2 }),
+  ...on("camera.garden", "idle", { friendly_name: "Garden", entity_picture: terrace, supported_features: 2 }),
+  ...Object.assign({}, ...["left", "right", "up", "down"].map((d) => on(`button.entrance_move_${d}`, "unknown"))),
+  ...on("number.entrance_zoom", "12", { min: 0, max: 32, step: 1 }),
+  ...on("select.entrance_preset", "Door", { options: ["Door", "Drive"] }),
+  ...on("light.entrance_spotlight", "off"),
+  ...on("siren.entrance_siren", "off"),
+};
+const KEYS = { "camera.entrance_telephoto": "telephoto", "select.entrance_preset": "preset", "light.entrance_spotlight": "spotlight", "siren.entrance_siren": "siren", "number.entrance_zoom": "zoom" };
+export const cameraEntities = Object.fromEntries(
+  Object.keys(cameraStates)
+    .filter((id) => /^(camera|button|number|select|light|siren)\.entrance/.test(id))
+    .map((id) => [id, { entity_id: id, device_id: "entrance_camera", platform: "tapo_cameras", translation_key: KEYS[id] || id.split(".entrance_")[1] }]),
+);
+export const cameraInventory = { ...inventory, roles: { ...inventory.roles, cameras: ["camera.entrance", "camera.entrance_telephoto", "camera.terrace", "camera.garden"] } };
 
 // ── The recordings of the two cameras: a folder per day, a file and its picture per recording ──
 export const recordingsInventory = { ...inventory, settings: { ...inventory.settings, recordings: { "camera.entrance": "/media/entrance", "camera.terrace": "/media/terrace" } } };

@@ -1,5 +1,8 @@
 // ── What the tabs read, worked out from the inventory and the states ──
 import { hmSeen } from "./camera-frigate.js";
+import { hcPairLenses } from "./camera/dual-lens.js";
+import { hcHidden } from "./camera/entity-discovery.js";
+import { hcCamera } from "./camera/frigate.js";
 import { hmCelsius, hmIsOn, hmMidnight, hmNum, hmUnit, hmValid } from "./core.js";
 
 /** How the type of a room was found: picked in the settings, told by its name or its icon, or neither. */
@@ -189,15 +192,32 @@ export const hmBeforeLeaving = (c, levels) => {
   return out;
 };
 /** The camera shown big: the one picked, else the one that sees something move, else the first. */
+/** The cameras, each with its entry for the wall that plays it: the two lenses of one count as one (`second`), and a
+ *  lighter stream of a camera listed beside it is left out. */
+const hmPaired = (c, ids) => {
+  const own = (id) => hcCamera(c.hass, id, 0);
+  const cams = ids.map(own);
+  const light = new Set(cams.map((cam) => cam.sd).filter(Boolean));
+  return hcPairLenses(c.hass, cams.filter((cam) => !light.has(cam.asked)), own).map((cam) => {
+    const [first, second] = cam.lenses || [cam];
+    return { id: first.asked, second: second?.asked, off: hcHidden(c.hass, cam) };
+  });
+};
 export const hmCameras = (c) => {
-  const { cameras, camera_motion: motion = {} } = c.inv.roles;
+  const { cameras: listed, camera_motion: motion = {} } = c.inv.roles;
+  const paired = hmPaired(c, listed);
+  const cameras = paired.map((cam) => cam.id);
   // The sensor of the camera shown: Frigate's is gone with it
   const moving = (id) => {
     const sensor = motion[hmSeen(c.hass, c.inv.roles, id)] || motion[id];
     return !!sensor && c.hass.states[sensor]?.state === "on";
   };
-  const big = cameras.includes(c.camera) ? c.camera : cameras.find(moving) || cameras[0];
-  return [big, ...cameras.filter((id) => id !== big)].filter(Boolean).map((id) => ({ id, moving: moving(id) }));
+  const of = new Map(paired.map((cam) => [cam.id, cam]));
+  const stirs = (id) => moving(id) || (!!of.get(id).second && moving(of.get(id).second));
+  // One turned off (privacy) is never the large one while another films
+  const films = cameras.filter((id) => !of.get(id).off);
+  const big = films.includes(c.camera) ? c.camera : films.find(stirs) || films[0] || cameras[0];
+  return [big, ...cameras.filter((id) => id !== big)].filter(Boolean).map((id) => ({ ...of.get(id), moving: stirs(id) }));
 };
 
 // ── Days ──

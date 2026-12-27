@@ -90,7 +90,7 @@ test("the first tab says how the house is", async () => {
   const text = words(await open("overview"));
   for (const part of ["Mountain chalet", "All good", "Empty since November 29", "Armed", "Living room 8°", "Cellar 6.1°", "Friday 18:30", "4 of 7", "The water main is closed", "Opens Friday 17:00"]) assert.ok(text.includes(part), part);
   const night = words(await open("overview", makeHass({ states: alertStates }, alertInventory)));
-  for (const part of ["Alerts: 3", "Kids room: only 4.6 °C", "Water leak: Cellar leak", "Motion"]) assert.ok(night.includes(part), part);
+  for (const part of ["Alerts: 3", "Kids room: only 4.6 °C", "Water leak: Cellar leak"]) assert.ok(night.includes(part), part);
 });
 
 test("in Fahrenheit, everything is", async () => {

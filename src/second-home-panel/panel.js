@@ -1,16 +1,15 @@
 // ── The panel ──
-import { HM_ACCENT, HM_TABS, SECOND_HOME_VERSION, hmCelsius, hmDay, hmEsc, hmLang, hmLoadStrings, hmT, hmTe, hmValid, hmWhen } from "./core.js";
+import { HM_ACCENT, HM_TABS, SECOND_HOME_VERSION, hmCamStrings, hmCelsius, hmDay, hmEsc, hmLang, hmLoadStrings, hmT, hmTe, hmValid, hmWhen } from "./core.js";
 import { HM_PATHS } from "./icons.js";
 import { hmFold } from "./fold.js";
 import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
-import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
+import { hmArrival, hmEvents, hmOverview, hmPlayed, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
 import { hmDeal, hmDragRow } from "./room-drag.js";
-import { HM_PLACES, hmAutos, hmMove, hmPlaced, hmWhere } from "./model.js";
+import { HM_PLACES, hmAutos, hmCameras, hmMove, hmPlaced, hmWhere } from "./model.js";
 import { hmPicker, hmPickerKeep } from "./illustrations.js";
-import { hmFillAround, hmFrigate, hmSeen } from "./camera-frigate.js";
-import { hmWatchPlay } from "./play-watch.js";
+import { HM_FRIGATE_SD, hmFillAround, hmSeen } from "./camera-frigate.js";
 import { hmRecConf, hmRecSources, hmRecTapo } from "./recordings-source.js";
 
 const HM_TAB_ICONS = Object.fromEntries(HM_TABS.map((t) => [t, HM_PATHS[t === "settings" ? "cog" : t]]));
@@ -18,7 +17,6 @@ const HM_DRAW = { overview: hmOverview, arrival: hmArrival, rooms: hmRoomsTab, e
 const HM_MINUTE = 60000;
 const HM_FETCH_MS = 15 * HM_MINUTE;
 const HM_CAMERA_MS = 10000;
-const HM_AWAY_MS = 3000; // how long a live camera scrolled out of the screen plays on
 const HM_NAMES_MS = 5000; // the names over the cameras, once nobody touches them
 
 export class SecondHome extends HTMLElement {
@@ -34,18 +32,13 @@ export class SecondHome extends HTMLElement {
     this._month = 0;
     this._camera = "";
     this._first = ""; // the camera shown first
-    this._zooms = new Map(); // camera -> its zoom, kept while its picture is drawn again
-    this._live = ""; // the camera played live, by its button
     this._armed = "";
     this._toast = "";
     this._blocks = new Map(); // block -> what it holds, so that only what changed is drawn again
     this._fetched = 0;
     // Back on the page: what was not asked meanwhile is
     this._seen = () => {
-      if (document.hidden) {
-        if (this._live) this._stopLive();
-        return;
-      }
+      if (document.hidden) return;
       if (Date.now() - this._fetched >= HM_FETCH_MS) this._fetch();
       this._render();
       this._look(true);
@@ -55,7 +48,6 @@ export class SecondHome extends HTMLElement {
       this._scroll ??= setTimeout(() => {
         this._scroll = null;
         this._look(true);
-        this._liveAway();
       }, 200);
     };
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
@@ -69,6 +61,7 @@ export class SecondHome extends HTMLElement {
     const lang = first ? "" : hmLang(this._hass);
     const back = this._hass?.connected === false && hass.connected;
     this._hass = hass;
+    if (this._wall) this._wall.hass = hass;
     if (back) this._fetch();
     this.classList?.toggle("dark", !!hass.themes?.darkMode);
     if (first) this._start();
@@ -121,17 +114,10 @@ export class SecondHome extends HTMLElement {
     document.removeEventListener("scroll", this._scrolled, { capture: true });
     clearTimeout(this._scroll);
     this._scroll = null;
-    clearTimeout(this._away);
-    this._away = null;
-    this._player?.remove();
-    this._player = null;
-    this._live = "";
     for (const timer of [this._timer, this._minute, this._cameras]) clearInterval(timer);
     clearTimeout(this._armTimer);
     this._fold?.detach();
     this._fold = null;
-    for (const view of this._zooms.values()) clearTimeout(view.wait);
-    this._zooms.clear();
   }
 
   async _start() {
@@ -222,67 +208,36 @@ export class SecondHome extends HTMLElement {
     }
   }
 
-  // ── Live, for the Frigate cameras ──
-  /** The player in the picture of the camera played: it stays there while the rest is drawn again. */
-  _livePlayer() {
+  // ── The large camera, live (camera/wall.js, as on ha-camera) ──
+  /** Its player, in its place on the page: it stays there while the rest is drawn again. In its light stream on the card,
+   *  for a slow link to the house, and in HD on the whole screen. */
+  _liveWall(c) {
     const place = this.shadowRoot.querySelector("[data-live]");
+    const cams = place ? hmPlayed(hmCameras(c)) : [];
+    this._first = cams[0]?.id || "";
     if (!place) {
-      // Another tab, the camera offline
-      this._player?.remove();
-      this._player = null;
-      this._live = "";
+      this._wall?.remove();
       return;
     }
-    if (this._player && this._player.entity !== this._live) {
-      this._player.remove();
-      this._player = null;
-    }
-    if (!this._player) {
-      const id = this._live;
-      const player = document.createElement("hm-frigate-player");
-      player.entity = id;
-      player.source = hmFrigate(this._hass, id, this._inv.settings);
-      player.posterUrl = this._hass.states[id]?.attributes?.entity_picture;
-      player.fitMode = "cover";
-      player.addEventListener("hm-frigate-failed", () => {
-        if (this._player !== player) return;
-        // Frigate brings no picture: Home Assistant's own player, in its dialog
-        this._stopLive();
-        this._act({ action: "more", entity: id });
-      });
-      this._player = player;
-      this._plays = false;
-      hmWatchPlay(
-        player,
-        () => player.querySelector("video"),
-        (on) => {
-          if (player !== this._player || on === this._plays) return;
-          this._plays = on;
-          this._render();
-        },
-      );
-    }
-    this._player.hass = this._hass;
-    if (this._player.parentNode !== place) place.replaceChildren(this._player);
-  }
-  _stopLive() {
-    this._live = "";
-    // At once: nothing is drawn while a field is being filled
-    this._player?.remove();
-    this._player = null;
-    this._render();
-  }
-  /** Scrolled out of the screen for 3 seconds: it stops, to spare the link to the house. */
-  _liveAway() {
-    const out = () => {
-      const box = this._player?.getBoundingClientRect();
-      return !!box && (box.bottom <= 0 || box.top >= innerHeight);
+    const wall = (this._wall ??= document.createElement("hm-camera-wall"));
+    const { roles, settings } = this._inv;
+    const entry = (id) => ({ camera: id, controls_from: roles.camera_native?.[id], motion: roles.camera_motion?.[id] });
+    const config = {
+      cameras: cams.flatMap((cam) => [cam.id, cam.second].filter(Boolean).map(entry)),
+      columns: cams.length,
+      quality: "sd",
+      overlay_timeout: settings.camera_names === "auto" ? HM_NAMES_MS / 1000 : 0,
+      frigate: { player: settings.frigate_player || "auto", sd_stream: settings.frigate_sd_stream || HM_FRIGATE_SD },
     };
-    if (!this._live || this._away || !out()) return;
-    this._away = setTimeout(() => {
-      this._away = null;
-      if (this._live && out()) this._stopLive();
-    }, HM_AWAY_MS);
+    wall.toggleAttribute("no-names", settings.camera_names === "off");
+    wall.strings = hmCamStrings();
+    wall.hass = this._hass;
+    const sig = JSON.stringify(config);
+    if (sig !== this._wallSig) {
+      this._wallSig = sig;
+      wall.setConfig(config);
+    }
+    if (wall.parentNode !== place) place.replaceChildren(wall);
   }
 
   // ── Drawing ──
@@ -290,7 +245,6 @@ export class SecondHome extends HTMLElement {
     const t = this._inv.settings.illustration_theme;
     return t === "night" || (t !== "day" && !!this._hass.themes?.darkMode);
   }
-  /** Everything the tabs read. */
   // ── The recordings of the cameras (juju35/ha-camera#151) ──
   /** Where they are: the folders of the settings, else the SD cards of Tapo Cameras. */
   _recSources() {
@@ -329,8 +283,11 @@ export class SecondHome extends HTMLElement {
     }
     if (!this._rec) {
       this._rec = document.createElement("hm-recordings");
-      // Live: Home Assistant's own dialog of the camera, which plays it
-      this._rec.addEventListener("hm-recordings-live", (ev) => this._act({ action: "more", entity: ev.detail.key }));
+      // Live: the camera large, where it plays
+      this._rec.addEventListener("hm-recordings-live", (ev) => {
+        this._act({ action: "camera", entity: ev.detail.key });
+        this.shadowRoot.querySelector(".cams")?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+      });
       this._rec.addEventListener("hm-recordings-all", () => this._showRecordings(true));
       this._recAll = document.createElement("hm-recordings-all");
       this._recAll.addEventListener("hm-recordings-camera", (ev) => {
@@ -376,11 +333,8 @@ export class SecondHome extends HTMLElement {
       filter: this._filter,
       recordings: this._tab === "overview" && this._recSources().length > 0,
       month: this._month,
-      live: this._live,
-      // Of the player in place: not of the one stopped, or of another camera, before the new one is made
-      plays: this._plays && this._player?.entity === this._live,
-      // Zoomed in on one, or one played live, the cameras keep their places, whatever moves elsewhere
-      camera: this._camera || (this._live && this._first) || ([...this._zooms.values()].some((v) => v.k > 1) && this._first) || "",
+      // Looked at closely, the large camera stays, whatever moves elsewhere
+      camera: this._camera || (this._wall?.busy && this._first) || "",
       now,
     };
   }
@@ -434,34 +388,16 @@ export class SecondHome extends HTMLElement {
     else for (const [id, html] of blocks) if (this._blocks.get(id) !== html) this._fill(id, html);
     this._blocks = blocks;
     this._arm();
-    this._livePlayer();
-    this._zoomable();
+    this._liveWall(c);
     this._names();
     this._recordings();
     // Drawn whole again, Safari goes back to the top of the page
     if (globalThis.scrollY !== top) scrollTo(0, top);
   }
-  /** The big pictures of the cameras can be zoomed in on; the zoom of one that is not big any more is forgotten. */
-  _zoomable() {
-    const cams = [...(this.shadowRoot.querySelectorAll?.('.cam[data-action="more"]') || [])];
-    this._first = cams[0]?.dataset.entity || "";
-    const big = cams.filter((el) => el.querySelector("img, .lv"));
-    for (const id of this._zooms.keys()) if (!big.some((el) => el.dataset.entity === id)) this._zooms.delete(id);
-    for (const el of big) {
-      if (el.zoom) continue;
-      const { entity } = el.dataset;
-      if (!this._zooms.has(entity)) this._zooms.set(entity, { k: 1, cx: 0.5, cy: 0.5 });
-      el.zoom = new HmCameraZoom(el, this._zooms.get(entity), {
-        tap: () => this._act({ action: "more", entity }, el),
-        label: hmT("zoom_reset"),
-        number: (k) => k.toLocaleString(hmLang(this._hass), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
-      });
-    }
-  }
   _fill(id, html) {
     const el = this.shadowRoot.querySelector(`[data-b="${id}"]`);
     if (!el) return;
-    if (this._player && el.contains(this._player)) hmFillAround(el, html, this._player);
+    if (this._wall && el.contains(this._wall)) hmFillAround(el, html, this._wall);
     else el.innerHTML = html;
   }
   /** Drawn again meanwhile: the keyboard goes back to the button of the room, else to the one that picks its picture. */
@@ -475,7 +411,9 @@ export class SecondHome extends HTMLElement {
     this._layout = layout;
     const putBack = hmPickerKeep(this.shadowRoot);
     // Each block in its place at once: the page keeps its height, and its scroll
-    this.shadowRoot.innerHTML = layout.replace(/(<div class="[^"]*\bb" data-b="([\w-]+)">)<\/div>/g, (m, open, id) => (blocks.has(id) ? `${open}${blocks.get(id)}</div>` : m));
+    const page = layout.replace(/(<div class="[^"]*\bb" data-b="([\w-]+)">)<\/div>/g, (m, open, id) => (blocks.has(id) ? `${open}${blocks.get(id)}</div>` : m));
+    if (this._wall && this.shadowRoot.contains(this._wall)) hmFillAround(this.shadowRoot, page, this._wall);
+    else this.shadowRoot.innerHTML = page;
     putBack(); // the window of the pictures stays open
     const menu = this.shadowRoot.querySelector("ha-menu-button");
     if (menu) {
@@ -609,19 +547,10 @@ export class SecondHome extends HTMLElement {
         return;
       }
       case "more":
-        // The camera opened in its dialog: the whole picture behind it (the element may have been drawn again since)
-        for (const cam of this.shadowRoot.querySelectorAll?.(".cam[zoomed]") || []) if (cam.dataset.entity === d.entity) cam.zoom?.reset();
-        // The dialog plays the camera: one stream at a time
-        if (this._live === d.entity) this._stopLive();
         this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: hmSeen(this._hass, this._inv.roles, d.entity) }, bubbles: true, composed: true }));
         return;
       case "camera":
         this._camera = d.entity;
-        this._live = "";
-        this._render();
-        return;
-      case "live":
-        this._live = this._live === d.entity ? "" : d.entity;
         this._render();
         return;
       case "frigate":
