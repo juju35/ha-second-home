@@ -30,7 +30,7 @@ import "./panel.js";
 export { SECOND_HOME_VERSION, HM_EN, hmDegrees, hmEsc, hmMinutes, hmNum, hmWhen } from "./core.js";
 export { hmHouseSvg, hmRoomSvg } from "./house.js";
 export { HM_ILLUSTRATIONS, hmPickHtml } from "./illustrations.js";
-export { hmDeal } from "./room-drag.js";
+export { hmDeal, hmDragRow } from "./room-drag.js";
 export { hmAutos, hmCameras, hmChoices, hmFit, hmMove, hmPlace, hmWhere, hmLows, hmMonth, hmPast, hmUsed } from "./model.js";
 export { hmRecAt, hmRecClips, hmRecConf, hmRecCopied, hmRecDayOf, hmRecDays, hmRecPath, hmRecReady, hmRecSources, hmRecTapo, hmRecTimes } from "./recordings-source.js";
 export { hmRecEnd, hmRecNext, hmRecOn } from "./recordings-all.js";
