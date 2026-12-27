@@ -43,13 +43,15 @@ export const hmFit = (rooms, urgent) => {
 };
 /** Where a room can be put, and what the settings keep of it; nothing is kept of one that goes by itself. */
 export const HM_PLACES = { inside: false, basement: true, outside: "outside" };
+// Outside, but held by the house: drawn in it, on its floor
+const HM_ON_THE_HOUSE = ["balcony", "veranda"];
 // Drawn as one of these, a room is outside by itself
 const HM_OPEN_AIR = ["facade", "garden", "pool", "terrace"];
 /**
  * Where the rooms are drawn: `levels`, from top to bottom ({ name, under, rooms }), and those `outside`, with what the
  * settings say. `of(room)` gives its { id, kind, loose (on no floor), basement (one of HM_PLACES) }; `order`: the ids, the
- * first on the left; `out`: the rooms that are outside by themselves. A garden is outside, a cellar on no floor is in the basement by itself, an
- * attic is over every floor.
+ * first on the left; `out`: the rooms that are outside by themselves. A garden is
+ * outside and a cellar on no floor in the basement by themselves, an attic is over every floor.
  */
 export const hmPlace = (levels, order, of, out = []) => {
   const outside = [...out];
@@ -96,19 +98,44 @@ export const hmMove = (levels, id, by, hidden = []) => levels.flatMap((ids) => {
   return next;
 });
 /** The levels, and the rooms outside (`out`: by themselves), with what the settings say of each room: its place, its order. */
-export const hmPlaced = (c, levels, out = c.inv.outside) =>
-  hmPlace(
-    levels.map((l) => ({ ...l, under: !!l.under, rooms: [...l.rooms] })),
+export const hmPlaced = (c, levels, out = c.inv.outside || [], chosen = c.settings.rooms || {}) => {
+  const own = levels.map((l) => ({ ...l, under: !!l.under, rooms: [...l.rooms] }));
+  const open = [];
+  for (const r of out) {
+    const held = HM_ON_THE_HOUSE.includes(r.type) && chosen[r.id]?.basement === undefined;
+    const level = held && (own.find((l) => l.id === r.floor) || own.findLast((l) => !l.under));
+    // The cold is no alert there
+    if (level) level.rooms.push({ ...r, tone: "idle" });
+    else open.push(r);
+  }
+  return hmPlace(
+    own,
     c.settings.room_order || [],
-    (r) => ({ id: r.id, kind: r.type, loose: levels.some((l) => !l.id && l.rooms.includes(r)), basement: c.settings.rooms?.[r.id]?.basement }),
-    out,
+    (r) => ({ id: r.id, kind: r.type, loose: levels.some((l) => !l.id && l.rooms.includes(r)), basement: chosen[r.id]?.basement }),
+    open,
   );
+};
+/** Where a room is, one of HM_PLACES; `auto`: when nothing is said of it. */
+export const hmWhere = (c, id, auto = false) => {
+  const { [id]: said, ...others } = c.settings.rooms || {};
+  const chosen = auto ? others : c.settings.rooms;
+  const levels = c.inv.levels.map((l) => ({ ...l, rooms: [...l.rooms] }));
+  const outside = [...(c.inv.outside || [])];
+  // Named outside, it is on a level only because the settings say so
+  const from = auto && typeof said?.basement === "boolean" && levels.find((l) => l.rooms.some((r) => r.id === id && r.outdoor));
+  if (from) outside.push(...from.rooms.splice(from.rooms.findIndex((r) => r.id === id), 1));
+  const placed = hmPlaced(c, levels, outside, chosen);
+  if (placed.outside.some((r) => r.id === id)) return "outside";
+  return placed.levels.some((l) => l.under && l.rooms.some((r) => r.id === id)) ? "basement" : "inside";
+};
+/** The rooms outside by their name, with what their sensors say. */
+export const hmOuter = (c) => (c.inv.outside || []).map((r) => hmRoom(c, r));
 /** The levels as the drawing wants them, without the hidden rooms (left out once placed): at most four rooms each, those that need attention first. */
 export const hmFloors = (c, levels) => {
   const lived = c.inv.mode === "occupied";
-  return hmShown(hmPlaced(c, levels).levels).map((l) => ({
+  return hmShown(hmPlaced(c, levels, hmOuter(c)).levels).map((l) => ({
     under: l.under,
-    rooms: hmFit(l.rooms, (r) => (r.wet || r.alarm ? 1000 : 0) + (r.t === null ? -50 : -r.t)).map((r) => (r.type === "more" ? r : { ...r, on: r.lit || (r.open ?? lived) })),
+    rooms: hmFit(l.rooms, (r) => (r.wet || r.alarm ? 1000 : 0) + (r.t === null || r.tone ? -50 : -r.t)).map((r) => (r.type === "more" ? r : { ...r, on: r.lit || (r.open ?? lived) })),
   }));
 };
 

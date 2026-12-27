@@ -275,6 +275,9 @@ def _room(area: ar.AreaEntry, items: list[Item], chosen: dict[str, Any], languag
         "type": chosen.get("type") or told or ROOM_DEFAULT,
         "told": told,
         "hidden": bool(chosen.get("hidden")),
+        # Outside by its name, and its floor: where the panel draws it
+        "outdoor": bool(green),
+        "floor": area.floor_id or "",
         "devices": len({i.device for i in mine if i.device}),
         "temperature": area.temperature_entity_id
         or _first(mine, lambda i: _sensor(i, "temperature") and not odd(i))
@@ -304,9 +307,11 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
     mine = [i for i in items if whole or i.area in ids]
     others = [] if whole else [i for i in items if i.area not in ids]
     chosen = options.get(CONF_ROOMS) or {}
-    # Outside by its name, unless the settings put it in the house: it is then watched as any other room
-    inside = {area for area, room in chosen.items() if isinstance((room or {}).get("basement"), bool)}
-    outdoor = {a.id for a in every if OUTDOOR.search(norm(a.name))} - inside
+    # Outside by its name, unless the settings put it in the house: it is then watched as any other room. What is named
+    # outdoor in an ordinary room stays so, whatever its place.
+    named = {a.id for a in every if OUTDOOR.search(norm(a.name))}
+    inside = {area for area in named if isinstance((chosen.get(area) or {}).get("basement"), bool)}
+    outdoor = named - inside
 
     levels: dict[str | None, dict[str, Any]] = {}
     for area in here:

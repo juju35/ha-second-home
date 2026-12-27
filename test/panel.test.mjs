@@ -351,6 +351,9 @@ test("a room goes outside, the garden comes into the house: under the house and 
   assert.match(html(el), /<h3 class="sub">Outdoors<\/h3>[\s\S]*data-action="pick" data-id="garden"/);
   assert.match(html(el), /data-id="garden" data-value="outside" aria-pressed="true"/);
   const saved = () => el._hass.sent.findLast((m) => m.type === "second_home/update_settings").rooms;
+  const before = el._hass.sent.length;
+  await click(el, { action: "place", id: "garden", value: "outside" });
+  assert.equal(el._hass.sent.length, before, "the place it has changes nothing");
   await click(el, { action: "place", id: "garden", value: "inside" });
   assert.deepEqual(saved().garden, { basement: false });
   await click(el, { action: "place", id: kitchen.id, value: "basement" });
@@ -361,6 +364,21 @@ test("a room goes outside, the garden comes into the house: under the house and 
   assert.equal(shown._hass.sent.findLast((m) => m.rooms).rooms.garden.hidden, false, "shown again");
   inv.outside[0].hidden = true;
   assert.doesNotMatch(names(await open("overview", makeHass({}, inv))), /Garden/);
+  // A balcony is part of the house, on its floor, its cold no alert; without a thermometer its name stays on a phone
+  const high = structuredClone(inventory);
+  high.outside = [{ ...structuredClone(kitchen), id: "balcony", name: "Balcony", type: "balcony", told: "balcony", temperature: "sensor.outside", outdoor: true, floor: high.levels[0].id }];
+  const drawn = html(await open("overview", makeHass({}, high)));
+  assert.doesNotMatch(drawn, /class="house yard/);
+  assert.match(drawn, /title="Balcony"><span class="rn">Balcony<\/span><b class="t-idle">/);
+  high.outside[0].temperature = null;
+  assert.match(html(await open("overview", makeHass({}, high))), /class="rtag named"[^>]*title="Balcony"/);
+  // Brought in by the settings, the garden is on a level: put back outside, nothing is kept
+  const back = structuredClone(inventory);
+  back.levels[0].rooms.push({ ...structuredClone(kitchen), id: "garden", name: "Garden", type: "garden", told: "garden", outdoor: true });
+  back.settings.rooms = { garden: { basement: false, hidden: false } };
+  const again = await open("settings", makeHass({}, back));
+  await click(again, { action: "place", id: "garden", value: "outside" });
+  assert.deepEqual(again._hass.sent.findLast((m) => m.rooms).rooms.garden, { hidden: false });
   // An older server says nothing of what is outside
   delete inv.outside;
   assert.ok(names(await open("overview", makeHass({}, inv))));

@@ -209,6 +209,13 @@ async def test_a_terrace_is_outside_until_put_in_the_house(hass: HomeAssistant, 
     inside, outside, inventory = found(**{house["Terrace"]: {"basement": False}})
     assert (inside["Terrace"], outside) == ("sensor.terrace_temperature", {})
     assert (inventory["roles"]["outside"], inventory["way"]) == (None, [])
+    # What is named outdoor in an ordinary room stays so, whatever its place
+    hass.states.async_remove("sensor.terrace_temperature")
+    hass.states.async_remove("valve.water_main")
+    _add(hass, "sensor.outdoor_temperature", -3, house["Living room"], device_class="temperature")
+    _add(hass, "valve.outside_tap", "open", house["Cellar"], device_class="water")
+    roles = found(**{house["Living room"]: {"basement": False}, house["Cellar"]: {"basement": True}})[2]["roles"]
+    assert (roles["outside"], roles["water_main"]) == ("sensor.outdoor_temperature", None)
     # A room put outside is only drawn there: it is still watched
     assert "Bedroom" in found(**{house["Bedroom"]: {"basement": "outside"}})[0]
 

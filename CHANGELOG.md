@@ -3,7 +3,7 @@
 ## 1.6.0 - 2026-12-27
 
 ### Features
-- **Rooms and illustrations**: **House**, **Basement** or **Outdoors**, chosen on the line of each room; the rooms left out are at the end of the list. A room drawn as a garden, a pool, a terrace or a house front goes outside by itself. What is outdoors is drawn on the grass under the house, still watched. What is outside by its name, until now in no list, is there too; brought into the house, it is watched as any other room.
+- **Rooms and illustrations**: **House**, **Basement** or **Outdoors**, chosen on the line of each room; the rooms left out are at the end of the list. A room drawn as a garden, a pool, a terrace or a house front goes outside by itself; a balcony or a conservatory is part of the house. What is outdoors is drawn on the grass under the house, still watched. What is outside by its name, until now in no list, is there too; brought into the house, it is watched as any other room.
 
 ## 1.5.2 - 2026-12-27
 

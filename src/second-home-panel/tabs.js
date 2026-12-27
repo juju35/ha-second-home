@@ -4,7 +4,7 @@ import { HM_FRIGATE_SD, HM_PLAYERS, hmFrigate, hmIsFrigate, hmSeen } from "./cam
 import { hmHouseSvg, hmYardSvg } from "./house.js";
 import { hmRoomPicture } from "./illustrations.js";
 import { hmHomeSvg } from "./scene.js";
-import { HM_EVENT, hmBeforeLeaving, hmCameras, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmPlaced, hmHow, hmReady, hmRoom, hmRooms, hmShown, hmTone, hmUsed } from "./model.js";
+import { HM_EVENT, hmBeforeLeaving, hmCameras, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmPlaced, hmHow, hmOuter, hmReady, hmRooms, hmShown, hmTone, hmUsed } from "./model.js";
 import { hmBtn, hmCall, hmCard, hmCurve, hmDot, hmEmpty, hmFig, hmFigs, hmIcon, hmRow, hmRows, hmStepper, hmSwitch } from "./widgets.js";
 
 const HM_TYPE_ICONS = {
@@ -50,14 +50,14 @@ const hmTags = (c, places, rooms) =>
       const at = loft ? `left:50%;top:${(top + height * loft).toFixed(2)}%;transform:translateX(-50%);margin:0;` : `left:${left.toFixed(2)}%;top:${top.toFixed(2)}%;`;
       if (room.type === "more") return `<button class="rmore" data-goto="rooms" style="${at}width:${width.toFixed(2)}%;height:${height.toFixed(2)}%"><b>+${room.n}</b>${hmTe("more_rooms")}</button>`;
       const id = room.temperature;
-      return `<button class="rtag" style="${at}max-width:${width.toFixed(2)}%"${id ? ` data-action="more" data-entity="${hmEsc(id)}"` : ' data-goto="rooms"'} title="${hmEsc(room.name)}"><span class="rn">${hmEsc(room.name)}</span>${room.t === null ? "" : `<b class="t-${room.tone || hmTone(c, room.t)}">${hmEsc(hmFmt(c.hass, hmFahrenheit(c.hass) ? (room.t * 9) / 5 + 32 : room.t))}°</b>`}<span class="rc">${hmChipsHtml(room)}</span></button>`;
+      return `<button class="rtag${room.t === null ? " named" : ""}" style="${at}max-width:${width.toFixed(2)}%"${id ? ` data-action="more" data-entity="${hmEsc(id)}"` : ' data-goto="rooms"'} title="${hmEsc(room.name)}"><span class="rn">${hmEsc(room.name)}</span>${room.t === null ? "" : `<b class="t-${room.tone || hmTone(c, room.t)}">${hmEsc(hmFmt(c.hass, hmFahrenheit(c.hass) ? (room.t * 9) / 5 + 32 : room.t))}°</b>`}<span class="rc">${hmChipsHtml(room)}</span></button>`;
     })
     .join("");
 let hmYardLast = {};
 /** What is outside, on the grass under the house. */
 const hmOutside = (c, levels) => {
   // The cold is no alert there
-  const rooms = hmPlaced(c, levels, c.inv.outside?.map((r) => hmRoom(c, r))).outside.filter((r) => !r.hidden).map((r) => ({ ...r, tone: "idle" }));
+  const rooms = hmPlaced(c, levels, hmOuter(c)).outside.filter((r) => !r.hidden).map((r) => ({ ...r, tone: "idle" }));
   if (!rooms.length) return "";
   const look = { rooms: rooms.map(({ type, lit }) => ({ type, on: lit })), night: c.night };
   const key = JSON.stringify(look);
