@@ -468,3 +468,25 @@ test("a room goes only where such a room can be, whatever its floor, its name an
       assert.deepEqual(hm.hmChoices(kind || undefined, auto).length > 1 ? hm.hmChoices(kind || undefined, auto) : [], offered(can, auto), at);
     });
 });
+
+test("a room dragged by its handle: saved in its new order, nothing drawn again meanwhile", async () => {
+  assert.deepEqual(hm.hmDeal(["a", "b", "x", "c"], ["c", "a", "b"]), ["c", "a", "x", "b"]);
+  const el = await open("settings");
+  assert.equal(html(el).match(/<div class="ilr" data-room="\w+"><span class="rgrip"/g).length, el._roomIds().flat().length);
+  const [first, second] = el._roomIds().find((ids) => ids.length > 1);
+  const all = el._roomIds().flat();
+  const sent = () => el._hass.sent.filter((m) => m.room_order);
+  const sig = el._signature;
+  let drawn = 0;
+  el._signature = () => (drawn++, sig.call(el));
+  el._dragging = true;
+  el._render(true);
+  assert.equal(drawn, 0);
+  await el._roomDrop([first]);
+  assert.equal(sent().length, 0, "put back where it was");
+  assert.equal(el._dragging, false);
+  await el._roomDrop([second, first]);
+  assert.deepEqual(sent().at(-1).room_order, all.map((id) => (id === first ? second : id === second ? first : id)));
+  el._roomDrag({ target: { closest: () => null } });
+  assert.equal(el._dragging, false, "not on a handle");
+});
