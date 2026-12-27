@@ -9,7 +9,7 @@
  * English is built in; the other languages are loaded on demand from /second_home/i18n/<lang>.json.
  */
 
-export const SECOND_HOME_VERSION = "1.5.2";
+export const SECOND_HOME_VERSION = "1.6.0";
 export const HM_TABS = ["overview", "arrival", "rooms", "events", "visits", "settings"];
 export const HM_ACCENT = "#2f62b5";
 
@@ -230,11 +230,16 @@ export const HM_EN = {
   il_help: "Each room is recognised by its name and its icon. If the drawing is not the right one, choose another.",
   il_auto: "Automatic",
   il_unknown: "Not recognised",
-  il_chosen: "Chosen by you",
-  il_basement: "In the basement",
-  il_left: "Move left: {name}",
-  il_right: "Move right: {name}",
-  il_shown: "Show in the house: {name}",
+  il_basement: "Basement",
+  il_place: "Where is “{name}”?",
+  il_change: "Change",
+  il_left_out: "Left out",
+  il_show: "Show",
+  il_out: "Outdoors",
+  il_inside: "House",
+  il_left: "Move “{name}” up",
+  il_right: "Move “{name}” down",
+  il_shown: "Leave “{name}” out",
   il_reset_all: "Set all back to automatic",
   il_pick: "Illustration of “{name}”",
   il_search: "Search an illustration",

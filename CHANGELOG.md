@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 - 2026-12-27
+
+### Features
+- **Rooms and illustrations**: **House**, **Basement** or **Outdoors**, chosen on the line of each room. Only the places such a room can have are offered: a living room stays in the house, a garden outside, a garage goes anywhere; a choice made before that is not one of them is ignored. The rooms left out are at the end of the list. A room drawn as a garden, a pool, a terrace or a house front goes outside by itself; a balcony or a conservatory is part of the house. What is outdoors is drawn on the grass under the house, still watched. What is outside by its name, until now in no list, is there too; brought into the house, it is watched as any other room.
+
+### Fixes
+- **House**: the car of the garage is drawn anew, with real proportions, wheel arches and its cable plugged in the nose.
+
 ## 1.5.2 - 2026-12-27
 
 ### Fixes

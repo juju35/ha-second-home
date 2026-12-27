@@ -1,10 +1,10 @@
 // ── The tabs ── each returns its layout; b(id, html) gives a block, drawn again only when it changes
 import { hmCelsius, hmDay, hmDegrees, hmEsc, hmFahrenheit, hmFmt, hmIntl, hmIsOn, hmLang, hmMinutes, hmNum, hmT, hmTe, hmTime, hmUnit, hmVal, hmValid, hmWhen } from "./core.js";
 import { HM_FRIGATE_SD, HM_PLAYERS, hmFrigate, hmIsFrigate, hmSeen } from "./camera-frigate.js";
-import { hmHouseSvg } from "./house.js";
+import { hmHouseSvg, hmYardSvg } from "./house.js";
 import { hmRoomPicture } from "./illustrations.js";
 import { hmHomeSvg } from "./scene.js";
-import { HM_EVENT, hmBeforeLeaving, hmCameras, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmPlaced, hmHow, hmReady, hmRooms, hmShown, hmTone, hmUsed } from "./model.js";
+import { HM_EVENT, hmAutos, hmBeforeLeaving, hmCameras, hmChoices, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmPlaced, hmHow, hmKnown, hmOuter, hmReady, hmRooms, hmShown, hmTone, hmUsed, hmWhere } from "./model.js";
 import { hmBtn, hmCall, hmCard, hmCurve, hmDot, hmEmpty, hmFig, hmFigs, hmIcon, hmRow, hmRows, hmStepper, hmSwitch } from "./widgets.js";
 
 const HM_TYPE_ICONS = {
@@ -42,6 +42,29 @@ const hmDrawn = ({ floors, ...look }) => {
   if (hmLast.key !== key) hmLast = { key, ...hmHouseSvg({ ...look, floors: levels, ...walls, rh: 156, u: "hmh" }) };
   return hmLast;
 };
+/** The rooms over their drawing: a name, a temperature, what is wrong. */
+const hmTags = (c, places, rooms) =>
+  places
+    .map(({ left, top, width, height, loft }, n) => {
+      const room = rooms[n];
+      const at = loft ? `left:50%;top:${(top + height * loft).toFixed(2)}%;transform:translateX(-50%);margin:0;` : `left:${left.toFixed(2)}%;top:${top.toFixed(2)}%;`;
+      if (room.type === "more") return `<button class="rmore" data-goto="rooms" style="${at}width:${width.toFixed(2)}%;height:${height.toFixed(2)}%"><b>+${room.n}</b>${hmTe("more_rooms")}</button>`;
+      const id = room.temperature;
+      return `<button class="rtag${room.t === null ? " named" : ""}" style="${at}max-width:${width.toFixed(2)}%"${id ? ` data-action="more" data-entity="${hmEsc(id)}"` : ' data-goto="rooms"'} title="${hmEsc(room.name)}"><span class="rn">${hmEsc(room.name)}</span>${room.t === null ? "" : `<b class="t-${room.tone || hmTone(c, room.t)}">${hmEsc(hmFmt(c.hass, hmFahrenheit(c.hass) ? (room.t * 9) / 5 + 32 : room.t))}°</b>`}<span class="rc">${hmChipsHtml(room)}</span></button>`;
+    })
+    .join("");
+let hmYardLast = {};
+/** What is outside, on the grass under the house. */
+const hmOutside = (c, levels) => {
+  // The cold is no alert there
+  const rooms = hmPlaced(c, levels, hmOuter(c)).outside.filter((r) => !r.hidden).map((r) => ({ ...r, tone: "idle" }));
+  if (!rooms.length) return "";
+  const look = { rooms: rooms.map(({ type, lit }) => ({ type, on: lit })), night: c.night };
+  const key = JSON.stringify(look);
+  if (hmYardLast.key !== key) hmYardLast = { key, ...hmYardSvg({ ...look, u: "hmy", label: hmTe("il_out") }) };
+  const { svg, ratio, places } = hmYardLast;
+  return `<h3 class="sub">${hmTe("il_out")}</h3><div class="house yard${rooms.length > 2 ? " crowd" : ""}" style="aspect-ratio:${ratio.toFixed(4)}">${svg}${hmTags(c, places, rooms)}</div>`;
+};
 const hmCutaway = (c, levels) => {
   const floors = hmFloors(c, levels);
   if (!floors.length) return hmCard("", "", hmEmpty("no_rooms"));
@@ -49,15 +72,7 @@ const hmCutaway = (c, levels) => {
   const { svg, ratio, places } = hmDrawn({ floors, lived: inv.mode === "occupied", night, style: settings.style, label: hmTe("house") });
   const rooms = floors.flatMap((f) => f.rooms);
   const crowd = Math.max(...floors.map((f) => f.rooms.length));
-  const tags = places
-    .map(({ left, top, width, height, loft }, n) => {
-      const room = rooms[n];
-      const at = loft ? `left:50%;top:${(top + height * loft).toFixed(2)}%;transform:translateX(-50%);margin:0;` : `left:${left.toFixed(2)}%;top:${top.toFixed(2)}%;`;
-      if (room.type === "more") return `<button class="rmore" data-goto="rooms" style="${at}width:${width.toFixed(2)}%;height:${height.toFixed(2)}%"><b>+${room.n}</b>${hmTe("more_rooms")}</button>`;
-      const id = room.temperature;
-      return `<button class="rtag" style="${at}max-width:${width.toFixed(2)}%"${id ? ` data-action="more" data-entity="${hmEsc(id)}"` : ' data-goto="rooms"'} title="${hmEsc(room.name)}"><span class="rn">${hmEsc(room.name)}</span>${room.t === null ? "" : `<b class="t-${hmTone(c, room.t)}">${hmEsc(hmFmt(hass, hmFahrenheit(hass) ? (room.t * 9) / 5 + 32 : room.t))}°</b>`}<span class="rc">${hmChipsHtml(room)}</span></button>`;
-    })
-    .join("");
+  const tags = hmTags(c, places, rooms);
   const { alarm } = inv.roles;
   const label = (side, icon, tone, key, value) => `<span class="hlab ${side}"><span class="t-${tone}">${hmIcon(icon, 18)}</span><span>${hmTe(key)}<b class="t-${tone}">${value}</b></span></span>`;
   const [al, tone] = hmAlarm(c);
@@ -244,7 +259,7 @@ export const hmOverview = (c, b) => {
     hmValid(c.hass.states[r.power]) ? hmFig(hmT("power_now"), hmVal(c.hass, c.hass.states[r.power], 1)) : "",
     c.inv.mode === "occupied" ? "" : hmUsedFig(c, r.water, "water_used"),
   ]);
-  return `${b("tasks", hmTasks(c))}<div class="split"><div class="col">${b("house", hmCutaway(c, levels))}${b("figs", figs)}${b("security", hmSecurity(c))}${c.recordings ? '<div class="card recs" data-recs></div>' : ""}</div><div class="col">${b("gone", c.inv.mode === "occupied" ? hmLeave(c) : "")}${b("next", hmNext(c, levels, "next"))}${b("ready", c.inv.mode === "occupied" ? hmSupplies(c) : hmChecks(c, "ready_title", hmReady(c, levels)))}</div></div>`;
+  return `${b("tasks", hmTasks(c))}<div class="split"><div class="col">${b("house", hmCutaway(c, levels) + hmOutside(c, levels))}${b("figs", figs)}${b("security", hmSecurity(c))}${c.recordings ? '<div class="card recs" data-recs></div>' : ""}</div><div class="col">${b("gone", c.inv.mode === "occupied" ? hmLeave(c) : "")}${b("next", hmNext(c, levels, "next"))}${b("ready", c.inv.mode === "occupied" ? hmSupplies(c) : hmChecks(c, "ready_title", hmReady(c, levels)))}</div></div>`;
 };
 
 // ── Arrival ──
@@ -411,16 +426,21 @@ const hmThumb = (look, night) => {
 };
 const hmLookSvg = (look, night, label) =>
   hmHouseSvg({ floors: HM_LOOK_ROOMS.map((l) => ({ rooms: l.map((type) => ({ type, on: true })) })), night, style: look, w: 800, x0: 110, x1: 690, u: `hmt${look}`, label }).svg.replace('class="cut"', 'class="cut" preserveAspectRatio="xMidYMid slice"');
-const HM_HOW = { chosen: "account", auto: "check", unknown: "alert" };
-/** A room in the settings: its picture, how it was found, the button to pick another, its place, hidden or not. */
-const hmRoomRow = (c, x, before, after) => {
-  const how = hmHow(c, x);
+/** A room in the settings: its picture, its name, the drawing to change, then its place among those it can have (`place`: where it is now, one of
+ *  HM_PLACES; `autos`: hmAutos(c)), its order and the eye; with no place, a room left out, to show again. */
+const hmRoomRow = (c, x, before, after, place, autos) => {
   const [id, name, kind] = [hmEsc(x.id), hmEsc(x.name), hmTe(`il_${x.type}`)];
-  const tool = (action, text, icon, more) => `<button class="btn round" data-action="${action}" data-id="${id}" title="${hmTe(text, { name: x.name })}" aria-label="${hmTe(text, { name: x.name })}"${more}>${hmIcon(icon, 17)}</button>`;
+  const tool = (action, text, icon, more = "") => `<button class="btn round" data-action="${action}" data-id="${id}" title="${hmTe(text, { name: x.name })}" aria-label="${hmTe(text, { name: x.name })}"${more}>${hmIcon(icon, 18)}</button>`;
+  const choices = place ? hmChoices(hmKnown(c, x), hmWhere(c, x.id, autos)) : [];
+  const texts = { inside: "il_inside", basement: "il_basement", outside: "il_out" };
+  const places = choices.map((to) => `<button data-action="place" data-id="${id}" data-value="${to}" aria-pressed="${to === place}">${hmTe(texts[to])}</button>`).join("");
+  const where = choices.length > 1 ? `<div class="ilw" role="group" aria-label="${hmTe("il_place", { name: x.name })}">${places}</div>` : "";
+  const tools = place
+    ? `${where}<span class="ila">${tool("move-left", "il_left", "chevronUp", before ? "" : " disabled")}${tool("move-right", "il_right", "chevronDown", after ? "" : " disabled")}</span>${tool("hide", "il_shown", "eyeOff")}`
+    : `<button class="btn" data-action="hide" data-id="${id}" aria-label="${hmTe("il_show")} · ${name}">${hmIcon("eye", 17)}${hmTe("il_show")}</button>`;
   return (
-    `<div class="row ilr${x.hidden ? " off" : ""}">${hmRoomPicture(x.type, c.night)}<div class="g"><div class="n">${name}</div><div class="s how ${how}">${hmIcon(HM_HOW[how], 14)}${hmTe(`il_${how}`)}</div>${x.temperature ? "" : `<div class="s">${hmTe("no_sensor")}</div>`}</div>` +
-    `<div class="ildo"><button class="btn pk" data-action="pick" data-id="${id}" aria-haspopup="dialog" aria-label="${hmTe("il_pick", { name: x.name })} · ${kind}"><span>${kind}</span>${hmIcon("right", 16)}</button>` +
-    `<span class="ila">${tool("move-left", "il_left", "arrowLeft", before ? "" : " disabled")}${tool("move-right", "il_right", "arrowRight", after ? "" : " disabled")}${tool("hide", "il_shown", x.hidden ? "eyeOff" : "eye", ` aria-pressed="${!x.hidden}"`)}</span></div></div>`
+    `<div class="ilr${place ? "" : " off"}">${hmRoomPicture(x.type, c.night)}<div class="g"><div class="n">${name}</div><button class="lnk" data-action="pick" data-id="${id}" aria-haspopup="dialog" aria-label="${hmTe("il_pick", { name: x.name })} · ${kind}">${kind} · ${hmEsc(hmT("il_change").toLocaleLowerCase(c.hass.language))}</button>${hmHow(c, x) === "unknown" ? `<span class="how">${hmTe("il_unknown")}</span>` : ""}${x.temperature ? "" : `<div class="s">${hmTe("no_sensor")}</div>`}</div>` +
+    `<div class="ildo">${tools}</div></div>`
   );
 };
 export const hmSettings = (c, b) => {
@@ -433,10 +453,13 @@ export const hmSettings = (c, b) => {
   const step = (key, value, unit) => hmStepper(value, { action: "step", key, unit }, hmT("less"), hmT("more"));
   const deg = (key, unit) => step(key, hmDegrees(hass, s[key]), unit);
   const looks = `<div class="looks" role="radiogroup" aria-label="${hmTe("set_look")}">${HM_LOOKS.map((k) => `<button class="look${s.style === k ? " on" : ""}" role="radio" aria-checked="${s.style === k}" data-action="look" data-value="${k}">${hmThumb(k, c.night)}<b>${hmTe(`look_${k}`)}</b></button>`).join("")}</div>`;
-  // As they are drawn: by floor, from top to bottom, from left to right
-  const { levels } = hmPlaced(c, inv.levels);
-  const floor = (l) => l.name || (l.under ? hmT("il_basement") : l.attic ? hmT("il_attic") : "");
-  const rooms = levels.map((l) => `${floor(l) && levels.length > 1 ? `<h3 class="sub">${hmEsc(floor(l))}</h3>` : ""}<div class="rows">${l.rooms.map((x, n) => hmRoomRow(c, x, n > 0, n < l.rooms.length - 1)).join("")}</div>`).join("");
+  // As they are drawn: by floor, from top to bottom, from left to right, then outside, and those left out
+  const placed = hmPlaced(c, inv.levels);
+  const autos = hmAutos(c);
+  const floor = (l) => l.name || hmT(l.under ? "il_basement" : l.attic ? "il_attic" : "il_inside");
+  const every = [...placed.levels.map((l) => ({ name: floor(l), place: l.under ? "basement" : "inside", rooms: l.rooms })), { name: hmT("il_out"), place: "outside", rooms: placed.outside }];
+  const levels = [...every.map((l) => ({ ...l, rooms: l.rooms.filter((x) => !x.hidden) })), { name: hmT("il_left_out"), rooms: every.flatMap((l) => l.rooms).filter((x) => x.hidden) }].filter((l) => l.rooms.length);
+  const rooms = levels.map((l) => `<h3 class="sub">${hmEsc(l.name)}</h3><div class="ilg">${l.rooms.map((x, n) => hmRoomRow(c, x, n > 0, n < l.rooms.length - 1, l.place, autos)).join("")}</div>`).join("");
   const picked = s.room_order?.length || Object.values(s.rooms || {}).some((x) => x.type || x.basement !== undefined) ? hmBtn(hmT("il_reset_all"), "restore", { action: "unpick", id: "" }) : "";
   const away = [
     row(hmTe("set_auto_heat"), flag("auto_heat")),

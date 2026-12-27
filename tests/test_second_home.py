@@ -196,6 +196,34 @@ async def test_options_override_what_is_found(hass: HomeAssistant, house):
     assert (room["type"], room["hidden"]) == ("office", True)
 
 
+async def test_a_terrace_is_outside_until_put_in_the_house(hass: HomeAssistant, house):
+    def found(**rooms):
+        inventory = async_inventory(hass, {**house["options"], "rooms": rooms})
+        inside = {r["name"]: r["temperature"] for v in inventory["levels"] for r in v["rooms"]}
+        return inside, {r["name"]: r["temperature"] for r in inventory["outside"]}, inventory
+
+    inside, outside, inventory = found()
+    assert "Terrace" not in inside
+    assert outside == {"Terrace": "sensor.terrace_temperature"}
+    assert (inventory["roles"]["outside"], inventory["way"]) == ("sensor.terrace_temperature", ["light.terrace"])
+    # A terrace is never in the house; drawn as a conservatory, it can be, though not under the ground
+    assert "Terrace" not in found(**{house["Terrace"]: {"basement": False}})[0]
+    assert "Terrace" not in found(**{house["Terrace"]: {"basement": True, "type": "veranda"}})[0]
+    assert "Terrace" in found(**{house["Terrace"]: {"basement": True, "type": "pool"}})[0]
+    inside, outside, inventory = found(**{house["Terrace"]: {"basement": False, "type": "veranda"}})
+    assert (inside["Terrace"], outside) == ("sensor.terrace_temperature", {})
+    assert (inventory["roles"]["outside"], inventory["way"]) == (None, [])
+    # What is named outdoor in an ordinary room stays so, whatever its place
+    hass.states.async_remove("sensor.terrace_temperature")
+    hass.states.async_remove("valve.water_main")
+    _add(hass, "sensor.outdoor_temperature", -3, house["Living room"], device_class="temperature")
+    _add(hass, "valve.outside_tap", "open", house["Cellar"], device_class="water")
+    roles = found(**{house["Living room"]: {"basement": False}, house["Cellar"]: {"basement": True}})[2]["roles"]
+    assert (roles["outside"], roles["water_main"]) == ("sensor.outdoor_temperature", None)
+    # A room put outside is only drawn there: it is still watched
+    assert "Bedroom" in found(**{house["Bedroom"]: {"basement": "outside"}})[0]
+
+
 async def test_without_floor_or_area_everything_is_the_second_home(hass: HomeAssistant, house):
     found = async_inventory(hass, {})
     assert found["main"] is None
@@ -496,6 +524,8 @@ async def test_commands(hass: HomeAssistant, house, hass_ws_client, hass_read_on
     order = [house["Bedroom"]]
     saved = await ask(type="second_home/update_settings", rooms=placed, room_order=order)
     assert (saved["result"]["settings"]["rooms"], saved["result"]["settings"]["room_order"]) == (placed, order)
+    away = {house["Bedroom"]: {"basement": "outside"}}
+    assert (await ask(type="second_home/update_settings", rooms=away))["success"]
     deep = {house["Bedroom"]: {"basement": "deep"}}
     assert not (await ask(type="second_home/update_settings", rooms=deep))["success"]
     assert not (await ask(type="second_home/update_settings", style="igloo"))["success"]

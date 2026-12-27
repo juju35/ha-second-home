@@ -101,6 +101,7 @@ const roles = {
 const stay = { id: "s1", kind: "stay", name: "", start: at(3, 18, 30), end: at(12, 17) };
 const step = (kind, when, more = {}) => ({ kind, at: when, name: null, auto: true, done: false, ...more });
 export const inventory = {
+  outside: [room("terrace", "Terrace", "terrace", { temperature: "sensor.outside" })],
   levels: [
     { id: "up", name: "Upstairs", level: 1, under: false, rooms: [room("bedroom", "Bedroom", "guest", { told: "bedroom", humidity: "sensor.bedroom_humidity", climates: ["climate.bedroom"] }), room("kids", "Kids room", "kids", { climates: ["climate.kids"] }), room("bathroom", "Bathroom", "bathroom", { humidity: "sensor.bathroom_humidity", climates: ["climate.bathroom"] })] },
     { id: "ground", name: "Ground floor", level: 0, under: false, rooms: [room("living", "Living room", "living", { temperature: "climate.living", humidity: "sensor.living_humidity", climates: ["climate.living"], covers: ["cover.living"], smoke: ["binary_sensor.smoke_down"] }), room("kitchen", "Kitchen", "kitchen", { leaks: ["binary_sensor.kitchen_leak"] })] },

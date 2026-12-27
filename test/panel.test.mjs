@@ -157,7 +157,7 @@ test("an attic is under the roof of a house open there, else a room over every f
     inv.levels[1].rooms.push({ ...inv.levels[1].rooms[0], id: "attic", name: "Attic", type: "attic", told: "attic" });
     assert.ok(temperature);
     const tags = [...html(await open("overview", makeHass({}, inv))).matchAll(/<button class="rtag" style="([^"]*)"[^>]*title="([^"]*)"/g)];
-    assert.equal(tags.length, 7, style);
+    assert.equal(tags.length, 8, style); // the terrace, outside, last
     assert.equal(tags[0][2], "Attic", style);
     assert.equal(/translateX/.test(tags[0][1]), loft, style);
     assert.equal(tags.filter(([, at]) => /translateX/.test(at)).length, loft ? 1 : 0, style);
@@ -312,14 +312,14 @@ test("settings: each room with its picture and how it was found; one set back to
   inv.levels.flatMap((l) => l.rooms).find((r) => r.id === "bedroom").hidden = true;
   Object.assign(inv.levels[0].rooms[1], { name: "<b>Zblurg", type: "living", told: null });
   const el = await open("settings", makeHass({}, inv));
-  const row = (id) => html(el).split('<div class="row ilr').find((r) => r.includes(`data-action="pick" data-id="${id}"`));
-  assert.match(row("bedroom"), /how chosen[\s\S]*Guest room[\s\S]*data-action="hide" data-id="bedroom"[^>]*aria-pressed="false"/);
-  assert.match(row("bathroom"), /how auto/);
-  assert.match(row("kids"), /how unknown/);
+  const row = (id) => html(el).split('<div class="ilr').find((r) => r.includes(`data-action="pick" data-id="${id}"`));
+  assert.match(row("bedroom"), /^ off"[\s\S]*Guest room · change[\s\S]*data-action="hide" data-id="bedroom"[^>]*>[\s\S]*Show</);
+  assert.doesNotMatch(row("bathroom"), /Not recognised/);
+  assert.match(row("kids"), /Not recognised/);
   assert.doesNotMatch(html(el), /<b>Zblurg/);
   assert.deepEqual(el._drawnAs("kids", "gym"), { bedroom: { type: "guest", hidden: true }, kids: { type: "gym" } });
   const saved = () => el._hass.sent.findLast((m) => m.type === "second_home/update_settings").rooms;
-  assert.deepEqual(el._drawnAs("bedroom", "", true), { bedroom: { hidden: true, basement: true } });
+  assert.deepEqual(el._drawnAs("bedroom", ""), { bedroom: { hidden: true } });
   el._inv.settings.rooms = { bedroom: { type: "guest", hidden: true }, kids: { type: "gym" } };
   await click(el, { action: "unpick", id: "" });
   assert.deepEqual(saved(), { bedroom: { hidden: true }, kids: {} });
@@ -337,6 +337,57 @@ test("a cellar on no floor is in the basement; a room is put there or out of it,
   const [, id] = html(el).match(/data-action="move-right" data-id="(\w+)"[^>]*aria-label="[^"]*">/);
   await click(el, { action: "move-right", id });
   assert.ok(el._hass.sent.findLast((m) => m.room_order).room_order.indexOf(id) > 0);
+});
+
+test("a room goes outside, a pool comes into the house, a garden never: under the house and in the settings", async () => {
+  const inv = structuredClone(inventory);
+  const [guest] = inv.levels.flatMap((l) => l.rooms);
+  inv.outside = [{ ...structuredClone(guest), id: "garden", name: "<b>Garden", type: "garden", told: "garden", temperature: null }];
+  inv.settings.rooms = { [guest.id]: { basement: "outside" } };
+  const names = (el) => html(el).split('<div class="house yard')[1]?.split('data-b="figs"')[0] || "";
+  assert.ok(names(await open("overview", makeHass({}, inv))).includes(guest.name));
+  assert.match(names(await open("overview", makeHass({}, inv))), /&lt;b&gt;Garden/);
+  const el = await open("settings", makeHass({}, inv));
+  assert.match(html(el), /<h3 class="sub">Outdoors<\/h3>[\s\S]*data-action="pick" data-id="garden"/);
+  // Only the places such a room can have, no buttons with a single one
+  const places = (page, id) => [...html(page).matchAll(new RegExp(`data-id="${id}" data-value="(\\w+)"`, "g"))].map((m) => m[1]).join();
+  assert.deepEqual([guest.id, "garden"].map((id) => places(el, id)), ["inside,basement,outside", ""]);
+  const saved = () => el._hass.sent.findLast((m) => m.type === "second_home/update_settings").rooms;
+  const before = el._hass.sent.length;
+  await click(el, { action: "place", id: "garden", value: "outside" });
+  assert.equal(el._hass.sent.length, before, "the place it has changes nothing");
+  const wet = structuredClone(inv);
+  Object.assign(wet.outside[0], { id: "pool", type: "pool", told: "pool" });
+  const bath = await open("settings", makeHass({}, wet));
+  assert.equal(places(bath, "pool"), "inside,basement,outside");
+  await click(bath, { action: "place", id: "pool", value: "inside" });
+  assert.deepEqual(bath._hass.sent.findLast((m) => m.type === "second_home/update_settings").rooms.pool, { basement: false });
+  await click(el, { action: "place", id: guest.id, value: "basement" });
+  assert.deepEqual(saved()[guest.id], { basement: true });
+  inv.outside[0].hidden = true;
+  const shown = await open("settings", makeHass({}, structuredClone(inv)));
+  await click(shown, { action: "hide", id: "garden" });
+  assert.equal(shown._hass.sent.findLast((m) => m.rooms).rooms.garden.hidden, false, "shown again");
+  inv.outside[0].hidden = true;
+  assert.doesNotMatch(names(await open("overview", makeHass({}, inv))), /Garden/);
+  // A balcony is part of the house, on its floor, its cold no alert; without a thermometer its name stays on a phone
+  const high = structuredClone(inventory);
+  high.outside = [{ ...structuredClone(guest), id: "balcony", name: "Balcony", type: "balcony", told: "balcony", temperature: "sensor.outside", outdoor: true, floor: high.levels[0].id }];
+  const drawn = html(await open("overview", makeHass({}, high)));
+  assert.doesNotMatch(drawn, /class="house yard/);
+  assert.match(drawn, /title="Balcony"><span class="rn">Balcony<\/span><b class="t-idle">/);
+  high.outside[0].temperature = null;
+  assert.match(html(await open("overview", makeHass({}, high))), /class="rtag named"[^>]*title="Balcony"/);
+  // Brought in by the settings, the pool is on a level: put back outside, nothing is kept
+  const back = structuredClone(inventory);
+  back.levels[0].rooms.push({ ...structuredClone(guest), id: "pool", name: "Garden pool", type: "pool", told: "pool", outdoor: true });
+  back.settings.rooms = { pool: { basement: false, hidden: false } };
+  const again = await open("settings", makeHass({}, back));
+  await click(again, { action: "place", id: "pool", value: "outside" });
+  assert.deepEqual(again._hass.sent.findLast((m) => m.rooms).rooms.pool, { hidden: false });
+  // An older server says nothing of what is outside
+  delete inv.outside;
+  assert.ok(names(await open("overview", makeHass({}, inv))));
 });
 
 test("two rooms hidden in a row, before the first answer: both stay; one refused is taken back", async () => {
@@ -365,4 +416,55 @@ test("the window of the pictures: automatic first, then what the search leaves",
   assert.deepEqual(kinds("BATHR"), [":true", "bathroom:false"]);
   assert.deepEqual(kinds("bathr", { pick: "bathroom" }), [":false", "bathroom:true"]);
   assert.doesNotMatch(hm.hmPickHtml({ name: "<i>Den", told: null, pick: "", query: "<zz>", night: false }), /<i>Den|<zz>/);
+});
+
+// Where each kind of room can really be, on every floor and with every setting, against the table written out here
+const TABLE = {
+  "living lounge dining baby hall attic balcony veranda": ["inside"],
+  "bedroom kids teen games cinema bathroom laundry corridor cellar": ["inside", "basement"],
+  kitchen: ["inside", "outside"],
+  "office guest gym toilet garage workshop pool": ["inside", "basement", "outside"],
+  "facade garden terrace": ["outside"],
+  // A room nothing tells
+  "": ["inside", "basement", "outside"],
+};
+const SAYS = { inside: false, basement: true, outside: "outside" };
+/** Runs `check` for each case: the levels of the floors, the one the room is on (null: none), its kind, what the settings say, where it can be. */
+const everyPlace = (check) => {
+  let n = 0;
+  for (const levels of [[], [0], [1, 0], [0, -1], [-1]])
+    for (const on of [...levels.keys(), null])
+      for (const [kinds, can] of Object.entries(TABLE))
+        for (const kind of kinds.split(" "))
+          for (const said of [undefined, false, true, "outside"]) {
+            const at = `floors ${levels}, on ${on}, ${kind || "unknown"}, said ${said}`;
+            check({ levels, on, kind, said, at, can, told: can.find((to) => SAYS[to] === said) });
+            n++;
+          }
+  assert.equal(n, 1276);
+};
+/** The places offered: those of the table and the one it goes to by itself, no choice with a single one. */
+const offered = (can, auto) => {
+  const all = Object.keys(SAYS).filter((to) => can.includes(to) || to === auto);
+  return all.length > 1 ? all : [];
+};
+
+test("a room goes only where such a room can be, whatever its floor, its name and the settings", () => {
+  const [base] = inventory.levels.flatMap((l) => l.rooms);
+  for (const outdoor of [false, true])
+    everyPlace(({ levels, on, kind, said, at, can, told }) => {
+      // As the server gives it: named outside, it is on a level only when the settings put it in the house (discovery.py)
+      const given = (value) => {
+        const room = { ...base, id: "x", type: kind || "living", told: kind || null, outdoor, floor: on === null ? "" : `f${on}` };
+        const out = outdoor && !(typeof value === "boolean" && can.some((to) => SAYS[to] === value));
+        const floors = levels.map((level, i) => ({ id: `f${i}`, name: `F${i}`, under: level < 0, rooms: [...(i === on && !out ? [room] : []), ...(i ? [] : [{ ...base, id: "o", type: "living", told: "living" }])] }));
+        const none = { id: "", name: "", under: false, rooms: on === null && !out ? [room] : [] };
+        return { inv: { levels: [...floors, none].filter((l) => l.rooms.length), outside: out ? [room] : [] }, settings: { rooms: value === undefined ? {} : { x: { basement: value } } } };
+      };
+      const auto = hm.hmWhere(given(undefined), "x");
+      const c = given(said);
+      assert.equal(hm.hmWhere(c, "x", hm.hmAutos(c)), auto, at);
+      assert.equal(hm.hmWhere(c, "x"), told || auto, at);
+      assert.deepEqual(hm.hmChoices(kind || undefined, auto).length > 1 ? hm.hmChoices(kind || undefined, auto) : [], offered(can, auto), at);
+    });
 });
