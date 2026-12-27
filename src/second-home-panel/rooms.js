@@ -3,7 +3,7 @@ import { haR } from "./scenery.js";
 import { hrPaint } from "./house-kit.js";
 import { HR_INDOORS } from "./rooms-indoors.js";
 import { HR_OUTDOORS } from "./rooms-outdoors.js";
-import { HR_SITE, hrPipes } from "./rooms-site.js";
+import { HR_SITE, hrPanels, hrPipes } from "./rooms-site.js";
 
 let haCount = 0;
 /** A new id; the count starts again with each drawing, so that the same house gives the same markup. */
@@ -52,9 +52,9 @@ export const HA_KINDS = {
   games: haKind(HR_INDOORS.games, "peach"),
   cinema: haKind(HR_INDOORS.cinema, "plum", ["#7a2c50", "#4e1c35"]),
   gym: haKind(HR_INDOORS.gym, "cool", ["#4b5866", "#333d49"]),
-  bedroom: haKind(HR_SITE.bedroom, "blue", HA_BOARD, 0, 628, 280),
+  bedroom: haKind(HR_INDOORS.bedroom, "blue", HA_BOARD, 0, 618, 280),
   baby: haKind(HR_INDOORS.baby, "mint"),
-  kids: haKind(HR_SITE.kids, "blue", HA_BOARD, 640, 432, 280),
+  kids: haKind(HR_SITE.kids, "blue", HA_BOARD, 0, 628, 280, [[0, 628], [0, 802], [0, 1072]], hrPanels),
   teen: haKind(HR_INDOORS.teen, "lilac"),
   guest: haKind(HR_INDOORS.guest, "sage"),
   bathroom: haKind(HR_INDOORS.bathroom, "aqua", HA_TILED),
