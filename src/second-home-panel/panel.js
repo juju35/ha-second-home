@@ -6,7 +6,7 @@ import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
 import { hmArrival, hmEvents, hmOverview, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
 import { hmIcon } from "./widgets.js";
-import { HM_PLACES, hmMove, hmPlaced, hmWhere } from "./model.js";
+import { HM_PLACES, hmAutos, hmMove, hmPlaced, hmWhere } from "./model.js";
 import { hmPicker, hmPickerKeep } from "./illustrations.js";
 import { hmFillAround, hmFrigate, hmSeen } from "./camera-frigate.js";
 import { hmWatchPlay } from "./play-watch.js";
@@ -658,7 +658,7 @@ export class SecondHome extends HTMLElement {
         if (d.value === hmWhere(c, d.id)) return;
         // Nothing is kept of where it goes by itself
         const { basement: _, ...rest } = s.rooms[d.id] || {};
-        await this._save({ rooms: { ...s.rooms, [d.id]: d.value === hmWhere(c, d.id, true) ? rest : { ...rest, basement: HM_PLACES[d.value] } } });
+        await this._save({ rooms: { ...s.rooms, [d.id]: d.value === hmWhere(c, d.id, hmAutos(c)) ? rest : { ...rest, basement: HM_PLACES[d.value] } } });
         this._refocus(d.id, "place");
         return;
       }

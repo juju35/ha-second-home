@@ -126,16 +126,15 @@ export const hmPlaced = (c, levels, out = c.inv.outside || [], chosen = c.settin
     open,
   );
 };
-/** Where a room is, one of HM_PLACES; `auto`: when nothing is said of it. */
-export const hmWhere = (c, id, auto = false) => {
-  const { [id]: said, ...others } = c.settings.rooms || {};
-  const chosen = auto ? others : c.settings.rooms;
-  const levels = c.inv.levels.map((l) => ({ ...l, rooms: [...l.rooms] }));
-  const outside = [...(c.inv.outside || [])];
-  // Named outside, it is on a level only because the settings say so
-  const from = auto && typeof said?.basement === "boolean" && levels.find((l) => l.rooms.some((r) => r.id === id && r.outdoor));
-  if (from) outside.push(...from.rooms.splice(from.rooms.findIndex((r) => r.id === id), 1));
-  const placed = hmPlaced(c, levels, outside, chosen);
+/** The rooms where they go by themselves: the place of one says nothing of the others. */
+export const hmAutos = (c) => {
+  // Named outside, a room is on a level only because the settings say so
+  const brought = (r) => r.outdoor && typeof c.settings.rooms?.[r.id]?.basement === "boolean";
+  const levels = c.inv.levels.map((l) => ({ ...l, rooms: l.rooms.filter((r) => !brought(r)) })).filter((l) => l.rooms.length);
+  return hmPlaced(c, levels, [...(c.inv.outside || []), ...c.inv.levels.flatMap((l) => l.rooms.filter(brought))], {});
+};
+/** Where a room is, one of HM_PLACES. */
+export const hmWhere = (c, id, placed = hmPlaced(c, c.inv.levels)) => {
   if (placed.outside.some((r) => r.id === id)) return "outside";
   return placed.levels.some((l) => l.under && l.rooms.some((r) => r.id === id)) ? "basement" : "inside";
 };

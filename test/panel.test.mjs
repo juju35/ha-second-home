@@ -417,3 +417,54 @@ test("the window of the pictures: automatic first, then what the search leaves",
   assert.deepEqual(kinds("bathr", { pick: "bathroom" }), [":false", "bathroom:true"]);
   assert.doesNotMatch(hm.hmPickHtml({ name: "<i>Den", told: null, pick: "", query: "<zz>", night: false }), /<i>Den|<zz>/);
 });
+
+// Where each kind of room can really be, on every floor and with every setting, against the table written out here
+const TABLE = {
+  "living lounge dining baby hall attic balcony veranda": ["inside"],
+  "bedroom kids teen games cinema bathroom laundry corridor cellar": ["inside", "basement"],
+  kitchen: ["inside", "outside"],
+  "office guest gym toilet garage workshop pool": ["inside", "basement", "outside"],
+  "facade garden terrace": ["outside"],
+  // A room nothing tells
+  "": ["inside", "basement", "outside"],
+};
+const SAYS = { inside: false, basement: true, outside: "outside" };
+/** Runs `check` for each case: the levels of the floors, the one the room is on (null: none), its kind, what the settings say, where it can be. */
+const everyPlace = (check) => {
+  let n = 0;
+  for (const levels of [[], [0], [1, 0], [0, -1], [-1]])
+    for (const on of [...levels.keys(), null])
+      for (const [kinds, can] of Object.entries(TABLE))
+        for (const kind of kinds.split(" "))
+          for (const said of [undefined, false, true, "outside"]) {
+            const at = `floors ${levels}, on ${on}, ${kind || "unknown"}, said ${said}`;
+            check({ levels, on, kind, said, at, can, told: can.find((to) => SAYS[to] === said) });
+            n++;
+          }
+  assert.equal(n, 1276);
+};
+/** The places offered: those of the table and the one it goes to by itself, no choice with a single one. */
+const offered = (can, auto) => {
+  const all = Object.keys(SAYS).filter((to) => can.includes(to) || to === auto);
+  return all.length > 1 ? all : [];
+};
+
+test("a room goes only where such a room can be, whatever its floor, its name and the settings", () => {
+  const [base] = inventory.levels.flatMap((l) => l.rooms);
+  for (const outdoor of [false, true])
+    everyPlace(({ levels, on, kind, said, at, can, told }) => {
+      // As the server gives it: named outside, it is on a level only when the settings put it in the house (discovery.py)
+      const given = (value) => {
+        const room = { ...base, id: "x", type: kind || "living", told: kind || null, outdoor, floor: on === null ? "" : `f${on}` };
+        const out = outdoor && !(typeof value === "boolean" && can.some((to) => SAYS[to] === value));
+        const floors = levels.map((level, i) => ({ id: `f${i}`, name: `F${i}`, under: level < 0, rooms: [...(i === on && !out ? [room] : []), ...(i ? [] : [{ ...base, id: "o", type: "living", told: "living" }])] }));
+        const none = { id: "", name: "", under: false, rooms: on === null && !out ? [room] : [] };
+        return { inv: { levels: [...floors, none].filter((l) => l.rooms.length), outside: out ? [room] : [] }, settings: { rooms: value === undefined ? {} : { x: { basement: value } } } };
+      };
+      const auto = hm.hmWhere(given(undefined), "x");
+      const c = given(said);
+      assert.equal(hm.hmWhere(c, "x", hm.hmAutos(c)), auto, at);
+      assert.equal(hm.hmWhere(c, "x"), told || auto, at);
+      assert.deepEqual(hm.hmChoices(kind || undefined, auto).length > 1 ? hm.hmChoices(kind || undefined, auto) : [], offered(can, auto), at);
+    });
+});

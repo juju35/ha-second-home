@@ -4,7 +4,7 @@ import { HM_FRIGATE_SD, HM_PLAYERS, hmFrigate, hmIsFrigate, hmSeen } from "./cam
 import { hmHouseSvg, hmYardSvg } from "./house.js";
 import { hmRoomPicture } from "./illustrations.js";
 import { hmHomeSvg } from "./scene.js";
-import { HM_EVENT, hmBeforeLeaving, hmCameras, hmChoices, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmPlaced, hmHow, hmKnown, hmOuter, hmReady, hmRooms, hmShown, hmTone, hmUsed, hmWhere } from "./model.js";
+import { HM_EVENT, hmAutos, hmBeforeLeaving, hmCameras, hmChoices, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmPlaced, hmHow, hmKnown, hmOuter, hmReady, hmRooms, hmShown, hmTone, hmUsed, hmWhere } from "./model.js";
 import { hmBtn, hmCall, hmCard, hmCurve, hmDot, hmEmpty, hmFig, hmFigs, hmIcon, hmRow, hmRows, hmStepper, hmSwitch } from "./widgets.js";
 
 const HM_TYPE_ICONS = {
@@ -427,11 +427,11 @@ const hmThumb = (look, night) => {
 const hmLookSvg = (look, night, label) =>
   hmHouseSvg({ floors: HM_LOOK_ROOMS.map((l) => ({ rooms: l.map((type) => ({ type, on: true })) })), night, style: look, w: 800, x0: 110, x1: 690, u: `hmt${look}`, label }).svg.replace('class="cut"', 'class="cut" preserveAspectRatio="xMidYMid slice"');
 /** A room in the settings: its picture, its name, the drawing to change, then its place among those it can have (`place`: where it is now, one of
- *  HM_PLACES), its order and the eye; with no place, a room left out, to show again. */
-const hmRoomRow = (c, x, before, after, place) => {
+ *  HM_PLACES; `autos`: hmAutos(c)), its order and the eye; with no place, a room left out, to show again. */
+const hmRoomRow = (c, x, before, after, place, autos) => {
   const [id, name, kind] = [hmEsc(x.id), hmEsc(x.name), hmTe(`il_${x.type}`)];
   const tool = (action, text, icon, more = "") => `<button class="btn round" data-action="${action}" data-id="${id}" title="${hmTe(text, { name: x.name })}" aria-label="${hmTe(text, { name: x.name })}"${more}>${hmIcon(icon, 18)}</button>`;
-  const choices = place ? hmChoices(hmKnown(c, x), hmWhere(c, x.id, true)) : [];
+  const choices = place ? hmChoices(hmKnown(c, x), hmWhere(c, x.id, autos)) : [];
   const texts = { inside: "il_inside", basement: "il_basement", outside: "il_out" };
   const places = choices.map((to) => `<button data-action="place" data-id="${id}" data-value="${to}" aria-pressed="${to === place}">${hmTe(texts[to])}</button>`).join("");
   const where = choices.length > 1 ? `<div class="ilw" role="group" aria-label="${hmTe("il_place", { name: x.name })}">${places}</div>` : "";
@@ -455,10 +455,11 @@ export const hmSettings = (c, b) => {
   const looks = `<div class="looks" role="radiogroup" aria-label="${hmTe("set_look")}">${HM_LOOKS.map((k) => `<button class="look${s.style === k ? " on" : ""}" role="radio" aria-checked="${s.style === k}" data-action="look" data-value="${k}">${hmThumb(k, c.night)}<b>${hmTe(`look_${k}`)}</b></button>`).join("")}</div>`;
   // As they are drawn: by floor, from top to bottom, from left to right, then outside, and those left out
   const placed = hmPlaced(c, inv.levels);
+  const autos = hmAutos(c);
   const floor = (l) => l.name || hmT(l.under ? "il_basement" : l.attic ? "il_attic" : "il_inside");
   const every = [...placed.levels.map((l) => ({ name: floor(l), place: l.under ? "basement" : "inside", rooms: l.rooms })), { name: hmT("il_out"), place: "outside", rooms: placed.outside }];
   const levels = [...every.map((l) => ({ ...l, rooms: l.rooms.filter((x) => !x.hidden) })), { name: hmT("il_left_out"), rooms: every.flatMap((l) => l.rooms).filter((x) => x.hidden) }].filter((l) => l.rooms.length);
-  const rooms = levels.map((l) => `<h3 class="sub">${hmEsc(l.name)}</h3><div class="ilg">${l.rooms.map((x, n) => hmRoomRow(c, x, n > 0, n < l.rooms.length - 1, l.place)).join("")}</div>`).join("");
+  const rooms = levels.map((l) => `<h3 class="sub">${hmEsc(l.name)}</h3><div class="ilg">${l.rooms.map((x, n) => hmRoomRow(c, x, n > 0, n < l.rooms.length - 1, l.place, autos)).join("")}</div>`).join("");
   const picked = s.room_order?.length || Object.values(s.rooms || {}).some((x) => x.type || x.basement !== undefined) ? hmBtn(hmT("il_reset_all"), "restore", { action: "unpick", id: "" }) : "";
   const away = [
     row(hmTe("set_auto_heat"), flag("auto_heat")),
