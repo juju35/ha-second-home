@@ -4,7 +4,7 @@ import { HM_FRIGATE_SD, HM_PLAYERS, hmFrigate, hmIsFrigate, hmSeen } from "./cam
 import { hmHouseSvg, hmYardSvg } from "./house.js";
 import { hmRoomPicture } from "./illustrations.js";
 import { hmHomeSvg } from "./scene.js";
-import { HM_EVENT, hmBeforeLeaving, hmCameras, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmPlaced, hmHow, hmOuter, hmReady, hmRooms, hmShown, hmTone, hmUsed } from "./model.js";
+import { HM_EVENT, hmBeforeLeaving, hmCameras, hmChoices, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmPlaced, hmHow, hmKnown, hmOuter, hmReady, hmRooms, hmShown, hmTone, hmUsed, hmWhere } from "./model.js";
 import { hmBtn, hmCall, hmCard, hmCurve, hmDot, hmEmpty, hmFig, hmFigs, hmIcon, hmRow, hmRows, hmStepper, hmSwitch } from "./widgets.js";
 
 const HM_TYPE_ICONS = {
@@ -426,14 +426,17 @@ const hmThumb = (look, night) => {
 };
 const hmLookSvg = (look, night, label) =>
   hmHouseSvg({ floors: HM_LOOK_ROOMS.map((l) => ({ rooms: l.map((type) => ({ type, on: true })) })), night, style: look, w: 800, x0: 110, x1: 690, u: `hmt${look}`, label }).svg.replace('class="cut"', 'class="cut" preserveAspectRatio="xMidYMid slice"');
-/** A room in the settings: its picture, its name, the drawing to change, then its place (`place`: where it is now, one of
+/** A room in the settings: its picture, its name, the drawing to change, then its place among those it can have (`place`: where it is now, one of
  *  HM_PLACES), its order and the eye; with no place, a room left out, to show again. */
 const hmRoomRow = (c, x, before, after, place) => {
   const [id, name, kind] = [hmEsc(x.id), hmEsc(x.name), hmTe(`il_${x.type}`)];
   const tool = (action, text, icon, more = "") => `<button class="btn round" data-action="${action}" data-id="${id}" title="${hmTe(text, { name: x.name })}" aria-label="${hmTe(text, { name: x.name })}"${more}>${hmIcon(icon, 18)}</button>`;
-  const places = Object.entries({ inside: "il_inside", basement: "il_basement", outside: "il_out" }).map(([to, text]) => `<button data-action="place" data-id="${id}" data-value="${to}" aria-pressed="${to === place}">${hmTe(text)}</button>`).join("");
+  const choices = place ? hmChoices(hmKnown(c, x), hmWhere(c, x.id, true)) : [];
+  const texts = { inside: "il_inside", basement: "il_basement", outside: "il_out" };
+  const places = choices.map((to) => `<button data-action="place" data-id="${id}" data-value="${to}" aria-pressed="${to === place}">${hmTe(texts[to])}</button>`).join("");
+  const where = choices.length > 1 ? `<div class="ilw" role="group" aria-label="${hmTe("il_place", { name: x.name })}">${places}</div>` : "";
   const tools = place
-    ? `<div class="ilw" role="group" aria-label="${hmTe("il_place", { name: x.name })}">${places}</div><span class="ila">${tool("move-left", "il_left", "chevronUp", before ? "" : " disabled")}${tool("move-right", "il_right", "chevronDown", after ? "" : " disabled")}</span>${tool("hide", "il_shown", "eyeOff")}`
+    ? `${where}<span class="ila">${tool("move-left", "il_left", "chevronUp", before ? "" : " disabled")}${tool("move-right", "il_right", "chevronDown", after ? "" : " disabled")}</span>${tool("hide", "il_shown", "eyeOff")}`
     : `<button class="btn" data-action="hide" data-id="${id}" aria-label="${hmTe("il_show")} · ${name}">${hmIcon("eye", 17)}${hmTe("il_show")}</button>`;
   return (
     `<div class="ilr${place ? "" : " off"}">${hmRoomPicture(x.type, c.night)}<div class="g"><div class="n">${name}</div><button class="lnk" data-action="pick" data-id="${id}" aria-haspopup="dialog" aria-label="${hmTe("il_pick", { name: x.name })} · ${kind}">${kind} · ${hmEsc(hmT("il_change").toLocaleLowerCase(c.hass.language))}</button>${hmHow(c, x) === "unknown" ? `<span class="how">${hmTe("il_unknown")}</span>` : ""}${x.temperature ? "" : `<div class="s">${hmTe("no_sensor")}</div>`}</div>` +

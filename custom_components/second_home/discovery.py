@@ -294,6 +294,37 @@ def _room(area: ar.AreaEntry, items: list[Item], chosen: dict[str, Any], languag
     }
 
 
+# Where a room can really be, by what it is drawn as: the same lists as the panel's (HM_NEVER_IN, HM_UNDER in model.js)
+NEVER_IN = {"facade", "garden", "terrace"}
+UNDERGROUND = {
+    "bedroom",
+    "kids",
+    "teen",
+    "guest",
+    "games",
+    "cinema",
+    "gym",
+    "office",
+    "bathroom",
+    "toilet",
+    "laundry",
+    "corridor",
+    "garage",
+    "workshop",
+    "cellar",
+    "pool",
+}
+
+
+def _brought_in(area: ar.AreaEntry, chosen: dict[str, Any], language: str) -> bool:
+    """Whether the settings put an area named outside in the house, where it can really be (as the panel: hmSaid)."""
+    under = chosen.get("basement")
+    if not isinstance(under, bool):
+        return False
+    kind = chosen.get("type") or room_told(area.name, area.icon, language)
+    return not kind or (kind in UNDERGROUND if under else kind not in NEVER_IN)
+
+
 @callback
 def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, Any]:
     """The levels from top to bottom, their rooms, the roles of the second home, and those of the main one."""
@@ -310,7 +341,7 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
     # Outside by its name, unless the settings put it in the house: it is then watched as any other room. What is named
     # outdoor in an ordinary room stays so, whatever its place.
     named = {a.id for a in every if OUTDOOR.search(norm(a.name))}
-    inside = {area for area in named if isinstance((chosen.get(area) or {}).get("basement"), bool)}
+    inside = {a.id for a in every if a.id in named and _brought_in(a, chosen.get(a.id) or {}, hass.config.language)}
     outdoor = named - inside
 
     levels: dict[str | None, dict[str, Any]] = {}

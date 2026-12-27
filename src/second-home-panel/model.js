@@ -4,6 +4,8 @@ import { hmCelsius, hmIsOn, hmMidnight, hmNum, hmUnit, hmValid } from "./core.js
 
 /** How the type of a room was found: picked in the settings, told by its name or its icon, or neither. */
 export const hmHow = (c, room) => (c.settings.rooms?.[room.id]?.type ? "chosen" : room.told ? "auto" : "unknown");
+/** What a room is, picked or told; nothing when it is not known. */
+export const hmKnown = (c, room) => (hmHow(c, room) === "unknown" ? undefined : room.type);
 /** A room with what its sensors say. */
 export const hmRoom = (c, room) => {
   const { states } = c.hass;
@@ -47,6 +49,14 @@ export const HM_PLACES = { inside: false, basement: true, outside: "outside" };
 const HM_ON_THE_HOUSE = ["balcony", "veranda"];
 // Drawn as one of these, a room is outside by itself
 const HM_OPEN_AIR = ["facade", "garden", "pool", "terrace"];
+// Where a room can really be, by what it is drawn as: these are never inside, those can be under the ground, or out of the house
+const HM_NEVER_IN = ["facade", "garden", "terrace"];
+const HM_UNDER = ["bedroom", "kids", "teen", "guest", "games", "cinema", "gym", "office", "bathroom", "toilet", "laundry", "corridor", "garage", "workshop", "cellar", "pool"];
+const HM_OUT = ["facade", "garden", "terrace", "pool", "kitchen", "office", "guest", "gym", "toilet", "garage", "workshop"];
+/** The places of a room that can be chosen, all of them when nothing tells what it is (no `kind`); `now`: where it goes by itself, always one of them. */
+export const hmChoices = (kind, now) => Object.keys(HM_PLACES).filter((to) => !kind || to === now || (to === "inside" ? !HM_NEVER_IN.includes(kind) : (to === "basement" ? HM_UNDER : HM_OUT).includes(kind)));
+/** What the settings say of the place of a room (`said`), unless it can't be there: it then goes by itself. */
+export const hmSaid = (kind, said) => (hmChoices(kind).some((to) => HM_PLACES[to] === said) ? said : undefined);
 /**
  * Where the rooms are drawn: `levels`, from top to bottom ({ name, under, rooms }), and those `outside`, with what the
  * settings say. `of(room)` gives its { id, kind, loose (on no floor), basement (one of HM_PLACES) }; `order`: the ids, the
@@ -99,10 +109,11 @@ export const hmMove = (levels, id, by, hidden = []) => levels.flatMap((ids) => {
 });
 /** The levels, and the rooms outside (`out`: by themselves), with what the settings say of each room: its place, its order. */
 export const hmPlaced = (c, levels, out = c.inv.outside || [], chosen = c.settings.rooms || {}) => {
+  const said = (r) => hmSaid(hmKnown(c, r), chosen[r.id]?.basement);
   const own = levels.map((l) => ({ ...l, under: !!l.under, rooms: [...l.rooms] }));
   const open = [];
   for (const r of out) {
-    const held = HM_ON_THE_HOUSE.includes(r.type) && chosen[r.id]?.basement === undefined;
+    const held = HM_ON_THE_HOUSE.includes(r.type) && said(r) === undefined;
     const level = held && (own.find((l) => l.id === r.floor) || own.findLast((l) => !l.under));
     // The cold is no alert there
     if (level) level.rooms.push({ ...r, tone: "idle" });
@@ -111,7 +122,7 @@ export const hmPlaced = (c, levels, out = c.inv.outside || [], chosen = c.settin
   return hmPlace(
     own,
     c.settings.room_order || [],
-    (r) => ({ id: r.id, kind: r.type, loose: levels.some((l) => !l.id && l.rooms.includes(r)), basement: chosen[r.id]?.basement }),
+    (r) => ({ id: r.id, kind: r.type, loose: levels.some((l) => !l.id && l.rooms.includes(r)), basement: said(r) }),
     open,
   );
 };

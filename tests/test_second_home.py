@@ -206,7 +206,11 @@ async def test_a_terrace_is_outside_until_put_in_the_house(hass: HomeAssistant, 
     assert "Terrace" not in inside
     assert outside == {"Terrace": "sensor.terrace_temperature"}
     assert (inventory["roles"]["outside"], inventory["way"]) == ("sensor.terrace_temperature", ["light.terrace"])
-    inside, outside, inventory = found(**{house["Terrace"]: {"basement": False}})
+    # A terrace is never in the house; drawn as a conservatory, it can be, though not under the ground
+    assert "Terrace" not in found(**{house["Terrace"]: {"basement": False}})[0]
+    assert "Terrace" not in found(**{house["Terrace"]: {"basement": True, "type": "veranda"}})[0]
+    assert "Terrace" in found(**{house["Terrace"]: {"basement": True, "type": "pool"}})[0]
+    inside, outside, inventory = found(**{house["Terrace"]: {"basement": False, "type": "veranda"}})
     assert (inside["Terrace"], outside) == ("sensor.terrace_temperature", {})
     assert (inventory["roles"]["outside"], inventory["way"]) == (None, [])
     # What is named outdoor in an ordinary room stays so, whatever its place

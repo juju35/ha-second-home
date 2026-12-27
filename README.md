@@ -196,7 +196,7 @@ The panel's **Settings** tab, for administrators:
 | Setting | Default | What it does |
 |---|---|---|
 | Name, look of the house | Second home, juju35 house | The title of the panel and its drawing |
-| Rooms and illustrations | from the areas | What each room is drawn as: told by its name or its icon, or picked among the 28 pictures (for this panel only); where it is: inside, in the basement (a cellar on no floor is by itself) or outside, under the house (a garden, a pool or a terrace is by itself); its place on its floor, with the arrows; shown or hidden; a hidden room is only left out of the drawing, it is still heated and watched. At most four are drawn on a level, the others are behind a *+3* |
+| Rooms and illustrations | from the areas | What each room is drawn as: told by its name or its icon, or picked among the 28 pictures (for this panel only); where it is: inside, in the basement (a cellar on no floor is by itself) or outside, under the house (a garden, a pool or a terrace is by itself), among the places such a room can have; its place on its floor, with the arrows; shown or hidden; a hidden room is only left out of the drawing, it is still heated and watched. At most four are drawn on a level, the others are behind a *+3* |
 | Keep the rooms at | 8 °C | The temperature set when you leave |
 | Frost alert under | 5 °C | The threshold of the alert, at least 1 °C below the temperature kept |
 | Humidity alert above | 75 % | The threshold of the damp rooms |
