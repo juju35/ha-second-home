@@ -173,7 +173,7 @@ The form asks four things, all of them kept under **Configure**:
 | Field | What it does |
 |---|---|
 | Name | The title of the panel |
-| Look of the house | juju35 house, country, chalet, seaside, modern, apartment or mobile home |
+| Look of the house | juju35 house, country, chalet, seaside, modern, apartment (without the floors of the neighbours when the window is too low) or mobile home |
 | Floors, areas of the second home | What belongs to it, when this Home Assistant also runs your main home; left empty, everything does |
 
 Nothing to write: each role is found from the domains, the device classes and the names, in any of the 22 languages of the panel. Give your devices an area, and your areas a floor; a floor below zero is drawn under the ground (juju35 house, country, chalet and seaside), a terrace or a garden is not a room.

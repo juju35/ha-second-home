@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 - 2026-12-29
+
+### Features
+- **The apartment building fits the screen**: on a computer too low for the whole of it, it is drawn without the floors of its neighbours. The rooms keep their size, and the floors are back in a taller window.
+
 ## 1.8.0 - 2026-12-27
 
 ### Features
