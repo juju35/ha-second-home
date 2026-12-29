@@ -4,7 +4,8 @@ import { HM_PATHS } from "./icons.js";
 import { hmFold } from "./fold.js";
 import { hmBannerSvg } from "./scene.js";
 import { HM_CSS } from "./styles.js";
-import { hmArrival, hmEvents, hmOverview, hmPlayed, hmRoomsTab, hmSettings, hmVisits } from "./tabs.js";
+import { hmArrival, hmEvents, hmOverview, hmPlayed, hmRoomsTab, hmSettings, hmSpare, hmVisits } from "./tabs.js";
+import { hmTooTall } from "./house-fit.js";
 import { hmIcon } from "./widgets.js";
 import { hmDeal, hmDragRow } from "./room-drag.js";
 import { HM_PLACES, hmAutos, hmCameras, hmMove, hmPlaced, hmSwitches, hmWhere } from "./model.js";
@@ -108,9 +109,13 @@ export class SecondHome extends HTMLElement {
     document.addEventListener("scroll", this._scrolled, { capture: true, passive: true });
     this._minute = setInterval(() => document.hidden || this._render(), HM_MINUTE);
     this._cameras = setInterval(() => this._look(), HM_CAMERA_MS);
+    // The house goes by the height of the window
+    this._onHeight ??= () => this._inv && this._fitHouse();
+    globalThis.addEventListener?.("resize", this._onHeight);
     if (this._inv) this._render(true);
   }
   disconnectedCallback() {
+    globalThis.removeEventListener?.("resize", this._onHeight);
     this._dragging = false;
     clearTimeout(this._namesTimer);
     this._namesTimer = null;
@@ -362,6 +367,7 @@ export class SecondHome extends HTMLElement {
       forecast: this._forecast,
       days: this._days(),
       form: this._form,
+      short: this._short,
       filter: this._filter,
       recordings: this._tab === "overview" && this._recSources().length > 0,
       month: this._month,
@@ -428,6 +434,16 @@ export class SecondHome extends HTMLElement {
     this._recordings();
     // Drawn whole again, Safari goes back to the top of the page
     if (globalThis.scrollY !== top) scrollTo(0, top);
+    this._fitHouse();
+  }
+  /** The building without its neighbours' floors when the whole of it does not fit on the screen: drawn again then. */
+  _fitHouse() {
+    const house = this._tab === "overview" && this.shadowRoot.querySelector('[data-b="house"] .house:not(.yard)');
+    if (!house) return;
+    const short = hmTooTall(house, this.shadowRoot.querySelector('[data-b="house"] .house.yard'), { short: !!this._short, spare: hmSpare() });
+    if (short === !!this._short) return;
+    this._short = short;
+    this._render();
   }
   _fill(id, html) {
     const el = this.shadowRoot.querySelector(`[data-b="${id}"]`);
