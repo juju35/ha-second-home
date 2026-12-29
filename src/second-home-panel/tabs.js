@@ -33,12 +33,12 @@ const hmChipsHtml = (room) =>
     .map(([icon, tone, key]) => `<span class="t-${tone}" role="img" title="${hmTe(key)}" aria-label="${hmTe(key)}">${hmIcon(icon, 15)}</span>`)
     .join("");
 let hmLast = {};
-// On a computer, a building is drawn without the floors of its neighbours when they would push the rooms out of the screen
-const hmShort = (style, rows) => style === "apartment" && globalThis.innerWidth >= 700 && globalThis.innerHeight < 620 + rows * 160;
+// On a computer, a building is drawn without the floors of its neighbours: they would push the rooms out of the screen
+const hmShort = (style) => style === "apartment" && globalThis.innerWidth >= 700;
 /** The house is long to draw: kept until a room is lit, warmed or drawn otherwise. */
 const hmDrawn = ({ floors, ...look }) => {
   const levels = floors.map((f) => ({ under: f.under, rooms: f.rooms.map(({ type, on, heat }) => ({ type, on, heat })) }));
-  const short = hmShort(look.style, floors.length);
+  const short = hmShort(look.style);
   const key = JSON.stringify([levels, look, short]);
   // Wide enough for four rooms; an apartment block has neighbours, no garden
   const walls = look.style === "apartment" ? { x0: 70, x1: 970 } : { x0: 112, x1: 928 };
