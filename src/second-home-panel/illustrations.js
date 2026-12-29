@@ -5,7 +5,7 @@ import { hmIcon } from "./widgets.js";
 
 // The families of the window and their pictures: ROOM_TYPES of const.py, a test keeps them the same
 export const HM_ILLUSTRATIONS = {
-  living: ["living", "lounge", "kitchen", "dining", "office", "games", "cinema", "gym"],
+  living: ["living", "lounge", "open_plan", "kitchen", "dining", "office", "games", "cinema", "gym"],
   bedrooms: ["bedroom", "baby", "kids", "teen", "guest"],
   water: ["bathroom", "toilet", "laundry"],
   passages: ["hall", "corridor", "garage", "workshop", "cellar", "attic"],

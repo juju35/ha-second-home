@@ -1,7 +1,7 @@
 """Constants for the Second Home integration."""
 
 DOMAIN = "second_home"
-VERSION = "1.9.1"
+VERSION = "1.10.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /second_home, so the frontend's panel
 # route never shadows the files)
@@ -18,6 +18,7 @@ STYLES = ("juju35", "country", "chalet", "coastal", "modern", "apartment", "cabi
 ROOM_TYPES = (
     "living",
     "lounge",
+    "open_plan",
     "kitchen",
     "dining",
     "office",

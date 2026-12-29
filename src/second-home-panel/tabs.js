@@ -8,7 +8,7 @@ import { HM_EVENT, hmAutos, hmBeforeLeaving, hmCameras, hmChoices, hmColdest, hm
 import { hmBtn, hmCall, hmCard, hmCurve, hmDot, hmEmpty, hmFig, hmFigs, hmIcon, hmRow, hmRows, hmStepper, hmSwitch } from "./widgets.js";
 
 const HM_TYPE_ICONS = {
-  living: "sofa", lounge: "sofa", kitchen: "fridge", dining: "dining", office: "desk", games: "games", cinema: "cinema", gym: "gym", bedroom: "bed", baby: "baby", kids: "bunk", teen: "headphones", guest: "bed", bathroom: "bath",
+  living: "sofa", lounge: "sofa", open_plan: "sofa", kitchen: "fridge", dining: "dining", office: "desk", games: "games", cinema: "cinema", gym: "gym", bedroom: "bed", baby: "baby", kids: "bunk", teen: "headphones", guest: "bed", bathroom: "bath",
   toilet: "toilet", laundry: "laundry", hall: "door", corridor: "stairs", garage: "garage", workshop: "workshop", cellar: "cellar", attic: "attic", facade: "attic", garden: "garden", pool: "pool", terrace: "garden", balcony: "garden", veranda: "garden",
 };
 export const HM_LOOKS = ["juju35", "country", "chalet", "coastal", "modern", "apartment", "cabin"];
@@ -290,7 +290,7 @@ const hmBoth = (c, levels) => {
   };
   const home = people.filter((id) => c.hass.states[id]?.state === "home").length;
   const temps = levels.flatMap((l) => l.rooms).filter((r) => r.t !== null);
-  const living = temps.find((r) => ["living", "lounge"].includes(r.type) && hmHow(c, r) !== "unknown");
+  const living = temps.find((r) => ["living", "lounge", "open_plan"].includes(r.type) && hmHow(c, r) !== "unknown");
   return hmCard(hmT("both_homes"), hmTe("right_now"), `<div class="both">${side("second", c.settings.name, hmTe(`mode_${mode}`), mode === "empty" ? "info" : "good", roles, living?.t ?? hmMean(temps.map((r) => r.t)))}${side("main", hmT("main_home"), people.length ? hmTe("people_n", { n: home }) : "", "good", main, main.temperature ? hmCelsius(c.hass, main.temperature) : null)}</div>`);
 };
 const hmSupplies = (c) => {

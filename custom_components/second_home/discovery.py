@@ -377,7 +377,7 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
     main = _roles(others, outdoor, set()) if others else None
     if main:
         told = {a.id: room_told(a.name, a.icon, hass.config.language) for a in every if a.id not in ids}
-        living = [a for a in every if told.get(a.id) in ("living", "lounge")]
+        living = [a for a in every if told.get(a.id) in ("living", "lounge", "open_plan")]
         rooms = [_room(a, others, {}, hass.config.language) for a in living]
         main["temperature"] = next((r["temperature"] for r in rooms if r["temperature"]), None)
     return {
