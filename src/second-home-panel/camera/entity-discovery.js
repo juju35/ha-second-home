@@ -277,7 +277,7 @@ export const hcStreamBase = (id, tkey = null) => {
     .filter((w, i, all) => !HC_STREAM_RANKS[w] && !w.startsWith('profile') && (!/^\d+$/.test(w) || all[i - 1] === 'lens'))
     .join('_');
 };
-// The translation key its stream is read from: none when another camera of its device has the same one, as those of an NVR
+// The translation key its stream is read from: none when another stream of its device has the same one, as those of an NVR
 // would (their entity ids tell them apart). Read once until the registry changes.
 const hcSharedKeys = new WeakMap();
 export function hcStreamKey(reg, id) {
@@ -287,9 +287,9 @@ export function hcStreamKey(reg, id) {
   if (!shared) hcSharedKeys.set(reg, (shared = new Map()));
   if (!shared.has(device)) {
     const keys = hcDeviceEntities(reg, device)
-      .filter((e) => e.startsWith('camera.') && !reg[e].hidden)
+      .filter((e) => e.startsWith('camera.') && !reg[e].hidden && !hcIsSnapshot(e, reg[e].translation_key))
       .map((e) => reg[e].translation_key)
-      .filter(Boolean);
+      .filter((k) => k?.split('_').some((w) => HC_STREAM_KEY_RANKS[w]));
     shared.set(device, new Set(keys).size < keys.length);
   }
   return shared.get(device) ? null : tkey;

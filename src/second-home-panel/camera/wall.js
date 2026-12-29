@@ -1604,7 +1604,8 @@ export class SecondHomeCameraWall extends HTMLElement {
     input.disabled = !known;
     if (tile._lensDrag) return;
     if (tile._lensWant !== null && Math.abs(value - tile._lensWant) < step) tile._lensWant = null;
-    Object.assign(input, { min, max, step });
+    // Written only when they change: this runs at every state of the home
+    for (const [k, v] of Object.entries({ min, max, step })) if (input[k] !== String(v)) input[k] = v;
     input.value = tile._lensWant ?? (known ? value : min);
     this._fillLens(input);
   }
