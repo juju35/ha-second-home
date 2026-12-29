@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.11.0 - 2026-12-29
+
+### Features
+- **Reolink** cameras: a button for the auto tracking, and a mark on the image when a baby is heard crying, as with Tapo Cameras.
+
+### Fixes
+- **Reolink** in any language: the HD and SD streams, the two lenses and the snapshot cameras are told by their translation keys, no longer by the English words of their entity ids.
+- **Before leaving**: a camera made private is no longer said offline when it stops answering meanwhile, as Reolink's do.
+
+### Performance
+- Dual lens cameras: the cameras of the home are read once, no longer at every state change.
+
 ## 1.10.0 - 2026-12-29
 
 ### Features
