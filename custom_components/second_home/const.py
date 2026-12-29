@@ -1,7 +1,7 @@
 """Constants for the Second Home integration."""
 
 DOMAIN = "second_home"
-VERSION = "1.10.0"
+VERSION = "1.11.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /second_home, so the frontend's panel
 # route never shadows the files)

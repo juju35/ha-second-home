@@ -185,23 +185,25 @@ export function hcMotion(hass, cam, cameraId) {
   );
 }
 
-// Sound detections of the camera's device (Tapo Cameras: baby crying, barking, meowing, glass breaking): binary sensors
-// whose translation key names one, else whose device class is `sound`. An entity id or a list in the config replaces the
-// lookup, `false` drops them. Each one puts its own mark on the image while it is on.
+// Sound detections of the camera's device (Tapo Cameras: baby crying, barking, meowing, glass breaking; Reolink: cry):
+// binary sensors whose translation key names one, else whose device class is `sound`. An entity id or a list in the
+// config replaces the lookup, `false` drops them. Each one puts its own mark on the image while it is on.
 export const HC_SOUND_KEYS = ['baby_cry', 'bark', 'meow', 'glass_break'];
+export const HC_SOUND_ALIASES = { cry: 'baby_cry' };
 export const HC_SOUND_ICONS = { baby_cry: 'mdi:baby-face-outline', bark: 'mdi:dog', meow: 'mdi:cat', glass_break: 'mdi:glass-fragile' };
+const hcSoundKey = (key) => HC_SOUND_ALIASES[key] || key;
 export function hcSound(hass, cam, cameraId) {
   if (cam.sound === false) return [];
   if (cam.sound) return [].concat(cam.sound);
   const reg = hass?.entities;
   const sensors = hcDeviceSensors(hass, cameraId);
-  const keyed = sensors.filter((id) => HC_SOUND_KEYS.includes(reg[id]?.translation_key));
+  const keyed = sensors.filter((id) => HC_SOUND_KEYS.includes(hcSoundKey(reg[id]?.translation_key)));
   if (keyed.length) return keyed;
   return sensors.filter((id) => hass.states?.[id]?.attributes?.device_class === 'sound');
 }
 // What a sound sensor hears, for its mark and the header: its translation key, else a word of its entity id.
 export function hcSoundKind(hass, id) {
-  const key = hass?.entities?.[id]?.translation_key;
+  const key = hcSoundKey(hass?.entities?.[id]?.translation_key);
   if (HC_SOUND_KEYS.includes(key)) return key;
   return HC_SOUND_KEYS.find((k) => String(id).includes(k)) || 'sound';
 }
@@ -234,14 +236,22 @@ export function hcSiren(hass, cam, cameraId) {
 }
 export function hcTrack(hass, cam, cameraId) {
   if (cam.track === false) return null;
-  return cam.track || hcSibling(hass, cameraId, 'switch', '_auto_track') || null;
+  return cam.track || hcSibling(hass, cameraId, 'switch', '_auto_track') || hcSibling(hass, cameraId, 'switch', '_auto_tracking') || null;
 }
 
 // Streams of one device (Reolink: Fluent, Balanced, Clear; UniFi Protect: High, Medium, Low; ONVIF: profiles):
-// how detailed a stream camera is, from the words of its entity id (3: main, 2: medium, 1: sub), null when it does
-// not say. ONVIF profiles: the lower the number, the more detailed. Same rule as the server's discovery.
+// how detailed a stream camera is, from its translation key or the words of its entity id (3: main, 2: medium, 1: sub),
+// null when it does not say. ONVIF profiles: the lower the number, the more detailed. Same rule as the server's discovery.
 export const HC_STREAM_RANKS = { clear: 3, high: 3, main: 3, mainstream: 3, hd: 3, balanced: 2, medium: 2, fluent: 1, low: 1, sub: 1, substream: 1, sd: 1 };
-export function hcStreamRank(id) {
+// Translation keys also carry `ext` (Reolink's balanced stream), kept out of HC_STREAM_RANKS so French `*_ext` ids stay apart.
+export const HC_STREAM_KEY_RANKS = { ...HC_STREAM_RANKS, ext: 2 };
+export const HC_SNAPSHOT_KEYS = ['snapshots_', 'telephoto_snapshots_', 'autotrack_snapshots_'];
+export const hcIsSnapshot = (id, tkey) => String(id).includes('snapshot') || (!!tkey && HC_SNAPSHOT_KEYS.some((p) => tkey.startsWith(p)));
+export function hcStreamRank(id, tkey = null) {
+  if (tkey) {
+    const tkRanks = String(tkey).split('_').map((w) => HC_STREAM_KEY_RANKS[w]).filter(Boolean);
+    if (tkRanks.length) return Math.max(...tkRanks);
+  }
   const words = String(id).split('.').pop().split('_');
   const ranks = words.map((w) => HC_STREAM_RANKS[w]).filter(Boolean);
   if (ranks.length) return Math.max(...ranks);
@@ -252,28 +262,52 @@ export function hcStreamRank(id) {
   }
   return null;
 }
-// A stream camera's entity id without its stream words: the streams of one camera share it (garden_clear,
-// garden_fluent), an NVR's channels do not (main_gate, back_low_wall), nor the lenses of a camera (garden_clear_lens_0)
-export const hcStreamBase = (id) =>
-  String(id)
+// A stream camera's key without its stream words: the streams of one camera share it (garden_clear,
+// garden_fluent; main_lens_0, sub_lens_0: tk:lens_0), an NVR's channels do not (main_gate, back_low_wall),
+// nor the lenses of a camera (garden_clear_lens_0)
+export const hcStreamBase = (id, tkey = null) => {
+  if (tkey) {
+    const tkWords = String(tkey).split('_');
+    if (tkWords.some((w) => HC_STREAM_KEY_RANKS[w])) return `tk:${tkWords.filter((w) => !HC_STREAM_KEY_RANKS[w]).join('_')}`;
+  }
+  return String(id)
     .split('.')
     .pop()
     .split('_')
     .filter((w, i, all) => !HC_STREAM_RANKS[w] && !w.startsWith('profile') && (!/^\d+$/.test(w) || all[i - 1] === 'lens'))
     .join('_');
+};
+// The translation key its stream is read from: none when another stream of its device has the same one, as those of an NVR
+// would (their entity ids tell them apart). Read once until the registry changes.
+const hcSharedKeys = new WeakMap();
+export function hcStreamKey(reg, id) {
+  const { device_id: device, translation_key: tkey } = reg?.[id] || {};
+  if (!device || !tkey) return tkey || null;
+  let shared = hcSharedKeys.get(reg);
+  if (!shared) hcSharedKeys.set(reg, (shared = new Map()));
+  if (!shared.has(device)) {
+    const keys = hcDeviceEntities(reg, device)
+      .filter((e) => e.startsWith('camera.') && !reg[e].hidden && !hcIsSnapshot(e, reg[e].translation_key))
+      .map((e) => reg[e].translation_key)
+      .filter((k) => k?.split('_').some((w) => HC_STREAM_KEY_RANKS[w]));
+    shared.set(device, new Set(keys).size < keys.length);
+  }
+  return shared.get(device) ? null : tkey;
+}
 // The lightest stream of a camera's device, when the camera is its most detailed one (snapshot cameras aside)
 export function hcDeviceSd(hass, id) {
   const reg = hass?.entities;
   const device = reg?.[id]?.device_id;
-  const rank = hcStreamRank(id);
+  const tkey = hcStreamKey(reg, id);
+  const rank = hcStreamRank(id, tkey);
   if (!device || rank === null) return null;
-  const base = hcStreamBase(id);
+  const base = hcStreamBase(id, tkey);
   const others = hcDeviceEntities(reg, device).filter(
-    (e) => e !== id && e.startsWith('camera.') && !e.includes('snapshot') && hass.states?.[e] && hcStreamBase(e) === base,
+    (e) => e !== id && e.startsWith('camera.') && !hcIsSnapshot(e, reg[e]?.translation_key) && hass.states?.[e] && hcStreamBase(e, hcStreamKey(reg, e)) === base,
   );
   let best = null;
   for (const e of others) {
-    const r = hcStreamRank(e);
+    const r = hcStreamRank(e, hcStreamKey(reg, e));
     if (r === null || r >= rank) {
       if (r !== null && r > rank) return null; // not the most detailed stream
       continue;

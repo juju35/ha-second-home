@@ -181,7 +181,8 @@ export const hmBeforeLeaving = (c, levels) => {
   const { states } = c.hass;
   const r = c.inv.roles;
   const out = hmReady(c, levels).filter((x) => ["pipes", "safe", "internet"].includes(x.key));
-  if (r.cameras.length) out.push({ key: "cameras", ok: r.cameras.every((id) => hmValid(states[id])) });
+  // One made private is unavailable on purpose (Reolink)
+  if (r.cameras.length) out.push({ key: "cameras", ok: r.cameras.every((id) => hmValid(states[id]) || hcHidden(c.hass, hcCamera(c.hass, id, 0))) });
   const flat = r.batteries.map((id) => [id, hmNum(states[id])]).filter(([, n]) => n !== null);
   if (flat.length) {
     const [id, n] = flat.sort((a, b) => a[1] - b[1])[0];
