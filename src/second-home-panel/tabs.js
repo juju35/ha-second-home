@@ -33,18 +33,17 @@ const hmChipsHtml = (room) =>
     .map(([icon, tone, key]) => `<span class="t-${tone}" role="img" title="${hmTe(key)}" aria-label="${hmTe(key)}">${hmIcon(icon, 15)}</span>`)
     .join("");
 let hmLast = {};
-// On a computer, a building is drawn without the floors of its neighbours: they would push the rooms out of the screen
-const hmShort = (style) => style === "apartment" && globalThis.innerWidth >= 700;
 /** The house is long to draw: kept until a room is lit, warmed or drawn otherwise. */
-const hmDrawn = ({ floors, ...look }) => {
+const hmDrawn = ({ floors, short, ...look }) => {
   const levels = floors.map((f) => ({ under: f.under, rooms: f.rooms.map(({ type, on, heat }) => ({ type, on, heat })) }));
-  const short = hmShort(look.style);
   const key = JSON.stringify([levels, look, short]);
   // Wide enough for four rooms; an apartment block has neighbours, no garden
   const walls = look.style === "apartment" ? { x0: 70, x1: 970 } : { x0: 112, x1: 928 };
   if (hmLast.key !== key) hmLast = { key, ...hmHouseSvg({ ...look, floors: levels, ...walls, short, rh: 156, u: "hmh" }) };
   return hmLast;
 };
+/** What the short building saves (house-fit.js), for the house drawn last. */
+export const hmSpare = () => hmLast?.spare;
 /** The rooms over their drawing: a name, a temperature, what is wrong. */
 const hmTags = (c, places, rooms) =>
   places
@@ -72,7 +71,7 @@ const hmCutaway = (c, levels) => {
   const floors = hmFloors(c, levels);
   if (!floors.length) return hmCard("", "", hmEmpty("no_rooms"));
   const { settings, inv, hass, night } = c;
-  const { svg, ratio, places } = hmDrawn({ floors, lived: inv.mode === "occupied", night, style: settings.style, label: hmTe("house") });
+  const { svg, ratio, places } = hmDrawn({ floors, short: !!c.short, lived: inv.mode === "occupied", night, style: settings.style, label: hmTe("house") });
   const rooms = floors.flatMap((f) => f.rooms);
   const crowd = Math.max(...floors.map((f) => f.rooms.length));
   const tags = hmTags(c, places, rooms);

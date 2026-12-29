@@ -17,6 +17,7 @@ import "./room-drag.js";
 import "./fold.js";
 import "./widgets.js";
 import "./illustrations.js";
+import "./house-fit.js";
 import "./tabs.js";
 import "./styles.js";
 import "./camera-frigate.js";

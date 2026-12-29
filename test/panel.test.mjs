@@ -552,6 +552,34 @@ test("a short building has the same rooms, without the floors of the neighbours"
   const room = (d) => d.places.map((p) => [p.left, p.width, (p.height * 1040) / d.ratio].map((v) => v.toFixed(1)));
   const [full, short] = [draw("apartment", false), draw("apartment", true)];
   assert.ok(1040 / full.ratio - 1040 / short.ratio > 200);
+  assert.ok(Math.abs(full.spare - (1 / full.ratio - 1 / short.ratio)) < 1e-9, "what it saves, for house-fit.js");
   assert.deepEqual(room(short), room(full));
   assert.equal(draw("chalet", true).svg, draw("chalet", false).svg, "the other houses have none");
+});
+
+test("the building goes without its neighbours' floors when the whole of it does not fit on the screen", async () => {
+  const kept = [globalThis.innerWidth, globalThis.innerHeight];
+  let drawn = 0;
+  // 800 px wide; the garden under it ends 100 px lower
+  const p = await open("overview", makeHass({}, { ...inventory, settings: { ...inventory.settings, style: "apartment" } }));
+  p._render = () => (drawn += 1);
+  const saved = 800 * hm.hmHouseSvg({ floors: [{ rooms: [{ type: "living" }] }], style: "apartment" }).spare;
+  const box = (more) => ({ getBoundingClientRect: () => ({ width: 800, bottom: 900 + more - (p._short ? saved : 0) }) });
+  p.shadowRoot.querySelector = (q) => box(q.endsWith(".yard") ? 100 : 0);
+  const at = (width, height) => {
+    Object.assign(globalThis, { innerWidth: width, innerHeight: height });
+    p._fitHouse();
+    return !!p._short;
+  };
+  try {
+    assert.equal(at(1440, 1000), false, "it fits");
+    assert.equal(at(1440, 999), true, "the garden would be out");
+    assert.equal(at(1440, 999), true);
+    assert.equal(at(1440, 1010), true, "not back for a scrollbar");
+    assert.equal(at(1440, 1024), false);
+    assert.equal(drawn, 2, "drawn again when it changes, only then");
+    assert.equal(at(390, 700), false, "a phone keeps it whole");
+  } finally {
+    Object.assign(globalThis, { innerWidth: kept[0], innerHeight: kept[1] });
+  }
 });
