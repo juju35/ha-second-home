@@ -412,7 +412,7 @@ test("two rooms hidden in a row, before the first answer: both stay; one refused
 
 test("the window of the pictures: automatic first, then what the search leaves", () => {
   const kinds = (query, more = {}) => [...hm.hmPickHtml({ name: "<i>Den", told: null, pick: "", query, night: false, ...more }).matchAll(/data-pick="(\w*)" aria-pressed="(\w+)"/g)].map((m) => `${m[1]}:${m[2]}`);
-  assert.equal(kinds("").length, 29);
+  assert.equal(kinds("").length, 30);
   assert.deepEqual(kinds("BATHR"), [":true", "bathroom:false"]);
   assert.deepEqual(kinds("bathr", { pick: "bathroom" }), [":false", "bathroom:true"]);
   assert.doesNotMatch(hm.hmPickHtml({ name: "<i>Den", told: null, pick: "", query: "<zz>", night: false }), /<i>Den|<zz>/);
@@ -420,7 +420,7 @@ test("the window of the pictures: automatic first, then what the search leaves",
 
 // Where each kind of room can really be, on every floor and with every setting, against the table written out here
 const TABLE = {
-  "living lounge dining baby hall attic balcony veranda": ["inside"],
+  "living lounge open_plan dining baby hall attic balcony veranda": ["inside"],
   "bedroom kids teen games cinema bathroom laundry corridor cellar": ["inside", "basement"],
   kitchen: ["inside", "outside"],
   "office guest gym toilet garage workshop pool": ["inside", "basement", "outside"],
@@ -441,7 +441,7 @@ const everyPlace = (check) => {
             check({ levels, on, kind, said, at, can, told: can.find((to) => SAYS[to] === said) });
             n++;
           }
-  assert.equal(n, 1276);
+  assert.equal(n, 1320);
 };
 /** The places offered: those of the table and the one it goes to by itself, no choice with a single one. */
 const offered = (can, auto) => {
