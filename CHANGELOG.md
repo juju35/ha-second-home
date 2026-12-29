@@ -10,6 +10,7 @@
 - **Before leaving**: a camera made private is no longer said offline when it stops answering meanwhile, as Reolink's do.
 
 ### Performance
+- The panel opens faster the first time after an update, away from home above all: Home Assistant now sends the files of the integration compressed, 200 KB instead of 640 KB
 - Dual lens cameras: the cameras of the home are read once, no longer at every state change.
 - Optical zoom: the bounds of the slider are written only when they change, no longer at every state change.
 

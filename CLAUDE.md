@@ -82,6 +82,8 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - `src/second-home-panel/camera/` comes from ha-security-panel (`hc*` names, `hm-camera-*` elements): `hm-camera-wall` plays the large camera; the panel makes one, puts it in `[data-live]` and draws the rest around it (`hmFillAround`), so its stream goes on. The strings are the panel's `cam_*` keys.
 - A tab returns its blocks through `b(id, html)`: only the blocks that changed are drawn again.
 - Tests evaluate the bundle (`test/load.mjs`), not a source file; mock data for the tests and the screenshots lives in `scripts/mock-states.mjs` (neutral names only).
+- The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
+  installed release by hand means removing its `.gz` too.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
