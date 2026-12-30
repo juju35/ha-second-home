@@ -153,6 +153,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
   }
 
   _goDay(day) {
+    this._hold();
     this._run(false);
     this._loaded = false;
     for (const cam of this._cams.values()) {
@@ -301,7 +302,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
     };
     v.onerror = () => {
       if (!(cam.hlsEl || v.getAttribute('src')) || this._loadWhole(cam)) return;
-      this._urls.delete(cam.clip?.id);
+      if (cam.clip) this._forget(cam.clip.id);
       cam.failed = true;
       this._note(cam);
     };
@@ -340,7 +341,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
           live,
           onFatal: (el) => {
             if (cam.hlsEl !== el || this._loadWhole(cam)) return;
-            this._urls.delete(cam.clip?.id);
+            if (cam.clip) this._forget(cam.clip.id);
             cam.failed = true;
             this._note(cam);
           },
@@ -353,10 +354,11 @@ export class HmRecordingsAll extends HmRecordingsBase {
         cam.hlsEl = mounted.el;
         cam.media = mounted.video || cam.video;
         if (mounted.video) this._bindCamVideo(cam, mounted.video);
+        else if (this._loadWhole(cam)) return; // no player for it here
       }
     } catch (_e) {
       if (wait.signal.aborted) return;
-      this._urls.delete(clip.id);
+      this._forget(clip.id);
       cam.failed = true;
     }
     Object.assign(cam, { asked: false, copying: false });
@@ -376,6 +378,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
     this._unseen = false;
     this._frame = true;
     this._drawn = {};
+    this._takeOver();
     const t = (k) => hmEsc(this._t(k));
     const btn = (act, icon, key) => `<button data-act="${act}" title="${t(key)}" aria-label="${t(key)}"><ha-icon icon="${icon}"></ha-icon></button>`;
     const full = typeof this.requestFullscreen === 'function';
@@ -416,14 +419,15 @@ export class HmRecordingsAll extends HmRecordingsBase {
     const chip = (key, label, on) => `<button class="chip${on ? ' on' : ''}" data-act="cam" data-key="${hmEsc(key)}" aria-pressed="${on}">${hmEsc(label)}</button>`;
     this._set('.bar', `${this._dayBar(days, this._day)}${chip('', this._t('rec_all'), true)}${this._sources.map((s) => chip(s.key, s.title, false)).join('')}`);
     const any = [...this._cams.values()].some((c) => c.clips.length);
-    for (const sel of ['.stage', '.lanes', '.hours']) this._q(sel).hidden = !any;
-    this._q('.none').hidden = any;
-    this._q('.none').textContent = this._error ? this._t('rec_error', { e: this._error }) : this._t(this._loading || !this._days ? 'rec_loading' : days.length ? 'rec_none' : 'rec_no_days');
+    for (const sel of ['.stage', '.lanes', '.hours']) this._write(this._q(sel), 'hidden', !any);
+    this._write(this._q('.none'), 'hidden', any);
+    this._write(this._q('.none'), 'textContent', this._error ? this._t('rec_error', { e: this._error }) : this._t(this._loading || !this._days ? 'rec_loading' : days.length ? 'rec_none' : 'rec_no_days'));
     const pct = (s) => ((s / HM_REC_DAY) * 100).toFixed(3);
     const line = ({ source, clips }) => `<span>${hmEsc(source.title)}</span><div data-key="${hmEsc(source.key)}">${clips.map((c, i) => `<i style="left:${pct(c.start)}%;width:${pct(Math.min(HM_REC_DAY, hmRecEnd(c, clips[i + 1])) - c.start)}%"></i>`).join('')}</div>`;
     this._set('.lanes', `${[...this._cams.values()].map(line).join('')}<div class="cursor"><b></b></div><span class="scrub" hidden></span>`);
     this._set('.hours', this._hours());
     this._drawClock();
+    if (!this._loading && this._days) this._release();
   }
 
   _drawClock() {
@@ -431,10 +435,12 @@ export class HmRecordingsAll extends HmRecordingsBase {
     const clock = this._clock(this._at, true);
     if (this._q('.clock').textContent !== clock) this._q('.clock').textContent = clock;
     const cursor = this._q('.cursor b');
-    if (cursor) cursor.style.left = `${((this._at / HM_REC_DAY) * 100).toFixed(3)}%`;
+    if (cursor) this._write(cursor.style, 'left', `${Number(((this._at / HM_REC_DAY) * 100).toFixed(3))}%`);
     const lanes = this._q('.lanes');
-    lanes.setAttribute('aria-valuenow', String(Math.floor(this._at)));
-    lanes.setAttribute('aria-valuetext', clock);
+    if (lanes.getAttribute('aria-valuetext') !== clock) {
+      lanes.setAttribute('aria-valuenow', String(Math.floor(this._at)));
+      lanes.setAttribute('aria-valuetext', clock);
+    }
     const icon = (act, name, key) => {
       const b = this._q(`.ctl [data-act="${act}"]`);
       const i = b.querySelector('ha-icon');
@@ -446,7 +452,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
     icon('play', this._playing ? 'mdi:pause' : 'mdi:play', this._playing ? 'rec_pause' : 'rec_play');
     icon('sound', this._muted ? 'mdi:volume-off' : 'mdi:volume-high', 'rec_sound');
     const speed = this._q('.ctl [data-act="speed"]');
-    speed.textContent = `${this._speed.toLocaleString(this._lang)}×`;
+    this._write(speed, 'textContent', `${this._speed.toLocaleString(this._lang)}×`);
     speed.classList.toggle('on', this._speed !== 1);
   }
 
@@ -484,6 +490,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
     } else if (act === 'cam' && key) {
       // That camera alone, at the same moment
       if (this.shadowRoot.fullscreenElement) document.exitFullscreen();
+      this._handOver();
       this.dispatchEvent(new CustomEvent('hm-recordings-camera', { detail: { key, day: this._day, at: this._at }, bubbles: true, composed: true }));
     }
   }
