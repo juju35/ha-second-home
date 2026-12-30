@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.1 - 2026-12-30
+
+### Fixes
+- **Home Assistant's app for the Mac**: the cameras no longer stop at an error (*':fullscreen' is not a valid selector*) as the page opens. Its pages have no fullscreen of their own, and the buttons over the small images had lost their size and their place.
+
 ## 1.13.0 - 2026-12-30
 
 ### Features

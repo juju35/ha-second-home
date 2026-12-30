@@ -596,3 +596,23 @@ test("before leaving: a camera made private or asleep is no fault, one that is g
   assert.equal(ok("off"), false);
   assert.equal(ok("off", "on"), true);
 });
+
+test("cameras: the wall opens in Home Assistant's app for the Mac, where `:fullscreen` is an error", () => {
+  const el = Object.create(defined.get("hm-camera-wall").prototype);
+  el.getRootNode = () => ({});
+  el.matches = () => {
+    throw new SyntaxError("':fullscreen' is not a valid selector.");
+  };
+  assert.equal(el._wallFull(), false);
+  el.getRootNode = () => ({ webkitFullscreenElement: el });
+  assert.equal(el._wallFull(), true);
+  el.matches = () => true;
+  assert.equal(el._wallFull(), true);
+});
+
+// A page of Home Assistant's app for the Mac knows no `:fullscreen`: the whole rule is lost, unless it is in an `:is()`
+test("no style is lost where `:fullscreen` is unknown", () => {
+  const code = readFileSync(new URL("../custom_components/second_home/frontend/second-home-panel.js", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!code.includes(":not(:fullscreen)"), "in a :not()");
+  assert.deepEqual(code.match(/[\w\])][^{};()\n]*,[^{};()\n]*:fullscreen[^{};()]*\{/g), null, "in a list with others");
+});
