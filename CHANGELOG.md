@@ -9,6 +9,7 @@
 - **Fullscreen**, with both cameras large: swipe the image, or press the left and right arrow keys, to go to the other one.
 - **Recordings**: previous and next buttons, a recording that follows within 5 seconds plays by itself, the hour under the pointer on the 24 hours, and the keyboard (Space, arrows, M, F).
 - **Before leaving**: a battery camera asleep is no longer said offline.
+- Contributed by @damien51 (juju35/ha-camera#181, juju35/ha-camera#182, juju35/ha-camera#183): thank you!
 
 ### Performance
 - What a camera's device offers is looked for once, no longer at every state change of the home.
