@@ -41,7 +41,7 @@ export { hmHouseSvg, hmRoomSvg } from "./house.js";
 export { HM_ILLUSTRATIONS, hmPickHtml } from "./illustrations.js";
 export { hmDeal, hmDragRow } from "./room-drag.js";
 export { hmAutos, hmBeforeLeaving, hmCameras, hmChoices, hmFit, hmMove, hmPlace, hmWhere, hmLows, hmMonth, hmPast, hmUsed } from "./model.js";
-export { hmRecAt, hmRecClips, hmRecConf, hmRecCopied, hmRecDayOf, hmRecDays, hmRecPath, hmRecReady, hmRecSources, hmRecTapo, hmRecTimes } from "./recordings-source.js";
+export { HM_REC_TRIGGER_ICONS, hmRecAltQuality, hmRecAt, hmRecAuto, hmRecClips, hmRecConf, hmRecCopied, hmRecDayOf, hmRecDays, hmRecIsHls, hmRecPath, hmRecReady, hmRecReolink, hmRecSources, hmRecTapo, hmRecTimes, hmRecTriggers } from "./recordings-source.js";
 export { hmRecEnd, hmRecNext, hmRecOn } from "./recordings-all.js";
 export { hmSeen } from "./camera-frigate.js";
 export { HM_LOOKS } from "./tabs.js";

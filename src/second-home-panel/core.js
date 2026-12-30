@@ -9,7 +9,7 @@
  * English is built in; the other languages are loaded on demand from /second_home/i18n/<lang>.json.
  */
 
-export const SECOND_HOME_VERSION = "1.11.0";
+export const SECOND_HOME_VERSION = "1.12.0";
 export const HM_TABS = ["overview", "arrival", "rooms", "events", "visits", "settings"];
 export const HM_ACCENT = "#2f62b5";
 
@@ -415,6 +415,28 @@ export const HM_EN = {
   cam_lamp_on: "Light on: tap to turn it off",
   cam_lamp_off: "Light off: tap to turn it on",
   cam_frigate_down: "Frigate unavailable",
+  rec_prev: "Previous recording",
+  rec_next: "Next recording",
+  rec_storage: "Storage used",
+  st_alert: "Alert",
+  ev_group_person: "Person",
+  ev_group_vehicle: "Vehicle",
+  ev_group_animal: "Animal",
+  obj_package: "Package",
+  hd: "HD",
+  sd: "SD",
+  cam_settings: "Camera settings",
+  cam_day_night: "Day and night",
+  cam_lamp_mode: "Floodlight",
+  cam_auto_reply: "Automatic reply",
+  cam_chime: "Doorbell chime",
+  cam_reply: "Quick reply",
+  cam_asleep: "Asleep",
+  cam_charging: "Charging",
+  cam_wifi: "Weak Wi-Fi",
+  cam_pre_siren: "Warn first",
+  cam_ptz_guard: "Back to the guard position",
+  cam_ptz_patrol: "Patrol",
 };
 
 /** HTML-escaped text, for every value written into the panel. */

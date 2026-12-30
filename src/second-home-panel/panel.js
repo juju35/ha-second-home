@@ -11,7 +11,8 @@ import { hmDeal, hmDragRow } from "./room-drag.js";
 import { HM_PLACES, hmAutos, hmCameras, hmMove, hmPlaced, hmSwitches, hmWhere } from "./model.js";
 import { hmPicker, hmPickerKeep } from "./illustrations.js";
 import { HM_FRIGATE_SD, hmFillAround, hmSeen } from "./camera-frigate.js";
-import { hmRecConf, hmRecSources, hmRecTapo } from "./recordings-source.js";
+import { hcStorage } from "./camera/entity-discovery.js";
+import { hmRecAuto, hmRecConf, hmRecSources } from "./recordings-source.js";
 
 const HM_TAB_ICONS = Object.fromEntries(HM_TABS.map((t) => [t, HM_PATHS[t === "settings" ? "cog" : t]]));
 const HM_DRAW = { overview: hmOverview, arrival: hmArrival, rooms: hmRoomsTab, events: hmEvents, visits: hmVisits, settings: hmSettings };
@@ -283,15 +284,15 @@ export class SecondHome extends HTMLElement {
     return t === "night" || (t !== "day" && !!this._hass.themes?.darkMode);
   }
   // ── The recordings of the cameras (juju35/ha-camera#151) ──
-  /** Where they are: the folders of the settings, else the SD cards of Tapo Cameras. */
+  /** Where they are: the folders of the settings, else the storage of Tapo Cameras or Reolink. */
   _recSources() {
     const hass = this._hass;
     if (this._inv.settings.recordings_admin_only && !hass.user?.is_admin) return [];
     const set = this._inv.settings.recordings || {};
     // A Frigate camera has the recordings of the camera it reads, which is not in the list
-    const own = (id) => (id ? hmRecConf(set[id]) || hmRecTapo(hass, id) : null);
+    const own = (id) => (id ? hmRecConf(set[id]) || hmRecAuto(hass, id) : null);
     const native = this._inv.roles.camera_native || {};
-    const cams = this._inv.roles.cameras.map((id) => ({ key: id, name: hass.states[id]?.attributes?.friendly_name || id, recordings: own(id) || own(native[id]) }));
+    const cams = this._inv.roles.cameras.map((id) => ({ key: id, name: hass.states[id]?.attributes?.friendly_name || id, recordings: own(id) || own(native[id]), storage: hcStorage(hass, {}, id) || (native[id] ? hcStorage(hass, {}, native[id]) : null) }));
     return hmRecSources(hass, cams, () => this._render());
   }
   /** Their card, under the security: a line, unfolded into the timeline (hm-recordings), or every camera at the same moment (hm-recordings-all). It is kept from one drawing to

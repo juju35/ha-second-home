@@ -33,10 +33,34 @@ function hcOwnOrParent(hass, cameraId, find) {
 // button.salon_gauche is the move_left button) only keep the English key in the registry.
 export function hcSibling(hass, cameraId, domain, suffix) {
   const key = suffix.replace(/^_/, '');
-  return hcOwnOrParent(hass, cameraId, (all) => {
-    const ids = all.filter((id) => id.startsWith(`${domain}.`));
-    return ids.find((id) => id.endsWith(suffix)) || ids.find((id) => hass.entities[id]?.translation_key === key);
-  });
+  return hcFound(hass, cameraId, suffix, domain, () =>
+    hcOwnOrParent(hass, cameraId, (all) => {
+      const ids = all.filter((id) => id.startsWith(`${domain}.`));
+      return ids.find((id) => id.endsWith(suffix)) || ids.find((id) => hass.entities[id]?.translation_key === key);
+    }),
+  );
+}
+
+// What the registries alone tell is looked for once: Home Assistant sends every state change of the home, the registries
+// only when they change.
+const hcFoundIn = new WeakMap();
+// Maps in maps, never a key put together: that would cost more than the search in a small home.
+const hcMapIn = (map, key) => map.get(key) || map.set(key, new Map()).get(key);
+export function hcFound(hass, cameraId, what, domain, find) {
+  const reg = hass?.entities;
+  if (!reg) return find();
+  let kept = hcFoundIn.get(reg);
+  if (!kept || kept.devices !== hass.devices) {
+    kept = { devices: hass.devices, map: new Map() };
+    hcFoundIn.set(reg, kept);
+  }
+  const map = hcMapIn(hcMapIn(kept.map, cameraId), what);
+  let found = map.get(domain);
+  if (found === undefined) {
+    found = find() ?? null;
+    map.set(domain, found);
+  }
+  return found ?? undefined;
 }
 
 // An entity of the camera's device by its translation key alone (for keys too common to match on the entity id)
@@ -118,6 +142,10 @@ export function hcPtz(hass, cam, cameraId, frigateId) {
       if (!(found.left || found.right || found.up || found.down)) continue;
       const stop = hcSibling(hass, cameraId, 'button', `_${prefix}_stop`);
       if (stop) found.stop = stop;
+      const guard = hcSibling(hass, cameraId, 'button', '_guard_go_to');
+      if (guard) found.guard = guard;
+      const patrol = hcSibling(hass, cameraId, 'switch', '_ptz_patrol');
+      if (patrol) found.patrol = patrol;
       return found;
     }
     return null;
@@ -149,7 +177,7 @@ export function hcLens(hass, cam, cameraId, frigateId) {
   const reg = hass?.entities;
   const device = reg?.[cameraId]?.device_id;
   // Never a digital zoom, which may sit beside the lens' own
-  const own = device ? hcDeviceEntities(reg, device).filter((id) => !/digital_zoom/.test(`${id} ${reg[id]?.translation_key}`)) : [];
+  const own = device ? hcFound(hass, cameraId, 'lens', '', () => hcDeviceEntities(reg, device).filter((id) => !/digital_zoom/.test(`${id} ${reg[id]?.translation_key}`))) : [];
   const find = (domain, ...keys) => own.find((id) => id.startsWith(`${domain}.`) && keys.some((k) => id.endsWith(`_${k}`) || reg[id]?.translation_key === k));
   const level = find('number', 'zoom', 'zoom_level');
   if (level) return { level };
@@ -183,6 +211,129 @@ export function hcMotion(hass, cam, cameraId) {
   return sensors.filter(
     (id) => HC_MOTION_CLASSES.includes(hass.states?.[id]?.attributes?.device_class) || /(motion|occupancy|person)/.test(id),
   );
+}
+
+// AI & perimeter detections of the camera's device (Reolink: intrusion, crossline, linger, face, person, package…).
+// Kept separate from hcMotion so existing motion rules (e.g. Tapo) stay unchanged.
+export const HC_DETECT_KEYS = [
+  'visitor',
+  'intrusion_person', 'intrusion_vehicle', 'intrusion_dog_cat',
+  'crossline_person', 'crossline_vehicle', 'crossline_dog_cat',
+  'linger_person', 'linger_vehicle', 'linger_dog_cat',
+  'taken_item', 'forgotten_item',
+  'face', 'person', 'package', 'vehicle', 'non-motor_vehicle', 'pet', 'animal',
+];
+export const HC_DETECT_ICONS = {
+  visitor: 'mdi:doorbell-video',
+  intrusion: 'mdi:shield-alert-outline',
+  crossline: 'mdi:shield-alert-outline',
+  linger: 'mdi:timer-alert-outline',
+  taken_item: 'mdi:package-variant-remove',
+  forgotten_item: 'mdi:package-variant-closed-plus',
+  face: 'mdi:face-recognition',
+  person: 'mdi:walk',
+  package: 'mdi:package-variant-closed',
+  vehicle: 'mdi:car',
+  'non-motor_vehicle': 'mdi:bicycle',
+  pet: 'mdi:paw',
+  animal: 'mdi:paw',
+  motion: 'mdi:motion-sensor',
+};
+export const HC_DETECT_SUB_ICONS = {
+  dog: 'mdi:dog',
+  cat: 'mdi:cat',
+  motorcycle: 'mdi:motorbike',
+  motorbike: 'mdi:motorbike',
+  bicycle: 'mdi:bicycle',
+  truck: 'mdi:truck',
+  pickup: 'mdi:truck',
+  bus: 'mdi:bus',
+};
+export function hcDetectTypes(hass, cam, cameraId) {
+  if (cam.motion === false) return null;
+  const out = {};
+  for (const k of ['person', 'animal', 'vehicle']) {
+    const id = hcSibling(hass, cameraId, 'sensor', `_${k}_type`);
+    if (id) out[k] = id;
+  }
+  return Object.keys(out).length ? out : null;
+}
+export function hcDetectSub(hass, detectTypes, kind) {
+  if (!detectTypes) return null;
+  const group = kind === 'pet' || kind === 'animal' ? 'animal' : kind === 'vehicle' || kind === 'non-motor_vehicle' ? 'vehicle' : kind === 'person' || kind === 'face' ? 'person' : null;
+  const id = group && detectTypes[group];
+  const raw = id ? hass?.states?.[id]?.state : null;
+  if (!raw || /^(unknown|unavailable|none)$/i.test(raw)) return null;
+  const key = String(raw).trim().toLowerCase();
+  return { key, text: String(raw).trim(), icon: HC_DETECT_SUB_ICONS[key] || null };
+}
+const hcDetectNorm = (k) => String(k || '').replace(/^((?:intrusion|crossline|linger)_(?:person|vehicle|dog_cat))_\d+$/, '$1');
+export function hcDetectKind(hass, id) {
+  const key = hcDetectNorm(hass?.entities?.[id]?.translation_key || '');
+  if (HC_DETECT_ICONS[key]) return key;
+  const prefix = /^(intrusion|crossline|linger)_/.exec(key)?.[1];
+  if (prefix) return prefix;
+  const clean = String(id).replace(/_\d+$/, '');
+  return HC_DETECT_KEYS.find((k) => clean.endsWith(`_${k}`))?.replace(/^(intrusion|crossline|linger)_.*$/, '$1') || 'motion';
+}
+export function hcDetect(hass, cam, cameraId) {
+  if (cam.motion === false) return [];
+  const reg = hass?.entities;
+  return hcFound(hass, cameraId, 'detect', '', () => {
+    const rank = (id) => HC_DETECT_KEYS.indexOf(hcDetectNorm(reg?.[id]?.translation_key));
+    return hcDeviceSensors(hass, cameraId).filter((id) => rank(id) >= 0).sort((a, b) => rank(a) - rank(b));
+  });
+}
+
+// Reolink doorbell quick reply select, battery level/state sensors, sleep state sensor and live controls.
+export function hcReply(hass, cam, cameraId) {
+  if (cam.reply === false) return null;
+  return cam.reply || hcSibling(hass, cameraId, 'select', '_play_quick_reply_message') || null;
+}
+export function hcBattery(hass, cam, cameraId) {
+  if (cam.battery === false) return null;
+  if (cam.battery) return cam.battery;
+  return (
+    hcOwnOrParent(hass, cameraId, (ids) =>
+      ids.find((id) => id.startsWith('sensor.') && hass.states?.[id]?.attributes?.device_class === 'battery'),
+    ) || null
+  );
+}
+export function hcSleep(hass, cam, cameraId) {
+  if (cam.sleep === false) return null;
+  return cam.sleep || hcSibling(hass, cameraId, 'binary_sensor', '_sleep') || null;
+}
+export function hcBatteryState(hass, cam, cameraId) {
+  if (cam.battery_state === false) return null;
+  return cam.battery_state || hcSibling(hass, cameraId, 'sensor', '_battery_state') || null;
+}
+export function hcManualRecord(hass, cam, cameraId) {
+  if (cam.manual_record === false) return null;
+  return cam.manual_record || hcSibling(hass, cameraId, 'switch', '_manual_record') || null;
+}
+export function hcDayNight(hass, cam, cameraId) {
+  if (cam.day_night === false) return null;
+  return cam.day_night || hcSibling(hass, cameraId, 'select', '_day_night_mode') || null;
+}
+export function hcFloodlightMode(hass, cam, cameraId) {
+  if (cam.floodlight_mode === false) return null;
+  return cam.floodlight_mode || hcSibling(hass, cameraId, 'select', '_floodlight_mode') || null;
+}
+export function hcPreSiren(hass, cam, cameraId) {
+  if (cam.pre_siren === false) return null;
+  return cam.pre_siren || hcSibling(hass, cameraId, 'button', '_pre_siren') || null;
+}
+export function hcWifiSignal(hass, cam, cameraId) {
+  if (cam.wifi_signal === false) return null;
+  return cam.wifi_signal || hcSibling(hass, cameraId, 'sensor', '_wifi_signal') || null;
+}
+export function hcAutoReply(hass, cam, cameraId) {
+  if (cam.auto_reply === false) return null;
+  return cam.auto_reply || hcSibling(hass, cameraId, 'select', '_auto_quick_reply_message') || null;
+}
+export function hcDoorbellChime(hass, cam, cameraId) {
+  if (cam.chime === false) return null;
+  return cam.chime || hcSibling(hass, cameraId, 'switch', '_doorbell_button_sound') || null;
 }
 
 // Sound detections of the camera's device (Tapo Cameras: baby crying, barking, meowing, glass breaking; Reolink: cry):
@@ -237,6 +388,10 @@ export function hcSiren(hass, cam, cameraId) {
 export function hcTrack(hass, cam, cameraId) {
   if (cam.track === false) return null;
   return cam.track || hcSibling(hass, cameraId, 'switch', '_auto_track') || hcSibling(hass, cameraId, 'switch', '_auto_tracking') || null;
+}
+export function hcStorage(hass, cam, cameraId) {
+  if (cam.storage === false) return null;
+  return cam.storage || hcSibling(hass, cameraId, 'sensor', '_sd_storage') || hcSibling(hass, cameraId, 'sensor', '_hdd_storage') || null;
 }
 
 // Streams of one device (Reolink: Fluent, Balanced, Clear; UniFi Protect: High, Medium, Low; ONVIF: profiles):

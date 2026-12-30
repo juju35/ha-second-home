@@ -181,8 +181,9 @@ export const hmBeforeLeaving = (c, levels) => {
   const { states } = c.hass;
   const r = c.inv.roles;
   const out = hmReady(c, levels).filter((x) => ["pipes", "safe", "internet"].includes(x.key));
-  // One made private is unavailable on purpose (Reolink)
-  if (r.cameras.length) out.push({ key: "cameras", ok: r.cameras.every((id) => hmValid(states[id]) || hcHidden(c.hass, hcCamera(c.hass, id, 0))) });
+  // One made private, or asleep on its battery, is unavailable on purpose (Reolink)
+  const rests = (cam) => hcHidden(c.hass, cam) || hmIsOn(c.hass, cam.sleep);
+  if (r.cameras.length) out.push({ key: "cameras", ok: r.cameras.every((id) => hmValid(states[id]) || rests(hcCamera(c.hass, id, 0))) });
   const flat = r.batteries.map((id) => [id, hmNum(states[id])]).filter(([, n]) => n !== null);
   if (flat.length) {
     const [id, n] = flat.sort((a, b) => a[1] - b[1])[0];
@@ -193,10 +194,10 @@ export const hmBeforeLeaving = (c, levels) => {
   return out;
 };
 /** The camera shown big: the one picked, else the one that sees something move, else the first. */
-/** What turns the cameras off (privacy, power): watched too, as the large place goes to one that films. */
+/** What turns the cameras off (privacy, power, sleep): watched too, as the large place goes to one that films. */
 export const hmSwitches = (hass, ids) => ids.flatMap((id) => {
   const cam = hcCamera(hass, id, 0);
-  return [cam.privacy, cam.power].filter(Boolean);
+  return [cam.privacy, cam.power, cam.sleep].filter(Boolean);
 });
 /** The cameras, each with its entry for the wall that plays it: the two lenses of one count as one (`second`), and a
  *  lighter stream of a camera listed beside it is left out. */

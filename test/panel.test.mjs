@@ -584,14 +584,15 @@ test("the building goes without its neighbours' floors when the whole of it does
   }
 });
 
-test("before leaving: a camera made private is no fault, one that is gone is", () => {
-  const reg = { "camera.salon_net": "main", "switch.salon_mode_prive": "privacy_mode" };
+test("before leaving: a camera made private or asleep is no fault, one that is gone is", () => {
+  const reg = { "camera.salon_net": "main", "switch.salon_mode_prive": "privacy_mode", "binary_sensor.salon_sleep": "sleep" };
   const entities = Object.fromEntries(Object.entries(reg).map(([id, translation_key]) => [id, { entity_id: id, device_id: "salon", platform: "reolink", translation_key }]));
-  const ok = (privacy) => {
-    const states = { "camera.salon_net": { state: "unavailable", attributes: {} }, "switch.salon_mode_prive": { state: privacy, attributes: {} } };
+  const ok = (privacy, sleep = "off") => {
+    const states = { "camera.salon_net": { state: "unavailable", attributes: {} }, "switch.salon_mode_prive": { state: privacy, attributes: {} }, "binary_sensor.salon_sleep": { state: sleep, attributes: {} } };
     const roles = { leaks: [], smoke: [], batteries: [], cameras: ["camera.salon_net"] };
     return hm.hmBeforeLeaving({ hass: { states, entities, devices: {} }, inv: { roles, steps: [] }, settings: {}, forecast: [] }, []).find((x) => x.key === "cameras").ok;
   };
   assert.equal(ok("on"), true);
   assert.equal(ok("off"), false);
+  assert.equal(ok("off", "on"), true);
 });
