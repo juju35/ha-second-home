@@ -5,6 +5,7 @@ import { hmHouseSvg, hmYardSvg } from "./house.js";
 import { hmRoomPicture } from "./illustrations.js";
 import { hmHomeSvg } from "./scene.js";
 import { HM_EVENT, hmAutos, hmBeforeLeaving, hmCameras, hmChoices, hmColdest, hmFloors, hmLows, hmMean, hmMonth, hmPast, hmPlaced, hmHow, hmKnown, hmOuter, hmReady, hmRooms, hmShown, hmTone, hmUsed, hmWhere } from "./model.js";
+import { hmRecAuto } from "./recordings-source.js";
 import { hmBtn, hmCall, hmCard, hmCurve, hmDot, hmEmpty, hmFig, hmFigs, hmIcon, hmRow, hmRows, hmStepper, hmSwitch } from "./widgets.js";
 
 const HM_TYPE_ICONS = {
@@ -482,13 +483,13 @@ export const hmSettings = (c, b) => {
     row(hmTe("set_badge"), flag("badge")),
     row(hmTe("set_admin"), flag("admin_only")),
   ];
-  // The recordings of each camera: the folder they are in, unless they are found by themselves (Tapo Cameras)
+  // The recordings of each camera: the folder they are in, unless they are found by themselves (Tapo Cameras, Reolink)
   // A folder set for the native camera of a Frigate one is still its own
   const native = r.camera_native || {};
-  const tapo = (id) => hass.entities?.[id]?.platform === "tapo_cameras";
+  const own = (id) => !!id && !!hmRecAuto(hass, id);
   const folders = r.cameras
     .map((id) => (s.recordings?.[native[id]] && !s.recordings[id] ? native[id] : id))
-    .filter((id) => s.recordings?.[id] || !(tapo(id) || tapo(native[id])))
+    .filter((id) => s.recordings?.[id] || !(own(id) || own(native[id])))
     .map((id) => `<label class="field">${hmTe("rec_folder")} · ${hmEsc(hmNameOf(c, id))}<input type="text" data-recordings="${hmEsc(id)}" maxlength="500" placeholder="/media/…" value="${hmEsc(s.recordings?.[id] || "")}"></label>`)
     .join("");
   // The Frigate cameras: what plays them

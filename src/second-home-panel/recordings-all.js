@@ -19,8 +19,8 @@ const HM_ALL_STYLE = `
   .all { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
   @container (max-width: 640px) { .all { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } }
   .cam { position: relative; aspect-ratio: 16 / 9; min-height: 0; border-radius: 10px; overflow: hidden; background: #14171c; cursor: pointer; }
-  .cam video { width: 100%; height: 100%; display: block; object-fit: cover; }
-  .cam:not(.on) video { visibility: hidden; }
+  .cam video, .cam ha-hls-player { width: 100%; height: 100%; display: block; object-fit: cover; --video-max-height: 100%; }
+  .cam:not(.on) :is(video, ha-hls-player) { visibility: hidden; }
   .cam .name, .cam .off { position: absolute; font-size: 12px; pointer-events: none; }
   .cam .name { left: 8px; bottom: 8px; max-width: calc(100% - 16px); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: #fff; padding: 3px 10px; border-radius: 999px; background: rgba(14,16,20,.55); }
   .cam .off { inset: 0; display: grid; place-items: center; padding: 8px 8px 28px; text-align: center; color: rgba(255,255,255,.65); }
@@ -34,6 +34,7 @@ const HM_ALL_STYLE = `
   .lanes div { position: relative; height: 20px; border-radius: 6px; overflow: hidden; background: var(--secondary-background-color, rgba(127,127,127,.12)); }
   .lanes i { position: absolute; top: 3px; bottom: 3px; min-width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--a) 65%, transparent); }
   .lanes .cursor { position: absolute; top: -2px; bottom: -2px; left: 96px; right: 0; height: auto; overflow: visible; background: none; pointer-events: none; }
+  .lanes .scrub { top: -4px; transform: translate(-50%, -100%); }
   .cursor b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--warning-color, #ffa600); }
   .hours { margin-left: 96px; }
   .stage:fullscreen { background: #000; padding: 6px; box-sizing: border-box; }
@@ -56,11 +57,7 @@ export function hmRecNext(lists, at) {
 export class HmRecordingsAll extends HmRecordingsBase {
   constructor() {
     super();
-    this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
-    this.shadowRoot.addEventListener('keydown', (ev) => this._key(ev));
-    this._sources = [];
     this._cams = new Map(); // key → { source, days, clips, el, video, clip }
-    this._speed = 1;
     this._muted = true;
     this._at = 0;
   }
@@ -93,6 +90,12 @@ export class HmRecordingsAll extends HmRecordingsBase {
     cam.wait?.abort();
     cam.clip = null;
     this._note(cam);
+    if (cam.hlsEl) {
+      cam.hlsEl.remove();
+      cam.hlsEl = null;
+      cam.media = cam.video;
+      if (cam.video) cam.video.hidden = false;
+    }
     if (!cam.video?.getAttribute('src')) return;
     cam.video.pause();
     cam.video.removeAttribute('src');
@@ -196,10 +199,11 @@ export class HmRecordingsAll extends HmRecordingsBase {
     this._held = false;
     for (const c of this._cams.values()) {
       // Safari may say a video is not ready while it plays: one that moves is not late
-      const { currentTime: t, seeking } = c.video;
+      const v = c.media || c.video;
+      const { currentTime: t, seeking } = v;
       const moves = t !== c.last && !seeking;
       c.last = t;
-      const slow = c.clip && !c.failed && c.video.readyState < 3 && !c.video.ended && !moves;
+      const slow = c.clip && !c.failed && v.readyState < 3 && !v.ended && !moves;
       c.since = slow ? c.since || now : 0;
       if (slow && now - c.since < (c.copying ? HM_ALL_COPY_MS : HM_ALL_WAIT_MS)) this._held = true;
     }
@@ -245,8 +249,8 @@ export class HmRecordingsAll extends HmRecordingsBase {
         clip.length ??= cam.clip.length;
         cam.clip = clip;
       }
-      const v = cam.video;
-      const loaded = !!v.getAttribute('src');
+      const v = cam.media || cam.video;
+      const loaded = !!(cam.hlsEl || v.getAttribute('src'));
       // A copy keeps the camera busy: only asked for once it is to be played, not at each move of the cursor
       const wanted = clip && (this._playing || (this._loaded && !hmRecCopied(clip.id)));
       if (wanted && !loaded && !cam.asked && !cam.failed) this._fetch(cam, clip);
@@ -255,6 +259,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
       if (v.readyState > 0 && !v.seeking && Math.abs(v.currentTime - want) > (this._playing ? HM_ALL_DRIFT * this._speed : 0.2)) v.currentTime = want;
       v.playbackRate = this._speed;
       v.muted = this._muted;
+      if (cam.hlsEl) cam.hlsEl.muted = this._muted;
       // The ones that are ready wait for the late one, which is left playing: paused, Safari would not load it
       if (!this._playing || this._unseen || (this._held && !cam.since)) v.pause();
       else if (v.paused && !v.ended) this._play(v);
@@ -277,13 +282,27 @@ export class HmRecordingsAll extends HmRecordingsBase {
     cam.el.classList.toggle('on', !!clip);
     cam.video.removeAttribute('poster');
     if (!clip) return;
-    if (clip.image) {
-      this._url(clip.image)
+    if (clip.image || clip.thumbnail) {
+      this._thumbUrl(clip)
         .then((url) => {
-          if (cam.clip === clip) cam.video.poster = url;
+          if (url && cam.clip === clip) cam.video.poster = url;
         })
         .catch(() => {});
     }
+  }
+
+  _bindCamVideo(cam, v) {
+    v.onloadedmetadata = () => {
+      if (!cam.clip) return;
+      if (Number.isFinite(v.duration)) cam.clip.length = v.duration;
+      this._sync();
+    };
+    v.onerror = () => {
+      if (!(cam.hlsEl || v.getAttribute('src'))) return;
+      this._urls.delete(cam.clip?.id);
+      cam.failed = true;
+      this._note(cam);
+    };
   }
 
   async _fetch(cam, clip) {
@@ -291,10 +310,31 @@ export class HmRecordingsAll extends HmRecordingsBase {
     Object.assign(cam, { asked: true, wait, copying: hmRecCopied(clip.id) });
     this._note(cam);
     try {
-      const url = await this._url(clip.id);
+      const { url, hls } = await this._resolve(clip.id);
       if (cam.copying && !wait.signal.aborted) await hmRecReady(url, wait.signal);
       if (wait.signal.aborted) return;
-      cam.video.src = url;
+      if (!hls || cam.video.canPlayType?.('application/vnd.apple.mpegurl')) cam.video.src = url;
+      else {
+        const mounted = await this._mountHls(cam.video, url, {
+          fit: 'cover',
+          muted: this._muted,
+          autoPlay: this._playing,
+          onFatal: (el) => {
+            if (cam.hlsEl !== el) return;
+            this._urls.delete(cam.clip?.id);
+            cam.failed = true;
+            this._note(cam);
+          },
+        });
+        if (wait.signal.aborted) {
+          mounted.el.remove();
+          cam.video.hidden = false;
+          return;
+        }
+        cam.hlsEl = mounted.el;
+        cam.media = mounted.video || cam.video;
+        if (mounted.video) this._bindCamVideo(cam, mounted.video);
+      }
     } catch (_e) {
       if (wait.signal.aborted) return;
       this._urls.delete(clip.id);
@@ -327,23 +367,14 @@ export class HmRecordingsAll extends HmRecordingsBase {
     for (const source of this._sources) {
       const el = [...this.shadowRoot.querySelectorAll('.cam')].find((n) => n.dataset.key === source.key);
       const video = el.querySelector('video');
-      const cam = { source, clips: [], el, video, clip: null, last: 0 };
+      const cam = { source, clips: [], el, video, media: video, hlsEl: null, clip: null, last: 0 };
       video.muted = true;
-      video.onloadedmetadata = () => {
-        if (!cam.clip) return;
-        if (Number.isFinite(video.duration)) cam.clip.length = video.duration;
-        this._sync();
-      };
-      video.onerror = () => {
-        if (!video.getAttribute('src')) return;
-        this._urls.delete(cam.clip?.id);
-        cam.failed = true;
-        this._note(cam);
-      };
+      this._bindCamVideo(cam, video);
       this._cams.set(source.key, cam);
     }
     this._q('.bar').onchange = (ev) => ev.target.localName === 'select' && this._goDay(ev.target.value);
     this._q('.stage').onfullscreenchange = () => this._fit();
+    this._bindScrub(this._q('.lanes'), () => this._q('.lanes div'));
     if (typeof IntersectionObserver === 'function') {
       this._io = new IntersectionObserver((entries) => {
         this._unseen = !entries.at(-1).isIntersecting;
@@ -371,7 +402,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
     this._q('.none').textContent = this._error ? this._t('rec_error', { e: this._error }) : this._t(this._loading || !this._days ? 'rec_loading' : days.length ? 'rec_none' : 'rec_no_days');
     const pct = (s) => ((s / HM_REC_DAY) * 100).toFixed(3);
     const line = ({ source, clips }) => `<span>${hmEsc(source.title)}</span><div data-key="${hmEsc(source.key)}">${clips.map((c, i) => `<i style="left:${pct(c.start)}%;width:${pct(Math.min(HM_REC_DAY, hmRecEnd(c, clips[i + 1])) - c.start)}%"></i>`).join('')}</div>`;
-    this._set('.lanes', `${[...this._cams.values()].map(line).join('')}<div class="cursor"><b></b></div>`);
+    this._set('.lanes', `${[...this._cams.values()].map(line).join('')}<div class="cursor"><b></b></div><span class="scrub" hidden></span>`);
     this._set('.hours', this._hours());
     this._drawClock();
   }
@@ -438,7 +469,7 @@ export class HmRecordingsAll extends HmRecordingsBase {
     }
   }
 
-  _key(ev) {
+  _onKey(ev) {
     const path = ev.composedPath();
     const step = { ArrowLeft: -10, ArrowRight: 10 }[ev.key];
     if (step && path[0].classList?.contains('lanes')) this._seek(this._at + step);

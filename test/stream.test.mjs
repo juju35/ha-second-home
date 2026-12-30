@@ -408,3 +408,90 @@ test("hold to talk: the microphone open while the button is held, the camera hea
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test("fullscreen: a swipe goes to the next camera alone, the page back in its place; the camera's settings behind one button", { skip }, async () => {
+  const page = await open();
+  await page.evaluate(() => {
+    for (const k of ["requestFullscreen", "webkitRequestFullscreen"]) Element.prototype[k] = undefined;
+    const ids = ["camera.c0", "camera.c1", "camera.c2"];
+    const ent = (id, key) => ({ entity_id: id, device_id: "d1", translation_key: key });
+    hass.states = { ...Object.fromEntries(ids.map((id) => [id, cam(id)])), "select.c1_day_night_mode": { entity_id: "select.c1_day_night_mode", state: "auto", attributes: { options: ["auto", "color"] } } };
+    hass.entities = { "camera.c1": ent("camera.c1", "main"), "select.c1_day_night_mode": ent("select.c1_day_night_mode", "day_night_mode") };
+    hass.formatEntityState = (_st, o) => o.toUpperCase();
+    window.el = document.createElement("hm-camera-wall");
+    el.setConfig({ cameras: ids, columns: 1 });
+    el.strings = { cam_settings: "Camera settings", cam_day_night: "Day and night" };
+    document.body.append(el);
+    el.hass = hass;
+    window.tiles = () => [...el.shadowRoot.querySelectorAll(".tile")];
+    scrollTo(0, document.documentElement.scrollHeight);
+  });
+  await page.clock.runFor(100);
+  const from = await page.evaluate(() => scrollY);
+  assert.ok(from > 300);
+  const full = () => page.evaluate(() => tiles().flatMap((t, i) => (t.classList.contains("pseudo") ? [i] : [])));
+  const swipe = async (dx) => {
+    await page.mouse.move(400, 300);
+    await page.mouse.down();
+    await page.mouse.move(400 + dx, 300, { steps: 4 });
+    await page.mouse.up();
+    await page.clock.runFor(500);
+  };
+  await page.evaluate(() => el._toggleFullscreen(tiles()[2]));
+  await swipe(200);
+  assert.deepEqual(await full(), [1]);
+  const settings = await page.evaluate(() => {
+    const bar = tiles()[1].querySelector(".fullbar");
+    const shown = () => getComputedStyle(bar).display !== "none";
+    const before = shown();
+    tiles()[1].querySelector(".btn.cset").click();
+    return [before, shown(), bar.querySelector("label > span").textContent, ...[...bar.querySelectorAll("option")].map((o) => o.textContent)];
+  });
+  assert.deepEqual(settings, [false, true, "Day and night", "AUTO", "COLOR"]);
+  await swipe(200);
+  assert.deepEqual(await full(), [0]);
+  await page.evaluate(() => el._toggleFullscreen(tiles()[0]));
+  await page.clock.runFor(700);
+  assert.deepEqual(await full(), []);
+  assert.equal(await page.evaluate(() => scrollY), from);
+  await page.close();
+});
+
+test("recordings: F puts the player fullscreen, Ctrl+F is left to the browser", { skip }, async () => {
+  const page = await open();
+  const r = await page.evaluate(() => {
+    const rec = document.createElement("hm-recordings");
+    document.body.append(rec);
+    let full = 0;
+    rec._clip = { id: "x" };
+    rec._full = () => full++;
+    const taken = [{ ctrlKey: true }, {}].map((o) => {
+      const div = rec.shadowRoot.appendChild(document.createElement("div"));
+      return !div.dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true, composed: true, cancelable: true, ...o }));
+    });
+    return { full, taken };
+  });
+  assert.deepEqual(r, { full: 1, taken: [false, true] });
+  await page.close();
+});
+
+test("recordings: on a phone the player's buttons stay on one row, zoomed in and with the download", { skip }, async () => {
+  const page = await open();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    const rows = await page.evaluate(() => {
+      document.body.replaceChildren();
+      const rec = document.createElement("hm-recordings");
+      rec.setup({ sources: [{ key: "a", title: "A" }], lang: "en", t: (k) => k });
+      document.body.append(rec);
+      rec._build();
+      rec.shadowRoot.querySelector(".dl").hidden = false;
+      for (const b of rec.shadowRoot.querySelectorAll(".ctl ha-icon")) b.style.cssText = "display:block;width:22px;height:22px";
+      const all = [...rec.shadowRoot.querySelectorAll(".ctl :is(button, a):not([hidden])")].map((b) => b.getBoundingClientRect());
+      return [all.length, new Set(all.map((r) => Math.round(r.top))).size, Math.max(...all.map((r) => r.right)) <= innerWidth];
+    });
+    assert.deepEqual(rows, [rows[0], 1, true], `${width}`);
+    assert.ok(rows[0] >= 10);
+  }
+  await page.close();
+});

@@ -79,3 +79,20 @@ export function hcWallColumns(w, h, n, ratio = 16 / 9) {
   }
   return best;
 }
+
+// The address of a picture behind Home Assistant's sign-in, signed for <img> and <video>
+const hcSignedCache = new Map();
+export async function hcSigned(hass, path) {
+  const hit = hcSignedCache.get(path);
+  if (hit && hit.until > Date.now()) return hit.url;
+  const { path: signed } = await hass.callWS({ type: 'auth/sign_path', path, expires: 3600 });
+  const url = hass.hassUrl ? hass.hassUrl(signed) : signed;
+  // A long session asks for many thumbnails: the expired paths go first, then the oldest
+  if (hcSignedCache.size >= 500) {
+    const now = Date.now();
+    for (const [k, v] of hcSignedCache) if (v.until <= now) hcSignedCache.delete(k);
+    while (hcSignedCache.size >= 500) hcSignedCache.delete(hcSignedCache.keys().next().value);
+  }
+  hcSignedCache.set(path, { url, until: Date.now() + 50 * 60000 });
+  return url;
+}
