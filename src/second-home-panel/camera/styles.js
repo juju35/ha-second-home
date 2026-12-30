@@ -65,7 +65,7 @@ export const HC_WALL_STYLE = `
 .tile.loading:not(.off) .spin { display: block; }
 .label { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 18px; color: #fff; pointer-events: none; background: var(--hc-glass); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
 /* Their names, left out in the settings: what they see or hear stays */
-:host([no-names]) .tile:not(:fullscreen):not(.pseudo) .label .text { display: none; }
+:host([no-names]) .tile:not(:is(:fullscreen)):not(.pseudo) .label .text { display: none; }
 .label .dot { animation: hc-live 2.4s ease-in-out infinite; }
 .label .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .label .kind { flex: none; padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 500; letter-spacing: 0.02em; background: rgba(255,255,255,0.18); }
@@ -80,7 +80,7 @@ export const HC_WALL_STYLE = `
   padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
 :host([wall]) .head { display: none; }
 :host([wall]) .grid { height: 100%; gap: 6px; grid-auto-rows: minmax(0, 1fr); }
-:host([wall]) .tile:not(:fullscreen):not(.pseudo) { aspect-ratio: auto; min-height: 0; }
+:host([wall]) .tile:not(:is(:fullscreen)):not(.pseudo) { aspect-ratio: auto; min-height: 0; }
 :host([wall]) .btn.wallx { display: flex; position: fixed; z-index: 3; width: 40px; height: 40px; left: 50%; margin-left: -20px; top: max(14px, env(safe-area-inset-top)); }
 .wallx ha-icon { --mdc-icon-size: 20px; }
 .fullq, .lfold, .lpill, .tile > :is(.label, .pad, .lens, .frs, .presetsel, .replysel, .fullbar) { transition: opacity 0.3s; }
@@ -200,8 +200,8 @@ export const HC_WALL_STYLE = `
 :is(.tile:fullscreen, .tile.pseudo) .frs { right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); }
 :is(.tile:fullscreen, .tile.pseudo).has-ptz .frs { bottom: calc(max(24px, env(safe-area-inset-bottom)) + var(--pad) + 12px); }
 .tile.has-frs:not(.ptz-open) .label { max-width: calc(100% - 24px - var(--frs-n, 2) * (var(--frs-b) + 6px)); }
-@container (max-width: 399px) or (max-height: 224px) { .tile:not(:fullscreen):not(.pseudo) { --frs-b: 28px; } .tile:not(:fullscreen):not(.pseudo) :is(.tools, .frs) { gap: 4px; } .tile:not(:fullscreen):not(.pseudo) .tools { top: 6px; right: 6px; } .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .btn.unzoom:not(.move) { top: 6px; left: 6px; font-size: 12px; } .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .frs { right: 6px; bottom: 6px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; } .tile:not(:fullscreen):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; } .tile:not(:fullscreen):not(.pseudo) .label .kind { display: none; } .tile:not(:fullscreen):not(.pseudo) .frs :is(.mrec, .patrol).off { display: none; } .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - (var(--frs-n, 2) - var(--frs-less, 0)) * 32px); } }
-@container (max-width: 279px) or (max-height: 157px) { .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; } .tile:not(:fullscreen):not(.pseudo) .frs :is(.btn.off, .patrol, .reply, .btn.talk:not(.held)), .tile:not(:fullscreen):not(.pseudo) .label :is(.wif, .bat.chg), .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; } .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - var(--frs-on, 1) * 32px); } .na { padding-bottom: 18px; } }
+@container (max-width: 399px) or (max-height: 224px) { .tile:not(:is(:fullscreen)):not(.pseudo) { --frs-b: 28px; } .tile:not(:is(:fullscreen)):not(.pseudo) :is(.tools, .frs) { gap: 4px; } .tile:not(:is(:fullscreen)):not(.pseudo) .tools { top: 6px; right: 6px; } .tile:not(:is(:fullscreen)):not(.pseudo):not(.ptz-open) .btn.unzoom:not(.move) { top: 6px; left: 6px; font-size: 12px; } .tile:not(:is(:fullscreen)):not(.pseudo):not(.ptz-open) .frs { right: 6px; bottom: 6px; } .tile:not(:is(:fullscreen)):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; } .tile:not(:is(:fullscreen)):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; } .tile:not(:is(:fullscreen)):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; } .tile:not(:is(:fullscreen)):not(.pseudo) .label .kind { display: none; } .tile:not(:is(:fullscreen)):not(.pseudo) .frs :is(.mrec, .patrol).off { display: none; } .tile:not(:is(:fullscreen)):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - (var(--frs-n, 2) - var(--frs-less, 0)) * 32px); } }
+@container (max-width: 279px) or (max-height: 157px) { .tile:not(:is(:fullscreen)):not(.pseudo) .tools :is(.pip, .frigate) { display: none; } .tile:not(:is(:fullscreen)):not(.pseudo) .frs :is(.btn.off, .patrol, .reply, .btn.talk:not(.held)), .tile:not(:is(:fullscreen)):not(.pseudo) .label :is(.wif, .bat.chg), .tile.ptz-open:not(:is(:fullscreen)):not(.pseudo) .frs { display: none; } .tile:not(:is(:fullscreen)):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - var(--frs-on, 1) * 32px); } .na { padding-bottom: 18px; } }
 /* Optical zoom: a bar at the bottom of the image, in the place of the name (a motion or a sound stays, above it) while the pan & tilt pad is open; bottom centre
    in fullscreen, above the pad on a phone. */
 .lens { display: none; position: absolute; z-index: 1; left: 8px; bottom: 8px; width: calc(100% - var(--pad) - 24px); max-width: 220px; height: 30px; box-sizing: border-box; align-items: center; border-radius: 999px; color: #fff; background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
@@ -230,7 +230,7 @@ export const HC_WALL_STYLE = `
 @container (max-height: 119px) { .tile.has-lens.ptz-open:has(.presetsel) .label { top: 8px; bottom: auto; height: 30px; padding: 0 8px; }
  .tile.has-lens.ptz-open:is(.motion, .sound) .presetsel { left: 44px; max-width: calc(100% - 96px); }
  .tile.has-lens.ptz-open.motion.sound .presetsel { left: 64px; max-width: calc(100% - 116px); } }
-@container (max-width: 199px) { .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens { width: auto; } .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens input { display: none; } }
+@container (max-width: 199px) { .tile.has-ptz:not(:is(:fullscreen)):not(.pseudo) .lens { width: auto; } .tile.has-ptz:not(:is(:fullscreen)):not(.pseudo) .lens input { display: none; } }
 :is(.tile:fullscreen, .tile.pseudo) .lens { left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); width: 240px; max-width: none; height: 40px; transform: translateX(-50%); }
 :is(.tile:fullscreen, .tile.pseudo) .lz { width: 44px; }
 :is(.tile:fullscreen, .tile.pseudo).has-lens .label { max-width: calc(50% - 236px); }

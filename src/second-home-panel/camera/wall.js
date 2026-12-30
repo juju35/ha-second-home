@@ -1881,8 +1881,14 @@ export class SecondHomeCameraWall extends HTMLElement {
 
   _wallFull() {
     if (this._wallPseudo) return true;
-    // The wall stays in fullscreen under a camera alone
-    return !!this.matches?.(':fullscreen') || (this.getRootNode?.().webkitFullscreenElement ?? null) === this;
+    // The wall stays in fullscreen under a camera alone.
+    let own = false;
+    try {
+      own = !!this.matches?.(':fullscreen');
+    } catch (_e) {
+      // Home Assistant's app for the Mac: its pages have no fullscreen, and the selector is an error there
+    }
+    return own || (this.getRootNode?.().webkitFullscreenElement ?? null) === this;
   }
 
   _setWallPseudo(on) {
